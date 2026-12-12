@@ -1,0 +1,18 @@
+# Modelos 3D
+
+| Archivo | Origen | Qué es |
+|---|---|---|
+| `chest.glb` | `Caja.glb` (~150 MB) | Cofre tallado. Dos nodos: `Body` y `Lid`. Simplificado a ~190 mil triángulos y comprimido con meshopt (3,4 MB). La textura es un JPEG de 2048 px. |
+| `white-knight.glb` | `knight warrior 3d model.stl` (~97 MB) | El Funko. Convertido de STL, simplificado a ~146 mil triángulos y comprimido con meshopt (0,5 MB). No tiene colores: en la web se le aplica un material de vinilo blanco. |
+
+Los originales no están en el proyecto; guardalos aparte.
+
+**Cómo se arma la escena** (`js/three/KnightStage.js`):
+
+- La tapa gira sobre una bisagra que se recrea al cargar, en el punto `(0, 0.5, -0.3)` del cofre (`HINGE`). Los ángulos son `LID_CLOSED = 1.05` y `LID_OPEN = -0.5`, en radianes.
+- El Funko se acuesta dentro del cofre (el STL tiene Z hacia arriba y el frente hacia -Y). Se inclina un poco hacia la cámara para que se vea el visor y se escala para que mida 0,56 del largo del cofre.
+- Las rutas están en `js/config.js` (`CHEST_MODEL_URL` y `KNIGHT_MODEL_URL`). Si dejás `CHEST_MODEL_URL` vacío, se muestra el Funko parado.
+- La compresión meshopt se decodifica con `vendor/three/addons/libs/meshopt_decoder.module.js`. Draco no se usa.
+
+**Para reemplazar un modelo**, comprimilo antes con `gltf-transform`, por ejemplo:
+`gltf-transform simplify in.glb tmp.glb --ratio 0.1 && gltf-transform meshopt tmp.glb out.glb`

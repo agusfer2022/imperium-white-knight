@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080808">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="A Christmas transmission.">
+  <title>IMPERIUM — The White Knight Protocol</title>
+  <link rel="icon" href="assets/brand/isotipo-carmesi.svg" type="image/svg+xml">
+
+  <link rel="preload" href="assets/fonts/instrument-serif-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/dm-mono-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/dm-sans-normal.woff2" as="font" type="font/woff2" crossorigin>
+
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/paper.css">
+  <link rel="stylesheet" href="css/scenes.css">
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body data-scene="boot">
+  <div class="desk" aria-hidden="true"></div>
+
+  <header class="chrome">
+    <span class="chrome__label"><i class="ember" aria-hidden="true"></i><span data-text="meta.archive"></span></span>
+    <span class="chrome__right">
+      <span class="chrome__folio" aria-hidden="true"><b>01</b>/06</span>
+      <button class="chrome__sound" type="button" aria-pressed="true"></button>
+    </span>
+  </header>
+
+  <main id="stage" class="stage"></main>
+
+  <p class="sr-only" aria-live="polite" id="announcer"></p>
+
+  <div class="grain" aria-hidden="true"></div>
+
+  <noscript>
+    <p class="noscript">Esta transmisión necesita JavaScript activado.</p>
+  </noscript>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

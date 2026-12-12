@@ -1,0 +1,12 @@
+/* Configuración técnica (no narrativa). */
+
+/* Modelo 3D real del Caballero Blanco (el Funko, convertido del STL original).
+   Si queda vacío o no carga, se usa la figura procedural de js/three/KnightFigure.js. */
+export const KNIGHT_MODEL_URL = 'assets/models/white-knight.glb';
+
+/* El cofre donde descansa la figura (tapa separada, pivote en la bisagra).
+   Si falta o no carga, la figura se muestra de pie, sin cofre. */
+export const CHEST_MODEL_URL = 'assets/models/chest.glb';
+
+/* Alto final de la figura en unidades de escena (el GLB se escala a esto). */
+export const KNIGHT_HEIGHT = 2.6;

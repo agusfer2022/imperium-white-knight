@@ -1,0 +1,134 @@
+/* ==========================================================================
+   IMPERIUM — base: tokens, tipografías, mesa de trabajo, cromo.
+   ========================================================================== */
+
+@font-face { font-family: 'Instrument Serif'; src: url(../assets/fonts/instrument-serif-normal.woff2) format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url(../assets/fonts/instrument-serif-italic.woff2) format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'DM Sans'; src: url(../assets/fonts/dm-sans-normal.woff2) format('woff2'); font-weight: 100 1000; font-style: normal; font-display: swap; }
+@font-face { font-family: 'DM Mono'; src: url(../assets/fonts/dm-mono-normal.woff2) format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'EB Garamond'; src: url(../assets/fonts/eb-garamond-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'EB Garamond'; src: url(../assets/fonts/eb-garamond-latin-500-normal.woff2) format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'EB Garamond'; src: url(../assets/fonts/eb-garamond-latin-400-italic.woff2) format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Caveat'; src: url(../assets/fonts/caveat-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Caveat'; src: url(../assets/fonts/caveat-latin-600-normal.woff2) format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+
+  /* Paleta del brief */
+  --black: #080808;
+  --charcoal: #171717;
+  --bone: #E8E0CF;
+  --paper: #C9B995;
+  --gold: #A88A50;
+  --red: #FF133A;
+
+  /* Derivados */
+  --red-deep: #9e0820;
+  --red-glow: #ff133a55;
+  --ink: #17120c;
+  --ink-soft: #3d3427;
+  --pencil: #6b5a45;
+  --bronze: #6b5a45;
+  --line: #e8e0cf1f;
+  --muted: #8f877a;
+
+  /* Tipografía */
+  --serif: 'Instrument Serif', 'Times New Roman', serif;      /* títulos, momentos narrativos */
+  --text: 'EB Garamond', Garamond, Georgia, serif;             /* lectura de la carta */
+  --sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; /* instrucciones */
+  --mono: 'DM Mono', ui-monospace, Menlo, monospace;          /* archivo, numeraciones */
+  --hand: 'Caveat', 'Segoe Print', cursive;                   /* anotaciones */
+
+  --ease: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --col: min(100vw, 460px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--black);
+  color: var(--bone);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+img, svg { display: block; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ------------------------------------------------------------------ mesa */
+.desk {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(70% 45% at 50% 14%, #a88a5016 0%, transparent 70%),
+    radial-gradient(120% 80% at 50% 110%, #ff133a0d 0%, transparent 60%),
+    radial-gradient(130% 100% at 50% 45%, transparent 45%, #000000d0 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .9' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .86 0 0 0 0 .78 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #121212, var(--black) 60%);
+}
+.grain {
+  position: fixed; inset: -50%; z-index: 90; pointer-events: none; opacity: 0.07;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite;
+  mix-blend-mode: overlay;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -4%); }
+  60% { transform: translate(-4%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); }
+}
+
+/* ------------------------------------------------------------------ cromo */
+.chrome {
+  position: fixed; z-index: 70; top: 0; left: 50%; transform: translateX(-50%);
+  width: var(--col);
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: calc(14px + var(--safe-top)) 18px 10px;
+  font: 400 0.62rem/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+  pointer-events: none;
+  opacity: 0; transition: opacity 1.2s var(--ease);
+}
+body:not([data-scene="boot"]) .chrome { opacity: 1; }
+.chrome__label { display: inline-flex; align-items: center; gap: 8px; }
+.chrome__right { display: inline-flex; align-items: center; gap: 14px; }
+.chrome__folio b { color: var(--bone); font-weight: 400; }
+.chrome__sound {
+  pointer-events: auto; background: none; border: 0; padding: 8px 0 8px 8px; margin: -8px 0;
+  font: inherit; letter-spacing: inherit; color: var(--muted);
+}
+.chrome__sound[aria-pressed="false"] { text-decoration: line-through; text-decoration-color: var(--red); }
+body[data-scene="final"] .chrome__label .ember { animation: none; opacity: 0.3; }
+
+.ember {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--red);
+  box-shadow: 0 0 8px var(--red-glow); animation: pulse 1.8s ease-in-out infinite; flex: none;
+}
+@keyframes pulse { 50% { opacity: 0.25; transform: scale(0.7); } }
+
+/* ------------------------------------------------------------------ escenario */
+.stage { position: fixed; inset: 0; z-index: 10; }
+.scene {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center;
+  outline: none;
+}
+.scene__col {
+  position: relative; width: var(--col); min-height: 100%;
+  padding: calc(52px + var(--safe-top)) 18px calc(24px + var(--safe-bottom));
+  display: flex; flex-direction: column;
+}
+
+.noscript { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); font-family: var(--serif); font-size: 1.4rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .grain { animation: none; }
+}

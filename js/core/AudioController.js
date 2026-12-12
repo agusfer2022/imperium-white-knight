@@ -1,0 +1,230 @@
+/* AudioController
+   Todos los efectos se sintetizan con Web Audio: no hay archivos que cargar
+   y no suena nada hasta que la persona toca algo (unlock() se llama desde
+   el primer gesto). Sin música de fondo: sólo efectos breves. */
+
+export class AudioController {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.reverb = null;
+    this.muted = false;
+    this._noise = null;
+  }
+
+  /** Crear/reanudar el contexto. Debe llamarse dentro de un gesto del usuario. */
+  unlock() {
+    try {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.7;
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.ratio.value = 3;
+        this.master.connect(comp).connect(this.ctx.destination);
+        this.reverb = this._makeReverb(2.4);
+        this.reverbSend = this.ctx.createGain();
+        this.reverbSend.gain.value = 0.28;
+        this.reverbSend.connect(this.reverb).connect(this.master);
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    } catch (e) {
+      this.ctx = null;
+    }
+  }
+
+  setMuted(m) {
+    this.muted = m;
+    if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.7, this.ctx.currentTime, 0.05);
+  }
+
+  get ready() { return !!this.ctx && !this.muted; }
+
+  /* ------------------------------------------------------------ building blocks */
+  _makeReverb(seconds) {
+    const ctx = this.ctx;
+    const len = Math.floor(ctx.sampleRate * seconds);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+    }
+    const conv = ctx.createConvolver();
+    conv.buffer = buf;
+    return conv;
+  }
+
+  _noiseBuffer() {
+    if (this._noise) return this._noise;
+    const ctx = this.ctx;
+    const len = ctx.sampleRate * 2;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return (this._noise = buf);
+  }
+
+  _out(node, wet = true) {
+    node.connect(this.master);
+    if (wet) node.connect(this.reverbSend);
+  }
+
+  /** Ráfaga de ruido filtrado. */
+  _noise1({ t = 0, dur = 0.1, type = 'bandpass', freq = 2000, q = 1, gain = 0.3, attack = 0.002, freqEnd, wet = true }) {
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + t;
+    const src = ctx.createBufferSource();
+    src.buffer = this._noiseBuffer();
+    src.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.setValueAtTime(freq, t0);
+    if (freqEnd) f.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
+    f.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f).connect(g);
+    this._out(g, wet);
+    src.start(t0, Math.random() * 1.5);
+    src.stop(t0 + dur + 0.05);
+  }
+
+  /** Tono con envolvente percusiva. */
+  _tone({ t = 0, freq = 440, freqEnd, dur = 0.4, type = 'sine', gain = 0.2, attack = 0.005, wet = true }) {
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + t;
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g);
+    this._out(g, wet);
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
+  }
+
+  _thump(t = 0, gain = 0.5, f = 95) {
+    this._tone({ t, freq: f, freqEnd: 38, dur: 0.38, gain, type: 'sine', wet: true });
+    this._noise1({ t, dur: 0.06, type: 'lowpass', freq: 900, gain: gain * 0.5, wet: false });
+  }
+
+  _crackle(t, dur, density, { freq = 3500, gain = 0.06 } = {}) {
+    const n = Math.floor(dur * density);
+    for (let i = 0; i < n; i++) {
+      const tt = t + Math.random() * dur;
+      const fade = 1 - (tt - t) / dur;
+      this._noise1({ t: tt, dur: 0.012 + Math.random() * 0.025, type: 'bandpass', freq: freq * (0.6 + Math.random() * 0.9), q: 2, gain: gain * (0.3 + Math.random()) * Math.max(fade, 0.15), wet: false });
+    }
+  }
+
+  /* ------------------------------------------------------------ cues */
+  play(name) {
+    if (!this.ready) return;
+    try { this[`_${name}`]?.(); } catch (e) { /* el audio nunca debe romper la historia */ }
+  }
+
+  /** Toque sutil sobre un control. */
+  _tap() {
+    this._noise1({ dur: 0.05, freq: 2600, q: 1.4, gain: 0.12, wet: false });
+    this._tone({ freq: 1800, freqEnd: 1200, dur: 0.05, gain: 0.03, wet: false });
+  }
+
+  /** Entrada al archivo: el lacre se quiebra y la carpeta se abre. */
+  _enter() {
+    this._noise1({ dur: 0.09, type: 'highpass', freq: 2500, gain: 0.35, wet: true });
+    this._crackle(0.01, 0.12, 120, { freq: 4200, gain: 0.08 });
+    this._thump(0.02, 0.45, 80);
+    this._noise1({ t: 0.18, dur: 0.75, freq: 1200, freqEnd: 3200, q: 0.7, gain: 0.1, attack: 0.12 });
+  }
+
+  /** Respuesta discreta a un código equivocado. */
+  _error() {
+    this._tone({ freq: 160, freqEnd: 120, dur: 0.16, gain: 0.22, type: 'triangle', wet: false });
+    this._tone({ t: 0.13, freq: 130, freqEnd: 96, dur: 0.22, gain: 0.18, type: 'triangle', wet: false });
+  }
+
+  /** Código correcto: cerrojo + campana. */
+  _unlock() {
+    this._noise1({ dur: 0.03, type: 'highpass', freq: 3000, gain: 0.3, wet: false });
+    this._noise1({ t: 0.09, dur: 0.04, type: 'highpass', freq: 2200, gain: 0.35, wet: false });
+    this._thump(0.1, 0.3, 120);
+    [523.25, 783.99, 1046.5, 1567.98].forEach((f, i) =>
+      this._tone({ t: 0.16 + i * 0.015, freq: f, dur: 2.2 - i * 0.3, gain: 0.07 / (i + 1), type: 'sine' }));
+  }
+
+  /** Sello de goma sobre papel. */
+  _stamp() { this._thump(0, 0.35, 110); this._noise1({ dur: 0.05, freq: 1500, gain: 0.12, wet: false }); }
+
+  /** El documento se despliega. */
+  _unfold() {
+    this._noise1({ dur: 1.1, freq: 900, freqEnd: 2800, q: 0.6, gain: 0.12, attack: 0.25 });
+    this._crackle(0.1, 0.9, 40, { freq: 2400, gain: 0.05 });
+  }
+
+  /** Desintegración del papel: polvo, ceniza y un grave que se aleja. */
+  _disintegrate() {
+    const ctx = this.ctx;
+    this._noise1({ dur: 4.2, type: 'lowpass', freq: 5000, freqEnd: 300, q: 0.3, gain: 0.14, attack: 0.6 });
+    this._crackle(0.2, 3.4, 70, { freq: 3800, gain: 0.05 });
+    const t0 = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(55, t0);
+    o.frequency.exponentialRampToValueAtTime(41, t0 + 4);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.22, t0 + 1.2);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 4.4);
+    o.connect(g);
+    this._out(g);
+    o.start(t0);
+    o.stop(t0 + 4.5);
+  }
+
+  /** La figura aparece: un pad que se abre y un brillo agudo. */
+  _reveal() {
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(200, t0);
+    f.frequency.exponentialRampToValueAtTime(2400, t0 + 2.6);
+    f.frequency.exponentialRampToValueAtTime(500, t0 + 5);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.09, t0 + 1.8);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 5.2);
+    f.connect(g);
+    this._out(g);
+    [110, 164.81, 220, 277.18].forEach((fr, i) => {
+      [-6, 6].forEach((det) => {
+        const o = ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = fr;
+        o.detune.value = det + i;
+        o.connect(f);
+        o.start(t0);
+        o.stop(t0 + 5.3);
+      });
+    });
+    [1760, 2637, 3520].forEach((fr, i) => this._tone({ t: 1.4 + i * 0.22, freq: fr, dur: 1.8, gain: 0.025, attack: 0.3 }));
+  }
+
+  /** Cierre de la experiencia: una campana grave. */
+  _close() {
+    this._thump(0, 0.3, 70);
+    [196, 392, 587.33, 784, 1175].forEach((f, i) =>
+      this._tone({ t: 0.02, freq: f * (1 + i * 0.002), dur: 4 - i * 0.5, gain: 0.12 / (i + 1.2), attack: 0.004 }));
+  }
+}
+
+export const audio = new AudioController();

@@ -1,0 +1,149 @@
+/* ==========================================================================
+   IMPERIUM — piezas físicas: papeles, carpeta, sellos, lacre, etiquetas.
+   Mismo lenguaje que el grimorio de Imperium Drink: papel hueso envejecido,
+   manchas en bronce, fibras, renglones, sello de goma rojo y lacre.
+   ========================================================================== */
+
+/* Texturas reutilizables */
+:root {
+  --fibers: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .35 0 0 0 0 .27 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='3' seed='13'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .33 0 0 0 0 .2 0 0 0 .32 -.08'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --stamp-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.6 1.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --rule: 28px;
+}
+
+/* ------------------------------------------------------------------ papel hueso */
+.paper {
+  position: relative;
+  color: var(--ink);
+  background-color: var(--bone);
+  background-image:
+    radial-gradient(circle at 86% 7%, transparent 30px, #6b5a452e 32px, #6b5a450c 37px, transparent 40px),
+    radial-gradient(ellipse 60px 44px at 12% 94%, #6b5a4520, transparent 70%),
+    radial-gradient(ellipse 160px 120px at 94% 68%, #6b5a4512, transparent 70%),
+    radial-gradient(circle at 28% 24%, #6b5a4518 0 2px, transparent 3px),
+    radial-gradient(circle at 73% 38%, #6b5a451c 0 1.5px, transparent 2.5px),
+    radial-gradient(140% 110% at 55% 45%, transparent 52%, #6b5a4545 84%, #3a2f2270 100%),
+    var(--mottle),
+    var(--fibers);
+  box-shadow: 0 1px 1px #0006, 0 14px 30px -12px #000, inset 0 0 26px #3a2f2229;
+}
+.paper--ruled {
+  background-image:
+    radial-gradient(140% 110% at 55% 45%, transparent 52%, #6b5a4540 84%, #3a2f2266 100%),
+    linear-gradient(180deg, transparent 0 58px, #ff133a 58px 59.5px, transparent 59.5px),
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1px), #6b5a4528 calc(var(--rule) - 1px) var(--rule)),
+    var(--mottle),
+    var(--fibers);
+  background-position: 0 0, 0 0, 0 12px, 0 0, 0 0;
+}
+
+/* Carpeta de archivo: cartulina envejecida */
+.folder {
+  position: relative;
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(ellipse 90px 70px at 80% 20%, #6b5a4522, transparent 70%),
+    radial-gradient(circle at 18% 72%, transparent 38px, #6b5a4526 40px, #6b5a4508 46px, transparent 50px),
+    radial-gradient(130% 100% at 50% 40%, transparent 50%, #5a472f66 88%, #2b211599 100%),
+    linear-gradient(100deg, #00000010, transparent 30%, #ffffff10 60%, #00000014),
+    var(--mottle),
+    var(--fibers);
+  box-shadow: 0 2px 2px #0008, 0 30px 60px -18px #000, inset 0 0 40px #3a2f2240, inset 0 1px 0 #fff3;
+  border-radius: 3px;
+}
+.folder__tab {
+  position: absolute; top: -22px; left: 22px; height: 24px; padding: 0 16px;
+  display: flex; align-items: center;
+  background: inherit; background-color: var(--paper);
+  border-radius: 6px 10px 0 0;
+  font: 400 0.6rem/1 var(--mono); letter-spacing: 0.16em; color: var(--ink-soft);
+  box-shadow: inset 0 1px 0 #fff3;
+}
+
+/* Lámina oscura impresa (placa) pegada sobre el papel */
+.plate {
+  position: relative; background: var(--charcoal); color: var(--bone);
+  background-image:
+    radial-gradient(80% 60% at 50% 35%, #ff133a14, transparent 70%),
+    radial-gradient(140% 100% at 50% 50%, transparent 55%, #000a 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='turbulence' baseFrequency='.55' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .94 0 0 0 0 .93 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  box-shadow: 0 1px 2px #0009, 0 10px 18px -8px #000c, inset 0 0 0 1px #ffffff0d;
+}
+.plate::after { content: ""; position: absolute; inset: 7px; border: 1px solid #a88a5040; pointer-events: none; }
+
+/* Cinta adhesiva envejecida */
+.tape { position: absolute; width: 74px; height: 22px; background: #e8e0cfb0; box-shadow: 0 1px 2px #0003; backdrop-filter: blur(0.5px);
+  clip-path: polygon(2% 0, 98% 6%, 100% 50%, 97% 100%, 3% 94%, 0 50%); }
+
+/* ------------------------------------------------------------------ tipos de escritura */
+.typed { font: 400 0.68rem/1.7 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.typed dt { color: var(--pencil); }
+.typed dd { margin: 0; color: var(--ink); }
+.annot { font: 400 1.35rem/1 var(--hand); color: var(--pencil); }
+.annot--red { color: #d0102f; }
+.kicker { font: 600 0.62rem/1.4 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--red); }
+
+/* ------------------------------------------------------------------ sello de goma */
+.stamp {
+  display: inline-block; color: var(--red);
+  border: 2.5px solid currentColor; border-radius: 5px; outline: 1px solid currentColor; outline-offset: 2px;
+  padding: 7px 12px 6px; font: 700 0.8rem/1 var(--sans); letter-spacing: 0.2em; text-transform: uppercase;
+  -webkit-mask-image: var(--stamp-mask); mask-image: var(--stamp-mask);
+  mix-blend-mode: multiply; opacity: 0.88;
+}
+.stamp--slam { animation: slam 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes slam {
+  0% { transform: var(--r, rotate(-8deg)) scale(2.4); opacity: 0; }
+  60% { transform: var(--r, rotate(-8deg)) scale(0.94); opacity: 0.95; }
+  100% { transform: var(--r, rotate(-8deg)) scale(1); opacity: 0.88; }
+}
+
+/* Botón con forma de sello de goma: la acción principal en las escenas de papel */
+.stamp-btn {
+  appearance: none; background: transparent; border: 0; padding: 0; position: relative;
+  color: var(--red); display: inline-flex; align-items: center; gap: 10px;
+  font: 700 0.78rem/1 var(--sans); letter-spacing: 0.2em; text-transform: uppercase;
+  min-height: 48px;
+}
+.stamp-btn__ink {
+  display: inline-flex; align-items: center; gap: 10px;
+  border: 2.5px solid currentColor; border-radius: 5px; outline: 1px solid currentColor; outline-offset: 2px;
+  padding: 13px 18px 12px; transform: rotate(-1.5deg);
+  -webkit-mask-image: var(--stamp-mask); mask-image: var(--stamp-mask);
+  transition: transform 0.2s var(--ease-out), opacity 0.2s;
+}
+.stamp-btn:hover .stamp-btn__ink { transform: rotate(-1.5deg) scale(1.03); }
+.stamp-btn:active .stamp-btn__ink { transform: rotate(-1.5deg) scale(0.96) translateY(1px); }
+.stamp-btn:disabled { cursor: default; opacity: 0.35; }
+.stamp-btn.is-pressed .stamp-btn__ink { animation: press 0.38s var(--ease-out); }
+@keyframes press { 40% { transform: rotate(-1.5deg) scale(0.9); filter: blur(0.3px); } }
+.stamp-btn svg { width: 16px; height: 10px; }
+.stamp-btn--bone { color: var(--bone); }
+
+/* ------------------------------------------------------------------ lacre */
+.wax {
+  position: relative; width: 86px; height: 86px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 47% 53% 50% 50% / 52% 48% 54% 46%;
+  background: radial-gradient(circle at 35% 30%, #ff5a72, var(--red) 38%, #b3081f 72%, #6d0313 100%);
+  box-shadow: 0 0 0 4px #c50d2c, 0 0 0 7px #a10a24, 0 4px 0 6px #6d0313, 0 12px 20px #000a, inset 0 -4px 10px #6d031399;
+}
+.wax::before { /* relieve interior */
+  content: ""; position: absolute; inset: 13px; border-radius: 50%;
+  box-shadow: inset 0 2px 3px #6d0313, inset 0 -2px 2px #ff6b8166, 0 1px 0 #ff6b8155;
+}
+.wax svg { width: 26px; height: auto; position: relative; filter: drop-shadow(0 1px 0 #ff7a8e88) drop-shadow(0 -1px 0 #5c0210); }
+.wax svg path { fill: #a8071f; }
+.wax--sm { width: 54px; height: 54px; box-shadow: 0 0 0 3px #c50d2c, 0 3px 0 3px #6d0313, 0 8px 14px #000a; }
+.wax--sm::before { inset: 9px; }
+.wax--sm svg { width: 16px; }
+
+/* ------------------------------------------------------------------ ornamentos */
+.orn { display: flex; align-items: center; gap: 12px; color: var(--gold); }
+.orn::before, .orn::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, currentColor, transparent); opacity: 0.6; }
+.orn svg { width: 9px; height: 15px; }
+.orn svg path { fill: var(--red); }
+
+.scribble path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
