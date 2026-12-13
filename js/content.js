@@ -50,8 +50,9 @@ Te quiero, bebé.
 
 — Agus`;
 
-/* Códigos aceptados en la escena 02 (sin distinguir mayúsculas ni espacios). */
-export const SECRET_CODES = ['TRECE', '13'];
+/* La palabra que abre la escena 02: se forma arrastrando letras de metal.
+   Hay imágenes para T, R, E, C, I y M (assets/letters/). */
+export const SECRET_CODES = ['TRECE'];
 
 export const TEXT = {
   meta: {
@@ -80,10 +81,16 @@ export const TEXT = {
   code: {
     label: 'PROTOCOL · STEP 02',
     line1: 'Every story has a key.',
-    line2: 'Enter the secret code.',
-    field: 'KEY',
-    placeholder: '· · · · ·',
-    submit: 'UNLOCK',
+    line2: 'Forge the word.',
+    key: 'KEY',
+    hint: 'arrastrá las letras a la cerradura',
+    motion: 'inclinalo · agitalo',
+    lockLabel: 'Cerradura de cinco letras',
+    letter: 'Letra',
+    empty: 'vacío',
+    status: 'Cerradura:',
+    kbd: 'Con teclado: Tab recorre las letras; Enter o Espacio la pone en el primer hueco libre, o la saca si ya está puesta.',
+    materials: { bronce: 'bronce', carmesi: 'carmesí', hueso: 'hueso', acero: 'acero', niebla: 'niebla' },
     wrong: [
       'Esa no es la llave.',
       'Casi. Pensá de nuevo.',

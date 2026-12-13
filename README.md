@@ -35,7 +35,7 @@ GitHub Pages sirve la rama `main` tal cual: no hay build. La dirección es `http
 | # | Escena | Archivo |
 |---|--------|---------|
 | 01 | THE ARCHIVE: carpeta con lacre; romper el sello abre el archivo | `js/scenes/IntroScene.js` |
-| 02 | THE SECRET CODE: acepta `TRECE` o `13` (sin distinguir mayúsculas ni acentos) | `js/scenes/SecretCodeScene.js` |
+| 02 | THE SECRET CODE: letras de metal sueltas (bronce y colores de la marca), las lejanas desenfocadas. Se arrastran sin soltar a la cerradura hasta formar `TRECE`. Inclinar el teléfono las desliza y las amontona; agitarlo las hace saltar. Con teclado: Enter coloca o saca cada letra | `js/scenes/SecretCodeScene.js`, `assets/letters/` |
 | 03 | THE LETTER: sobre de terciopelo con lacre de bronce. Se rompe el sello, se abre la solapa, se arrastra la carta hacia arriba para sacarla (o se toca), se despliega en tres y se lee el pergamino con scroll | `js/scenes/Envelope.js`, `js/scenes/LetterScene.js` |
 | 04 | THE DISINTEGRATION: la tinta se va y el papel se vuelve polvo | `js/scenes/DisintegrationTransition.js` |
 | 05 | THE WHITE KNIGHT: cofre tallado cerrado. Al tocarlo (o con OPEN THE CHEST) la tapa se abre y aparece el Funko acostado sobre el terciopelo; todo se gira con el dedo | `js/scenes/WhiteKnightScene.js`, `js/three/` |
@@ -64,5 +64,6 @@ vendor/three/         Three.js r187 y los addons que se usan
 
 - **Audio:** no hay música, solo efectos breves generados con Web Audio. Nada suena hasta el primer toque. Arriba a la derecha está el botón para silenciar.
 - **Accesibilidad:** respeta `prefers-reduced-motion` (las animaciones se acortan y la desintegración pasa a un fundido). Los botones funcionan con teclado y en el 3D se gira con las flechas.
+- **Inclinación y sacudón (escena 02):** en Android funcionan solos. En iPhone el navegador pide permiso de movimiento; se pide al tocar el lacre de la portada y, si no, al primer toque en la escena. Sin sensores (o en escritorio) las letras flotan apenas y se arrastran igual.
 - **3D:** usa WebGL2. Primero intenta cargar el cofre con el Funko; si falla, muestra el Funko parado y, si tampoco carga, una figura procedural. Si el dispositivo no soporta WebGL aparece una tarjeta de reemplazo y se puede seguir hasta el final.
 - **Probar una escena suelta:** `http://localhost:8080/?dev#knight` (también `#code`, `#letter`, `#final`).

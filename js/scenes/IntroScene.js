@@ -3,7 +3,7 @@
    Romper el sello es la acción: ACCESS THE ARCHIVE. */
 import { TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
-import { el, wait, haptic, escapeHTML as e } from '../core/utils.js';
+import { el, wait, haptic, escapeHTML as e, askMotionPermission } from '../core/utils.js';
 import { iso, lockup, handArrow, arrow } from '../core/icons.js';
 
 // Las dos mitades del lacre (el corte es irregular; los márgenes negativos conservan el relieve y la sombra).
@@ -72,6 +72,7 @@ export class IntroScene {
     if (this.opened) return;
     this.opened = true;
     audio.unlock();
+    askMotionPermission(); // la escena 02 usa la inclinación del teléfono
     audio.play('enter');
     haptic([18, 40, 12]);
     this.root.classList.add('is-broken');

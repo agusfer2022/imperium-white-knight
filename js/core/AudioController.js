@@ -152,6 +152,25 @@ export class AudioController {
     this._tone({ t: 0.13, freq: 130, freqEnd: 96, dur: 0.22, gain: 0.18, type: 'triangle', wet: false });
   }
 
+  /** Una letra de metal se levanta de la mesa. */
+  _lift() {
+    this._noise1({ dur: 0.07, type: 'bandpass', freq: 1800, freqEnd: 3200, q: 1.2, gain: 0.07, wet: false });
+  }
+
+  /** La letra encaja en la cerradura: metal contra piedra. */
+  _clink() {
+    this._noise1({ dur: 0.02, type: 'highpass', freq: 3500, gain: 0.28, wet: false });
+    this._thump(0.005, 0.16, 140);
+    [1312, 2084, 3150].forEach((f, i) =>
+      this._tone({ t: 0.004, freq: f * (0.98 + Math.random() * 0.04), dur: 0.5 - i * 0.12, gain: 0.05 / (i + 1), type: 'sine' }));
+  }
+
+  /** Letras que chocan contra el borde o entre sí. */
+  _knock() {
+    this._noise1({ dur: 0.03, type: 'bandpass', freq: 900 + Math.random() * 700, q: 1.6, gain: 0.12, wet: false });
+    this._tone({ freq: 620 + Math.random() * 300, freqEnd: 380, dur: 0.06, gain: 0.03, type: 'triangle', wet: false });
+  }
+
   /** Código correcto: cerrojo + campana. */
   _unlock() {
     this._noise1({ dur: 0.03, type: 'highpass', freq: 3000, gain: 0.3, wet: false });
