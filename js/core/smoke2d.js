@@ -68,6 +68,7 @@ export class Smoke2D {
     this.source = opts.source ?? ((w, h) => ({ x: w * (0.1 + Math.random() * 0.8), y: h * 1.05 }));
     this.res = opts.res ?? 0.5;
     this.intensity = opts.intensity ?? 1;
+    this.glowRatio = opts.glow ?? 0.22;     // proporción de volutas con brillo carmesí
     this.parts = [];
     this.acc = 0;
     const base = [puff(1.3), puff(4.7), puff(8.1)];
@@ -89,7 +90,7 @@ export class Smoke2D {
   spawn(n = 1, { burst = false, at } = {}) {
     for (let i = 0; i < n; i++) {
       const p = at ? at(this.w, this.h) : this.source(this.w, this.h);
-      const kind = Math.random() < (burst ? 0.35 : 0.22) ? 'glow' : Math.random() < 0.55 ? 'deep' : 'ash';
+      const kind = Math.random() < (burst ? this.glowRatio * 1.6 : this.glowRatio) ? 'glow' : Math.random() < 0.55 ? 'deep' : 'ash';
       const min = Math.min(this.w, this.h);
       this.parts.push({
         x: p.x, y: p.y,

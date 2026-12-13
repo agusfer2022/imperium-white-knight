@@ -104,7 +104,11 @@ export class StatueStage {
     this.drag = null;
     this.tweens = new Set();
     this.glow = 0;
+    this.zoom = 1;      // < 1 acerca la cámara (al final, cuando el guardián está entero)
+    this.lookUp = 0;    // sube la mirada hacia la cara del busto
+    this.kick = 0;      // sacudón breve al encajar un pedazo
     this.t0 = performance.now();
+    this._buildSparks();
 
     this._bindInput(canvas);
     this._ro = new ResizeObserver(() => this.resize());
@@ -229,6 +233,8 @@ export class StatueStage {
       const node = center.getObjectByName(name);
       if (!node) throw new Error(`La estatua no trae el fragmento "${name}".`);
       const mesh = node.isMesh ? node : node.getObjectByProperty('isMesh', true);
+      // material propio: el pedazo puede brillar solo cuando se lo toma o encaja
+      mesh.material = marble.clone();
       // Pivote en el centro del fragmento (el nodo viene cuantizado: su origen no sirve).
       const box = new THREE.Box3().setFromObject(node);
       const c = box.getCenter(new THREE.Vector3());
@@ -253,7 +259,8 @@ export class StatueStage {
       this.scene.add(shadow);
 
       const piece = {
-        name, pivot, ghost, shadow, mesh,
+        name, pivot, ghost, shadow, mesh, mat: mesh.material,
+        baseQ: new THREE.Quaternion(), vel: new THREE.Vector3(), glowK: 0, flash: 0,
         target: c.clone(),
         targetQ: new THREE.Quaternion(),
         size: box.getSize(new THREE.Vector3()),
@@ -328,8 +335,15 @@ export class StatueStage {
     const { look, dir } = this.base;
     const cam = this.camera;
     const d = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), sway);
-    cam.position.copy(look).addScaledVector(d, this.dist);
-    cam.lookAt(look);
+    const at = look.clone();
+    at.y += this.lookUp * 0.3;
+    cam.position.copy(at).addScaledVector(d, this.dist * this.zoom);
+    if (this.kick > 0.001) {
+      const k = this.kick * 0.012;
+      cam.position.x += (Math.random() - 0.5) * k;
+      cam.position.y += (Math.random() - 0.5) * k;
+    }
+    cam.lookAt(at);
     cam.updateMatrixWorld(true);
   }
 
@@ -395,6 +409,9 @@ export class StatueStage {
     const nd = this._ndc(e);
     this.drag = { p, id: e.pointerId, plane, at, off: new THREE.Vector2(sp.x - nd.x, sp.y - nd.y), want: p.pivot.position.clone(), near: false };
     p.state = 'drag';
+    p.baseQ.copy(p.pivot.quaternion);
+    p.vel.set(0, 0, 0);
+    p.flash = 0.5; // destello al levantarlo
     this.canvas.classList.add('is-grabbing');
     this._aim(e);
     p.ghost.material.opacity = 0.1;
@@ -479,10 +496,65 @@ export class StatueStage {
       p.placed = true;
       p.state = 'placed';
       p.shadow.visible = false;
-      p.ghost.material.opacity = 0.5;
+      p.ghost.material.opacity = 1;
+      p.flash = 1.4;
+      this.kick = 1;
+      this._burst(this.bust.localToWorld(p.target.clone()), this.reduced ? 8 : 34);
+      if (this.placeLight) {
+        this.placeLight.position.copy(this.bust.localToWorld(p.target.clone())).add(new THREE.Vector3(0, 0.05, 0.35));
+        this.placeLight.intensity = 3.2;
+      }
       this.opts.onPlace?.(p.name, this.pieces.filter((q) => q.placed).length, this.pieces.length);
     });
     return true;
+  }
+
+  /* ---------------------------------------------------------------- chispas */
+  _buildSparks() {
+    const N = 160;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    const tex = radial([[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,226,180,0.85)'], [0.6, 'rgba(255,170,90,0.25)'], [1, 'rgba(255,150,80,0)']], 64);
+    this.sparks = new THREE.Points(g, new THREE.PointsMaterial({
+      size: 0.05, map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: '#ffd7a0', toneMapped: false,
+    }));
+    this.sparks.frustumCulled = false;
+    this.sparkData = Array.from({ length: N }, () => ({ life: 0, v: new THREE.Vector3() }));
+    this.sparkNext = 0;
+    this.scene.add(this.sparks);
+    this.placeLight = new THREE.PointLight('#ffd9a0', 0, 1.6, 1.8);
+    this.scene.add(this.placeLight);
+  }
+
+  _burst(at, n = 30, power = 1) {
+    const pos = this.sparks.geometry.attributes.position;
+    for (let i = 0; i < n; i++) {
+      const k = this.sparkNext++ % this.sparkData.length;
+      const sp = this.sparkData[k];
+      const a = Math.random() * Math.PI * 2, u = Math.random() * 2 - 1;
+      const r = Math.sqrt(1 - u * u);
+      const speed = (0.35 + Math.random() * 0.9) * power;
+      sp.v.set(Math.cos(a) * r * speed, Math.abs(u) * speed * 0.9 + 0.25, Math.sin(a) * r * speed * 0.6 + 0.2);
+      sp.life = 0.5 + Math.random() * 0.7;
+      sp.max = sp.life;
+      pos.setXYZ(k, at.x + (Math.random() - 0.5) * 0.08, at.y + (Math.random() - 0.5) * 0.08, at.z + (Math.random() - 0.5) * 0.08);
+    }
+    pos.needsUpdate = true;
+  }
+
+  _stepSparks(dt) {
+    const pos = this.sparks.geometry.attributes.position;
+    let alive = 0;
+    this.sparkData.forEach((sp, i) => {
+      if (sp.life <= 0) { pos.setXYZ(i, 0, -50, 0); return; }
+      alive++;
+      sp.life -= dt;
+      sp.v.y -= 1.6 * dt;
+      sp.v.multiplyScalar(Math.exp(-dt * 1.8));
+      pos.setXYZ(i, pos.getX(i) + sp.v.x * dt, pos.getY(i) + sp.v.y * dt, pos.getZ(i) + sp.v.z * dt);
+    });
+    pos.needsUpdate = true;
+    this.sparks.material.opacity = alive ? 1 : 0;
   }
 
   get done() { return this.pieces.length > 0 && this.pieces.every((p) => p.placed); }
@@ -495,9 +567,15 @@ export class StatueStage {
     await this.tween(this.reduced ? 300 : 2200, (k) => {
       const up = Math.sin(Math.PI * Math.min(1, k * 1.15));
       this.marble.emissiveIntensity = up * 0.42;
+      this.pieces.forEach((p) => { p.mat.emissiveIntensity = Math.max(p.mat.emissiveIntensity, up * 0.42); });
       this.restoreLight.intensity = up * 2.6;
       this.red.intensity = red0 * (1 + k * 1.4);
+      // la cámara se acerca apenas al guardián
+      const z = this.reduced ? 0 : 1 - Math.pow(1 - k, 3);
+      this.zoom = 1 - 0.2 * z;
+      this.lookUp = z;
     });
+    if (!this.reduced) this._burst(this.bust.localToWorld(new THREE.Vector3(0, 0.55, 0.1)), 50, 1.6);
   }
 
   tween(ms, fn) {
@@ -528,17 +606,31 @@ export class StatueStage {
       if (k >= 1) { this.tweens.delete(t); t.resolve(); }
     }
     const time = (now - this.t0) / 1000;
-    if (!this.reduced) this._placeCamera(Math.sin(time * 0.35) * 0.05);
+    this.kick = Math.max(0, this.kick - dt * 3.2);
+    if (this.placeLight) this.placeLight.intensity = Math.max(0, this.placeLight.intensity - dt * 4.5);
+    this._stepSparks(dt);
+    if (!this.reduced || this.zoom < 1) this._placeCamera(this.reduced ? 0 : Math.sin(time * 0.35) * 0.05);
 
     for (const p of this.pieces) {
       const pos = p.pivot.position;
       if (p.state === 'drag') {
-        pos.lerp(this.drag.want, 1 - Math.exp(-dt * 18));
-        p.pivot.quaternion.slerp(p.targetQ, 1 - Math.exp(-dt * 7));
         const near = this._isNear(p);
+        // imán: cerca de su lugar, el pedazo se deja llevar hacia el hueco
+        const want = near ? this.drag.want.clone().lerp(p.target, 0.55) : this.drag.want;
+        const prev = pos.clone();
+        pos.lerp(want, 1 - Math.exp(-dt * (near ? 12 : 18)));
+        p.vel.lerp(pos.clone().sub(prev).divideScalar(Math.max(dt, 1e-3)), 1 - Math.exp(-dt * 10));
+        p.baseQ.slerp(p.targetQ, 1 - Math.exp(-dt * (near ? 12 : 7)));
+        // se inclina según hacia dónde se lo lleva, como algo que pesa
+        const tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(
+          clamp(p.vel.y * 0.18 - p.vel.z * 0.1, -0.35, 0.35), 0, clamp(-p.vel.x * 0.28, -0.4, 0.4)));
+        p.pivot.quaternion.copy(p.baseQ).premultiply(tilt);
         if (near !== this.drag.near) { this.drag.near = near; this.opts.onNear?.(p.name, near); }
-        const goal = near ? 0.34 + Math.sin(time * 9) * 0.06 : 0.1;
+        this.opts.onMove?.(p.name, p.vel.length());
+        const goal = near ? 0.55 + Math.sin(time * 11) * 0.18 : 0.12;
         p.ghost.material.opacity += (goal - p.ghost.material.opacity) * Math.min(1, dt * 12);
+        p.glowK += ((near ? 0.32 + Math.sin(time * 11) * 0.1 : 0.08) - p.glowK) * Math.min(1, dt * 10);
+        p.pivot.scale.setScalar(1 + (near ? 0.04 : 0.02));
       } else if (p.state === 'fall') {
         const floor = -PLINTH_H + this._restLift(p);
         p.vy -= 7.5 * dt;
@@ -551,8 +643,14 @@ export class StatueStage {
           if (!p.vy) p.state = 'rest';
         }
       } else if (p.placed && p.ghost.material.opacity > 0) {
-        p.ghost.material.opacity = Math.max(0, p.ghost.material.opacity - dt * 1.4);
+        p.ghost.material.opacity = Math.max(0, p.ghost.material.opacity - dt * 1.1);
       }
+      if (p.state !== 'drag') {
+        p.glowK += (0 - p.glowK) * Math.min(1, dt * 6);
+        p.pivot.scale.setScalar(1);
+      }
+      p.flash = Math.max(0, p.flash - dt * 1.6);
+      if (!this.locked) p.mat.emissiveIntensity = p.glowK + p.flash * 0.6;
       // sombra de contacto en el piso
       if (!p.placed) {
         const w = this.bust.localToWorld(pos.clone());

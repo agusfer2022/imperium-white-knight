@@ -46,7 +46,7 @@ Estoy orgulloso de vos, Claxonait. Maison sobran.
 
 Te quiero, bebé.
 
-13mil. ❤️
+13mil. ⚔️🛡️
 
 — Agus`;
 

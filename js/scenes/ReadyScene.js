@@ -9,7 +9,8 @@ import { el, wait, haptic, reducedMotion, escapeHTML as e, askMotionPermission }
 import { Smoke2D } from '../core/smoke2d.js';
 
 const T = TEXT.ready;
-const LOGO = 'assets/brand/imperium-combinado.svg';
+const ISO = 'assets/brand/isotipo-carmesi.svg';
+const WORD = 'assets/brand/imperium-logotipo-nuevo.svg';
 
 export class ReadyScene {
   announce = `${T.name} ${T.question}`;
@@ -35,27 +36,39 @@ export class ReadyScene {
     // Un toque en cualquier lado adelanta la animación hasta la pregunta.
     root.addEventListener('click', (ev) => {
       audio.unlock();
-      if (!ev.target.closest('.ready__cta') && !this._asked) this._ask(true);
+      if (!ev.target.closest('.ready__cta') && !this._asked) { audio.play('tap'); this._ask(true); }
     });
     return root;
   }
 
+  async _svg(url) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(res.status);
+    const svg = new DOMParser().parseFromString(await res.text(), 'image/svg+xml').documentElement;
+    svg.removeAttribute('width'); svg.removeAttribute('height');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    return svg;
+  }
+
+  /** Isotipo (el yelmo) arriba y el logotipo nuevo abajo: cada uno se dibuja a su turno. */
   async _loadLogo() {
     try {
-      const res = await fetch(LOGO);
-      if (!res.ok) throw new Error(res.status);
-      const svg = new DOMParser().parseFromString(await res.text(), 'image/svg+xml').documentElement;
-      svg.removeAttribute('width'); svg.removeAttribute('height');
-      svg.setAttribute('aria-hidden', 'true');
-      svg.setAttribute('focusable', 'false');
-      const paths = [...svg.querySelectorAll('path')];
+      const [iso, word] = await Promise.all([this._svg(ISO), this._svg(WORD)]);
+      iso.classList.add('lg-iso');
+      word.classList.add('lg-word');
+      iso.querySelectorAll('path').forEach((p) => p.classList.add('iso'));
+      const paths = [...word.querySelectorAll('path')];
       paths.forEach((p, i) => {
-        p.setAttribute('pathLength', '1');
-        p.setAttribute('vector-effect', 'non-scaling-stroke');
-        p.classList.add(i === 0 ? 'iso' : 'word');
+        // la última es «DESIGN STUDIO»: letra chica, aparece con un fundido
+        p.classList.add(i === paths.length - 1 ? 'tag' : 'word');
         p.style.setProperty('--i', i);
       });
-      this.logo.replaceChildren(document.importNode(svg, true));
+      [...iso.querySelectorAll('path'), ...paths].forEach((p) => {
+        p.setAttribute('pathLength', '1');
+        p.setAttribute('vector-effect', 'non-scaling-stroke');
+      });
+      this.logo.replaceChildren(document.importNode(iso, true), document.importNode(word, true));
     } catch (err) {
       console.warn('[imperium] logo', err);
       this.logo.replaceChildren(el(`<p class="ready__wordmark">IMPERIUM</p>`));
@@ -80,7 +93,7 @@ export class ReadyScene {
     root.classList.add('is-in');
     if (reduced) { root.classList.add('is-drawn'); return this._ask(true); }
     // 1) el yelmo se dibuja, 2) se llena de carmesí, 3) aparece la palabra
-    await wait(2300);
+    await wait(3400);
     if (!this.root || this._asked) return;
     root.classList.add('is-drawn');
     this.smoke.burst(14, (w, h) => ({ x: w * (0.4 + Math.random() * 0.2), y: h * 0.42 }));
@@ -93,11 +106,13 @@ export class ReadyScene {
     this._asked = true;
     const root = this.root;
     root.classList.add('is-drawn', 'is-asking');
+    audio.play('whisper');
     if (fast) root.classList.add('is-fast');
     await wait(fast ? 500 : 2400);
     if (!this.root) return;
     this.btn.disabled = false;
     root.classList.add('is-ready');
+    audio.play('tick');
   }
 
   async _go() {

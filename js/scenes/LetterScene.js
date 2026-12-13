@@ -113,11 +113,16 @@ export class LetterScene {
     // al entintar uno se entintan también todos los anteriores, así nada queda invisible.
     const inks = [...root.querySelectorAll('.ink')];
     const inkUpTo = (idx) => {
+      let fresh = 0;
       for (let i = 0; i <= idx; i++) {
         if (inks[i].classList.contains('is-inked')) continue;
         inks[i].classList.add('is-inked');
         this.inkIO.unobserve(inks[i]);
+        fresh++;
       }
+      // la pluma escribe (sin amontonar sonidos si se scrollea rápido)
+      const now = performance.now();
+      if (fresh && now - (this._quillT || 0) > 450) { this._quillT = now; audio.play('quill'); }
     };
     this.inkIO = new IntersectionObserver((entries) => {
       entries.forEach((en) => {
@@ -146,6 +151,14 @@ export class LetterScene {
 
     root.addEventListener('scroll', () => {
       if (root.scrollTop > 40) root.classList.add('has-scrolled');
+      // el pergamino cruje un poco al moverlo
+      const now = performance.now();
+      const dy = Math.abs(root.scrollTop - (this._lastTop ?? root.scrollTop));
+      this._lastTop = root.scrollTop;
+      if (dy > 6 && now - (this._rustleT || 0) > 520 && !root.classList.contains('is-envelope')) {
+        this._rustleT = now;
+        audio.play('rustle');
+      }
     }, { passive: true });
 
     return root;

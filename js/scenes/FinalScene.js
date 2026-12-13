@@ -2,7 +2,7 @@
    Silencio. Un telegrama para Maru. Y el cierre del archivo. */
 import { TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
-import { el, wait, escapeHTML, haptic } from '../core/utils.js';
+import { el, wait, escapeHTML, haptic, reducedMotion } from '../core/utils.js';
 import { iso } from '../core/icons.js';
 
 const T = TEXT.final;
@@ -57,9 +57,11 @@ export class FinalScene {
     haptic(10);
     const strips = root.querySelectorAll('.final__strip');
     strips[0]?.classList.add('is-on');
+    this._typeSound(strips[0]);
     await wait(1700);
     if (!this.root) return;
     strips[1]?.classList.add('is-on');
+    this._typeSound(strips[1]);
     audio.play('tap');
     haptic(10);
     await wait(4200);
@@ -70,6 +72,15 @@ export class FinalScene {
     audio.play('close');
     await wait(3600);
     root.classList.add('is-signed');
+  }
+
+  /** Una tecla de telegrama por cada letra que se escribe (mismo ritmo que la animación). */
+  _typeSound(strip) {
+    if (!strip || reducedMotion()) return;
+    const n = parseInt(getComputedStyle(strip).getPropertyValue('--n'), 10) || 0;
+    for (let i = 0; i < n; i++) {
+      setTimeout(() => { if (this.root) audio.play('type'); }, 250 + i * 75);
+    }
   }
 
   _centerCall() {

@@ -302,6 +302,78 @@ export class AudioController {
     this._noise1({ t: 0.4, dur: 0.25, type: 'bandpass', freq: 1400, q: 1.2, gain: 0.05, wet: true });
   }
 
+  /* ---------- sonidos de movimiento e interacción (cortos y bajos, para repetirse) */
+
+  /** La pregunta aparece: un soplo grave y aire. */
+  _whisper() {
+    this._noise1({ dur: 1.6, type: 'bandpass', freq: 900, freqEnd: 400, q: 0.5, gain: 0.05, attack: 0.5 });
+    this._tone({ t: 0.1, freq: 73.4, dur: 2.2, gain: 0.07, type: 'sine', attack: 0.4 });
+  }
+
+  /** Un control que se habilita: tic metálico mínimo. */
+  _tick() {
+    this._tone({ freq: 2400, freqEnd: 1900, dur: 0.06, gain: 0.025, wet: true });
+    this._noise1({ dur: 0.02, type: 'highpass', freq: 4500, gain: 0.04, wet: false });
+  }
+
+  /** Piedra que se mueve por el aire: grano áspero, muy corto. */
+  _grit() {
+    const f = 700 + Math.random() * 900;
+    this._noise1({ dur: 0.09 + Math.random() * 0.06, type: 'bandpass', freq: f, freqEnd: f * 0.7, q: 1.1, gain: 0.035, attack: 0.02, wet: false });
+  }
+
+  /** El pedazo se aleja de su lugar: la vibración se corta. */
+  _away() {
+    this._tone({ freq: 330, freqEnd: 247, dur: 0.18, gain: 0.025, type: 'sine', wet: false });
+  }
+
+  /** Destello al encajar: campanita y polvo brillante. */
+  _chime() {
+    const base = [659.25, 783.99, 880, 987.77][Math.floor(Math.random() * 4)];
+    this._tone({ freq: base * 2, dur: 1.1, gain: 0.04, attack: 0.003 });
+    this._tone({ t: 0.04, freq: base * 3, dur: 0.8, gain: 0.018, attack: 0.003 });
+    this._crackle(0.02, 0.45, 50, { freq: 6500, gain: 0.018 });
+  }
+
+  /** Soplo de cámara que se acerca. */
+  _whoosh() {
+    this._noise1({ dur: 1.3, type: 'bandpass', freq: 250, freqEnd: 1400, q: 0.7, gain: 0.06, attack: 0.55 });
+  }
+
+  /** Letra de metal arrastrada: roce fino. */
+  _metal() {
+    const f = 2600 + Math.random() * 1600;
+    this._noise1({ dur: 0.07, type: 'bandpass', freq: f, q: 3, gain: 0.022, attack: 0.01, wet: false });
+  }
+
+  /** La letra pasa sobre un hueco de la cerradura. */
+  _hover() {
+    this._tone({ freq: 1320, dur: 0.07, gain: 0.025, type: 'triangle', wet: false });
+  }
+
+  /** Pluma sobre papel: la tinta de un párrafo. */
+  _quill() {
+    for (let i = 0; i < 5; i++) {
+      this._noise1({ t: i * 0.07 + Math.random() * 0.03, dur: 0.05 + Math.random() * 0.05, type: 'bandpass', freq: 3800 + Math.random() * 1800, freqEnd: 2600, q: 2.2, gain: 0.018, attack: 0.01, wet: false });
+    }
+  }
+
+  /** Papel que se mueve con el scroll. */
+  _rustle() {
+    this._noise1({ dur: 0.22, type: 'bandpass', freq: 2000 + Math.random() * 1200, freqEnd: 1300, q: 0.9, gain: 0.03, attack: 0.05, wet: false });
+  }
+
+  /** La figura gira con el dedo: aire que pasa. */
+  _turn() {
+    this._noise1({ dur: 0.28, type: 'bandpass', freq: 500 + Math.random() * 300, freqEnd: 1100, q: 0.8, gain: 0.03, attack: 0.08, wet: false });
+  }
+
+  /** Teclas de la máquina del telegrama. */
+  _type() {
+    this._noise1({ dur: 0.025, type: 'bandpass', freq: 1800 + Math.random() * 800, q: 1.5, gain: 0.07, wet: false });
+    this._tone({ freq: 140, freqEnd: 90, dur: 0.04, gain: 0.04, type: 'triangle', wet: false });
+  }
+
   /** Bolas de Navidad de vidrio que se tocan: un tintineo corto. */
   _glass() {
     const f = 2300 + Math.random() * 900;

@@ -23,7 +23,14 @@ const MATERIALS = {
 };
 /* Las letras de la palabra (con su material) y los señuelos. Hay imagen para T R E C I M. */
 const WORD_MATS = ['bronce', 'carmesi', 'hueso', 'bronce', 'acero'];
-const DECOYS = [{ ch: 'I', mat: 'niebla' }, { ch: 'M', mat: 'carmesi' }];
+const DECOYS = [
+  { ch: 'I', mat: 'niebla' }, { ch: 'M', mat: 'carmesi' },
+  // cuatro más, de otros tamaños: más letras para buscar entre el metal
+  { ch: 'T', mat: 'hueso', size: 1.3 }, { ch: 'R', mat: 'acero', size: 0.74 },
+  { ch: 'C', mat: 'carmesi', size: 1.16 }, { ch: 'E', mat: 'niebla', size: 0.82 },
+];
+/* Color del destello que recorre cada material. */
+const GLINT = { bronce: '#ffcf8a', carmesi: '#ff4d6a', hueso: '#fff6e6', acero: '#cfe3ff', niebla: '#f2eee8' };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -130,11 +137,11 @@ export class SecretCodeScene {
     return root;
   }
 
-  _makePiece({ ch, mat }, i) {
+  _makePiece({ ch, mat, size = 1 }, i) {
     const t = TEXT.code;
     const node = el(`<button class="glyph" type="button" aria-label="${e(`${t.letter} ${ch}, ${t.materials[mat] ?? mat}`)}"></button>`);
     const piece = {
-      i, ch, mat, el: node, aspect: 0.8,
+      i, ch, mat, size, el: node, aspect: 0.8,
       x: 0, y: 0, vx: 0, vy: 0, rot: 0, vrot: 0, rest: 0,
       z: 0.5, s: 0.8, mode: 'free', slot: null, appear: 0, phase: Math.random() * 6.28,
       _blur: -1, _lift: -1,
@@ -142,7 +149,17 @@ export class SecretCodeScene {
     piece.loaded = loadImage(asset(`assets/letters/${ch}.webp`))
       .then((img) => {
         piece.aspect = img.naturalWidth / img.naturalHeight;
-        node.append(paintLetter(img, MATERIALS[mat]));
+        const c = paintLetter(img, MATERIALS[mat]);
+        node.append(c);
+        // destello: una franja de luz que recorre la letra (recortada con su silueta)
+        const m = document.createElement('canvas');
+        m.width = Math.round(c.width / 2); m.height = Math.round(c.height / 2);
+        m.getContext('2d').drawImage(c, 0, 0, m.width, m.height);
+        node.style.setProperty('--mask', `url(${m.toDataURL('image/png')})`);
+        node.style.setProperty('--gc', GLINT[mat] ?? '#fff');
+        node.style.setProperty('--d', `${(Math.random() * 6).toFixed(2)}s`);
+        node.style.setProperty('--dur', `${(5 + Math.random() * 3).toFixed(2)}s`);
+        node.append(el('<i class="glyph__shine" aria-hidden="true"></i>'));
       })
       .catch(() => { node.textContent = ch; node.classList.add('is-text'); });
     node.addEventListener('pointerdown', (ev) => this._grab(piece, ev));
@@ -195,7 +212,8 @@ export class SecretCodeScene {
     const s0 = this.slotRects[0];
     this.B = s0.h * 1.02; // alto base de una letra suelta
     this.slotScale = (s0.h * 0.84) / this.B;
-    this.avoid = [rel(this.root.querySelector('.lock__head')), rel(this.plate), rel(this.msg)];
+    this.avoid = [rel(this.root.querySelector('.lock__head')), rel(this.plate), rel(this.msg), rel(this.root.querySelector('.lock__hint'))]
+      .filter((a) => a.w > 0 && a.h > 0);
     this.pieces.forEach((p) => {
       p.w = this.B * p.aspect;
       p.h = this.B;
@@ -217,22 +235,24 @@ export class SecretCodeScene {
   _scatter() {
     const placed = [];
     const hits = (x, y, r) => this.avoid.some((a) =>
-      x + r * 0.7 > a.x && x - r * 0.7 < a.x + a.w && y + r * 0.7 > a.y - 6 && y - r * 0.7 < a.y + a.h + 6);
+      x + r * 1.05 > a.x && x - r * 1.05 < a.x + a.w && y + r * 1.2 > a.y - 6 && y - r * 1.2 < a.y + a.h + 6);
     // Profundidades variadas: algunas lejos (chicas y desenfocadas), otras cerca.
     const depths = this.pieces.map((_, i) => [0.12, 0.95, 0.4, 0.7, 0.25, 0.85, 0.55][i % 7]).sort(() => Math.random() - 0.5);
     this.pieces.forEach((p, i) => {
       p.z = depths[i];
-      p.s = 0.66 + 0.62 * p.z;
+      p.s = (0.66 + 0.62 * p.z) * p.size;
       const r = this._radius(p);
       let best = null;
-      for (let k = 0; k < 400; k++) {
+      let fallback = null;
+      for (let k = 0; k < 600; k++) {
         const x = lerp(r + 4, this.W - r - 4, Math.random());
         const y = lerp(this.top + r + 4, this.H - r - 4, Math.random());
-        if (hits(x, y, r)) continue;
+        if (hits(x, y, r)) { fallback ||= { x, y }; continue; }
         const gap = Math.min(...placed.map((q) => Math.hypot(q.x - x, q.y - y) - q.r - r), 1e9);
         if (gap > 8) { best = { x, y }; break; }
         if (!best || gap > best.gap) best = { x, y, gap };
       }
+      best ||= fallback;
       p.x = best.x;
       p.y = best.y;
       p.rest = (Math.random() - 0.5) * 0.5;
@@ -315,6 +335,8 @@ export class SecretCodeScene {
       p.x = clamp(nx, 0, this.W);
       p.y = clamp(ny, this.top, this.H);
       this._hover(this._slotAt(p.x, p.y));
+      const sp = Math.hypot(d.vx, d.vy);
+      if (sp > 350 && now - (this._metalT || 0) > Math.max(70, 200 - sp / 20)) { this._metalT = now; audio.play('metal'); }
     };
     const up = (e2) => {
       if (e2.pointerId !== this.drag?.id) return;
@@ -363,6 +385,7 @@ export class SecretCodeScene {
     if (i === this._hovered) return;
     this._hovered = i;
     this.slotEls.forEach((s, k) => s.classList.toggle('is-hover', k === i));
+    if (i >= 0) { audio.play('hover'); haptic(4); }
   }
 
   _unslot(p) {
@@ -383,6 +406,9 @@ export class SecretCodeScene {
     p.vx = p.vy = 0;
     p.z = 1;
     this.slotEls[i].classList.add('is-full');
+    this.slotEls[i].classList.remove('is-flash');
+    void this.slotEls[i].offsetWidth;
+    this.slotEls[i].classList.add('is-flash');
     audio.play('clink');
     haptic(12);
     this._paintStatus();
@@ -505,9 +531,9 @@ export class SecretCodeScene {
       const ap = 1 - Math.pow(1 - p.appear, 3);
 
       let target;
-      if (p.mode === 'drag') target = Math.max(0.66 + 0.62 * p.z, 1.02) * 1.14;
+      if (p.mode === 'drag') target = Math.max(0.66 + 0.62 * p.z, 1.02) * 1.14 * (1 + (p.size - 1) * 0.4);
       else if (p.mode === 'slot' || p.mode === 'snap') target = this.slotScale;
-      else target = 0.66 + 0.62 * p.z;
+      else target = (0.66 + 0.62 * p.z) * p.size;
       p.s = rm ? target : lerp(p.s, target, Math.min(1, dt * 12));
 
       if (p.mode === 'snap' || p.mode === 'slot') {

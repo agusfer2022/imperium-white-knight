@@ -106,7 +106,12 @@ export class WhiteKnightScene {
       stage = new mod.KnightStage(this.gl, {
         reduced,
         label: `${T.title}: figura 3D. Arrastrá para girarla.`,
-        onInteract: () => this._interacted(),
+        onInteract: () => {
+          this._interacted();
+          // aire al girar la reliquia con el dedo (espaciado para no saturar)
+          const now = performance.now();
+          if (now - (this._turnT || 0) > 380) { this._turnT = now; audio.play('turn'); }
+        },
         onTap: (e) => {
           if (this.root?.classList.contains('is-closed')) this._open();
           else if (this.root?.classList.contains('is-liftable') && this.stage?.hitKnight(e)) this._lift();

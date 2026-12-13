@@ -70,8 +70,10 @@ export class StatuesScene {
     this.smoke = new Smoke2D(root.querySelector('.statues__smoke'), {
       reduced: reducedMotion(),
       rate: 3.4,
-      intensity: 1.5,
-      tints: { ash: '#8d8380', deep: '#861326' },
+      intensity: 1.45,
+      glow: 0.06,
+      // humo de ceniza con apenas un tinte cálido (antes era muy rojo)
+      tints: { ash: '#8e8986', deep: '#4b3b3c', glow: '#ff7a86' },
       source: (w, h) => ({ x: w * (0.04 + Math.random() * 0.92), y: h * (0.4 + Math.random() * 0.3) }),
     });
     this.smoke.prime(12);
@@ -89,7 +91,15 @@ export class StatuesScene {
           haptic(8);
           this.root?.classList.add('has-grabbed');
         },
-        onNear: (_, near) => { if (near) { audio.play('near'); haptic(5); } },
+        onNear: (_, near) => { if (near) { audio.play('near'); haptic([6, 30, 6]); } else audio.play('away'); },
+        // piedra que roza el aire mientras se la lleva (más rápido, más sonido)
+        onMove: (_, speed) => {
+          const now = performance.now();
+          if (speed > 0.35 && now - (this._gritT || 0) > Math.max(70, 220 - speed * 60)) {
+            this._gritT = now;
+            audio.play('grit');
+          }
+        },
         onDrop: () => {},
         onLand: (_, impact) => audio.play(impact > 1.4 ? 'thud' : 'scrape'),
         onPlace: (name, n, total) => this._placed(name, n, total),
@@ -113,7 +123,8 @@ export class StatuesScene {
     chip?.classList.add('is-placed');
     if (chip) { chip.disabled = true; chip.setAttribute('aria-label', `${T.pieces[name]}: ${T.inPlace}`); }
     audio.play('stone');
-    haptic([14, 30, 8]);
+    setTimeout(() => audio.play('chime'), 60);
+    haptic([20, 30, 12]);
     this.status.textContent = n < total ? T.progress(n, total) : T.done;
     if (n === total) this._complete();
     else {
@@ -128,6 +139,7 @@ export class StatuesScene {
     this._done = true;
     this.root?.classList.add('is-restored');
     audio.play('restore');
+    audio.play('whoosh');
     haptic([20, 60, 30, 60, 40]);
     this.smoke?.burst(22, (w, h) => ({ x: w * (0.3 + Math.random() * 0.4), y: h * (0.45 + Math.random() * 0.2) }));
     await this.stage?.restore();
