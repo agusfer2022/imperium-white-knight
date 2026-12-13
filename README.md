@@ -21,6 +21,10 @@ Para probarlo en el celular, abrí desde el teléfono la IP de tu compu en la mi
 
 Para publicarlo, subí la carpeta completa tal como está a cualquier hosting estático (Vercel, Netlify, GitHub Pages) y apuntá el QR a esa URL.
 
+## Publicado
+
+GitHub Pages sirve la rama `main` tal cual: no hay build. La dirección es `https://agusfer2022.github.io/imperium-white-knight/` y se actualiza sola con cada push.
+
 ## Antes de regalarlo
 
 1. **Pegá la carta.** En `js/content.js` reemplazá el contenido de `LETTER_TEXT`, que hoy tiene el marcador `[PEGAR AQUÍ EL TEXTO COMPLETO DE LA CARTA ORIGINAL]`. Va entre las comillas invertidas (`` ` ``). Una línea en blanco separa los párrafos y los saltos simples se respetan. El texto no se modifica, se muestra tal cual. Si la carta tiene alguna comilla invertida, escapala así: `` \` ``.
