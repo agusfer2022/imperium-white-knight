@@ -12,7 +12,43 @@
    El texto se muestra sin modificar: no se corrige, no se resume, no se recorta.
    (Si el texto incluye un acento grave ` hay que escribirlo como \` )
    -------------------------------------------------------------------------- */
-export const LETTER_TEXT = `[PEGAR AQUÍ EL TEXTO COMPLETO DE LA CARTA ORIGINAL]`;
+export const LETTER_TEXT = `AL CABALLERO BLANCO
+
+Una historia de batallas, transformación y hermandad
+
+Juan,
+
+Si hay algo que aprendí durante todos estos años es que las batallas no siempre se ganan avanzando. A veces también se ganan frenando, cambiando de rumbo, equivocándose y teniendo el valor de volver a empezar.
+
+Compartimos muchas batallas. Algunas las ganamos, otras nos costaron más de lo que imaginábamos y hubo momentos en los que las cosas no salieron como esperábamos. Pero, de alguna manera, siempre encontramos la forma de seguir adelante.
+
+Tuve la suerte de verte crecer durante todo este tiempo. Te vi adaptarte, enfrentarte a desafíos nuevos, asumir responsabilidades, liderar, organizar, perderte un poco en el camino y después volver a encontrarte.
+
+Te vi tomar decisiones difíciles, cerrar una etapa de diez años y animarte a apostar por algo distinto: dedicarle tiempo a vos, a tus proyectos, a tus pasiones y a todo eso que durante tanto tiempo quizás había quedado esperando.
+
+Y creo que eso también es una forma de valentía.
+
+Porque no se trata solamente de lo que uno consigue, sino de todo lo que tiene que atravesar para convertirse en quien quiere ser.
+
+Te vi forjarte, reconstruirte y volver a armarte una y otra vez. Y quiero que sepas que estoy orgulloso de vos. De tu crecimiento, de tu capacidad de adaptarte y, sobre todo, de que sigas buscando tu propio camino.
+
+Este pequeño regalo representa algo de todo eso. El Caballero Blanco no es solamente un personaje: es una parte de nuestra historia, de nuestras batallas y de todo lo que fuimos construyendo juntos.
+
+Porque más allá de las dificultades, de las diferencias y de los caminos que a veces parecen separarse, seguimos estando ahí. Trabajando en paralelo, acompañándonos y empujando para que aquello que alguna vez imaginamos pueda convertirse en realidad.
+
+Y si algo tengo claro es que todavía nos quedan muchas batallas por delante.
+
+Ojalá sigamos creciendo, aprendiendo, equivocándonos y construyendo ese Imperium que tantas veces imaginamos. Que nunca perdamos las ganas de ir por más, ni la pasión por convertir nuestras ideas en algo real.
+
+Por todas las batallas que peleamos, por las que nos hicieron más fuertes y por todas las que todavía nos esperan.
+
+Estoy orgulloso de vos, Claxonait. Maison sobran.
+
+Te quiero, bebé.
+
+13mil. ❤️
+
+— Agus`;
 
 /* Códigos aceptados en la escena 02 (sin distinguir mayúsculas ni espacios). */
 export const SECRET_CODES = ['TRECE', '13'];

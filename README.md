@@ -27,7 +27,7 @@ GitHub Pages sirve la rama `main` tal cual: no hay build. La dirección es `http
 
 ## Antes de regalarlo
 
-1. **Pegá la carta.** En `js/content.js` reemplazá el contenido de `LETTER_TEXT`, que hoy tiene el marcador `[PEGAR AQUÍ EL TEXTO COMPLETO DE LA CARTA ORIGINAL]`. Va entre las comillas invertidas (`` ` ``). Una línea en blanco separa los párrafos y los saltos simples se respetan. El texto no se modifica, se muestra tal cual. Si la carta tiene alguna comilla invertida, escapala así: `` \` ``.
+1. **La carta** ya está cargada en `LETTER_TEXT` (`js/content.js`), tal cual la escribiste. La forma de carta sale del texto: el primer bloque en mayúsculas es el título, el siguiente el subtítulo, "Juan," el saludo y los bloques cortos del final la despedida y la firma. Las palabras aparecen de a una a medida que cada párrafo entra en pantalla.
 2. **Modelos 3D:** ya están incluidos. El cofre (`assets/models/chest.glb`) y el Funko (`assets/models/white-knight.glb`) salen de tus archivos originales, comprimidos para web (3,4 MB y 0,5 MB). Más detalles en `assets/models/README.md`.
 
 ## Recorrido

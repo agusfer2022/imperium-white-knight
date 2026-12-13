@@ -246,11 +246,34 @@ body[data-scene="letter"] .chrome::before { opacity: 1; }
 
 .letter__body { font: 400 1.14rem/1.64 var(--text); color: var(--ink); text-wrap: pretty; hyphens: manual; overflow-wrap: break-word; }
 .letter__body p { margin: 0 0 1.05em; }
-.letter__body p:first-child::first-letter { font: 400 3.1em/0.8 var(--serif); float: left; margin: 0.08em 0.08em 0 0; color: var(--ink); }
+.letter__body .letter__first::first-letter { font: 400 3.1em/0.8 var(--serif); float: left; margin: 0.08em 0.08em 0 0; color: var(--ink); }
 
-/* la tinta se asienta al leer */
-.ink { opacity: 0; transform: translateY(6px); filter: blur(1.5px); transition: opacity 1s var(--ease), transform 1.1s var(--ease-out), filter 1s var(--ease); }
-.ink.is-inked { opacity: 1; transform: none; filter: none; }
+/* la tinta aparece palabra por palabra, como si se escribiera al leer */
+.ink .w {
+  display: inline-block; opacity: 0; transform: translateY(0.22em); filter: blur(2.5px);
+  transition: opacity 0.9s var(--ease), transform 1s var(--ease-out), filter 0.9s var(--ease);
+  transition-delay: calc(var(--i, 0) * 26ms);
+}
+.ink.is-inked .w { opacity: 1; transform: none; filter: none; }
+.letter__first .w:first-child { display: inline; } /* la capital (::first-letter) no entra en un inline-block */
+@media (prefers-reduced-motion: reduce) { .ink .w { transform: none; filter: none; transition-delay: 0s !important; } }
+
+/* forma de carta */
+.letter__body .letter__title {
+  margin: 0 0 0.35em; text-align: center; font: 400 clamp(1.7rem, 8vw, 2.2rem)/1.02 var(--serif);
+  letter-spacing: 0.04em; color: var(--red-deep, #8a1022);
+}
+.letter__body .letter__subtitle {
+  margin: 0 auto 1.9em; max-width: 22ch; text-align: center; font-style: italic; font-size: 0.98em; line-height: 1.35; color: var(--pencil);
+}
+.letter__body .letter__subtitle::after { /* filete con rombo bajo el encabezado */
+  content: ""; display: block; width: 120px; height: 12px; margin: 1.1em auto 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12'%3E%3Cpath d='M0 6h48M72 6h48' stroke='%236b5a45' stroke-opacity='.45'/%3E%3Cpath d='M60 1l5 5-5 5-5-5z' fill='%239e0820'/%3E%3Ccircle cx='51' cy='6' r='1' fill='%236b5a45' fill-opacity='.6'/%3E%3Ccircle cx='69' cy='6' r='1' fill='%236b5a45' fill-opacity='.6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.letter__body .letter__salute { margin-bottom: 0.7em; font-style: italic; font-size: 1.12em; }
+.letter__closing { margin-top: 1.9em; text-align: right; }
+.letter__body .letter__closing p { margin: 0 0 0.2em; font-style: italic; }
+.letter__body .letter__signature { margin-top: 0.4em; font: 600 2rem/1 var(--hand); font-style: normal; color: var(--ink); rotate: -3deg; }
 /* escena 04: la tinta se desprende hacia arriba */
 .ink.is-lifting { animation: inklift 1.6s var(--ease) both; }
 @keyframes inklift {
@@ -606,7 +629,7 @@ body[data-scene="letter"] .chrome::before { opacity: 1; }
     var(--mottle), var(--fibers);
   box-shadow: 0 1px 1px #0006, 0 16px 34px -12px #000, inset 0 0 34px #5a3b1f40;
 }
-.parchment .letter__body p:first-child::first-letter {
+.parchment .letter__body .letter__first::first-letter {
   color: var(--red-deep); text-shadow: 1px 1px 0 #a88a5099;
   font-size: 3.4em;
 }

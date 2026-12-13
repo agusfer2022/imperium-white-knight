@@ -1,6 +1,6 @@
 /* ESCENA 03 — THE LETTER
    La carta aparece como un documento envejecido que se despliega.
-   Se lee con scroll vertical; la tinta se asienta a medida que se lee.
+   Se lee con scroll vertical; la tinta aparece palabra por palabra a medida que se lee.
    Al final aparece I HAVE READ MY STORY, que dispara la escena 04. */
 import { TEXT, LETTER_TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
@@ -9,13 +9,51 @@ import { iso, arrow } from '../core/icons.js';
 import { DisintegrationTransition } from './DisintegrationTransition.js';
 import { Envelope } from './Envelope.js';
 
-/** Texto -> párrafos HTML, sin alterar el contenido: sólo se escapa y se respetan los saltos. */
+/* Texto -> HTML de la carta, sin alterar el contenido: sólo se escapa, se respetan los saltos
+   y cada palabra va en su propio <span> para que la tinta aparezca palabra por palabra.
+   La forma de carta sale del propio texto:
+   - primer bloque en mayúsculas: título; el bloque siguiente sin punto final: subtítulo;
+   - bloque corto que termina en coma ("Juan,"): saludo;
+   - bloques cortos del final ("Te quiero…", "— Agus"): despedida y firma. */
+function inkWords(block) {
+  let i = 0;
+  return block.split('\n').map((line) => line.split(/(\s+)/).map((w) => {
+    if (!w) return '';
+    if (/^\s+$/.test(w)) return w;
+    return `<span class="w" style="--i:${Math.min(i++, 90)}">${e(w)}</span>`;
+  }).join('')).join('<br>');
+}
+
 function letterToHTML(raw) {
-  const text = String(raw).replace(/\r\n?/g, '\n').trim();
-  return text
-    .split(/\n[ \t]*\n+/)
-    .map((p) => `<p class="ink">${e(p).replace(/\n/g, '<br>')}</p>`)
-    .join('');
+  const blocks = String(raw).replace(/\r\n?/g, '\n').trim().split(/\n[ \t]*\n+/);
+  const roles = blocks.map(() => 'p');
+  let k = 0;
+  const isTitle = (b) => /\p{Lu}/u.test(b) && b === b.toUpperCase() && b.length < 60;
+  if (blocks.length > 3 && isTitle(blocks[0])) {
+    roles[0] = 'title'; k = 1;
+    if (blocks[1].length < 90 && !/[.!?:]$/.test(blocks[1])) { roles[1] = 'subtitle'; k = 2; }
+  }
+  if (blocks[k] && blocks[k].length < 30 && /,$/.test(blocks[k])) roles[k] = 'salute';
+  let end = blocks.length;
+  while (end - 1 > k + 1 && blocks[end - 1].length <= 24 && !blocks[end - 1].includes('\n')) end--;
+  for (let j = end; j < blocks.length; j++) roles[j] = j === blocks.length - 1 && /^[—–-]/.test(blocks[j]) ? 'signature' : 'closing';
+  const first = roles.indexOf('p');
+  if (first >= 0) roles[first] = 'first';
+
+  let html = '';
+  blocks.forEach((b, j) => {
+    const r = roles[j];
+    const words = inkWords(b);
+    if (r === 'title') html += `<h2 class="ink letter__title">${words}</h2>`;
+    else if (r === 'subtitle') html += `<p class="ink letter__subtitle">${words}</p>`;
+    else if (r === 'salute') html += `<p class="ink letter__salute">${words}</p>`;
+    else if (r === 'closing' || r === 'signature') {
+      if (j === end) html += '<div class="letter__closing">';
+      html += `<p class="ink letter__${r}">${words}</p>`;
+      if (j === blocks.length - 1) html += '</div>';
+    } else html += `<p class="ink${r === 'first' ? ' letter__first' : ''}">${words}</p>`;
+  });
+  return html;
 }
 
 export class LetterScene {
@@ -86,8 +124,9 @@ export class LetterScene {
         const passed = en.rootBounds && en.boundingClientRect.bottom < en.rootBounds.top;
         if (en.isIntersecting || passed) inkUpTo(inks.indexOf(en.target));
       });
-    }, { root, rootMargin: '0px 0px -8% 0px', threshold: 0.01 });
-    inks.forEach((p) => this.inkIO.observe(p));
+    }, { root, rootMargin: '0px 0px -12% 0px', threshold: 0.01 });
+    // Se empieza a observar recién cuando la carta sale del sobre (antes está oculta).
+    this._startInk = () => inks.forEach((p) => this.inkIO.observe(p));
 
     // El botón aparece sólo al llegar al final.
     this.endIO = new IntersectionObserver((entries) => {
@@ -123,6 +162,8 @@ export class LetterScene {
     this.envelope.dismiss();
     await wait(reducedMotion() ? 50 : 500);
     this.root.classList.add('is-open');
+    await wait(reducedMotion() ? 0 : 450);
+    this._startInk?.();
   }
 
   async finish() {
