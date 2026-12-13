@@ -56,33 +56,41 @@ export const SECRET_CODES = ['TRECE'];
 
 export const TEXT = {
   meta: {
-    title: 'IMPERIUM — The White Knight Protocol',
-    file: 'FILE Nº 13',
-    archive: 'IMPERIUM · SECRET ARCHIVE',
-    soundOn: 'SOUND · ON',
-    soundOff: 'SOUND · OFF',
+    title: 'IMPERIUM — El Protocolo del Caballero Blanco',
+    file: 'EXPEDIENTE Nº 13',
+    archive: 'IMPERIUM · ARCHIVO SECRETO',
+    soundOn: 'SONIDO · SÍ',
+    soundOff: 'SONIDO · NO',
   },
 
-  intro: {
-    brand: 'IMPERIUM',
-    title: 'THE WHITE KNIGHT',
-    subtitle: 'A Christmas transmission',
-    cta: 'ACCESS THE ARCHIVE',
-    stamp: 'CLASSIFIED',
-    transmission: 'INCOMING TRANSMISSION',
-    fields: [
-      ['FILE', 'Nº 13'],
-      ['CLEARANCE', 'WHITE KNIGHT'],
-      ['FROM', 'THE BLACK KNIGHT'],
-    ],
-    note: 'abrir sólo en Navidad',
+  statues: {
+    transmission: 'TRANSMISIÓN ENTRANTE',
+    title: 'El guardián caído',
+    subtitle: 'Tres guardianes custodian el archivo. Uno cayó.',
+    loading: 'despertando a los guardianes…',
+    hint: 'arrastrá cada pedazo a su lugar',
+    done: 'El guardián se alza.',
+    fragments: 'Pedazos de la estatua',
+    place: 'Devolver a su lugar:',
+    inPlace: 'en su lugar',
+    pieces: {
+      maskL: 'mitad izquierda de la máscara',
+      maskR: 'mitad derecha de la máscara',
+      crownL: 'mitad izquierda de la corona',
+      crownR: 'mitad derecha de la corona',
+    },
+    progress: (n, total) => `Pedazo en su lugar. ${n} de ${total}.`,
+    kbd: 'Arrastrá con el dedo cada pedazo de la estatua del centro hasta su lugar. Con teclado: los botones numerados devuelven cada pedazo.',
+    canvasLabel: 'Tres bustos de Imperium con corona: uno de bronce, uno de acero y, en el centro, uno de mármol roto, con sus pedazos en el piso.',
+    fallback: 'Los guardianes no pudieron aparecer en esta pantalla.',
+    skip: 'SEGUIR',
   },
 
   code: {
-    label: 'PROTOCOL · STEP 02',
-    line1: 'Every story has a key.',
-    line2: 'Forge the word.',
-    key: 'KEY',
+    label: 'PROTOCOLO · PASO 02',
+    line1: 'Toda historia tiene una llave.',
+    line2: 'Forjá la palabra.',
+    key: 'LLAVE',
     hint: 'arrastrá las letras a la cerradura',
     motion: 'inclinalo · agitalo',
     lockLabel: 'Cerradura de cinco letras',
@@ -96,7 +104,7 @@ export const TEXT = {
       'Casi. Pensá de nuevo.',
       'El archivo sigue cerrado.',
     ],
-    granted: 'GRANTED',
+    granted: 'ABIERTO',
   },
 
   envelope: {
@@ -105,14 +113,16 @@ export const TEXT = {
     pullHint: 'sacá la carta',
     sealLabel: 'Romper el sello del sobre',
     pullLabel: 'Sacar la carta del sobre',
+    handHint: 'tomá el sobre',
+    handLabel: 'Tomar el sobre de la mano del caballero',
   },
 
   letter: {
-    runhead: 'DOCUMENT 03 · FOR THE WHITE KNIGHT ONLY',
-    stamp: 'CONFIDENTIAL',
+    runhead: 'DOCUMENTO 03 · SÓLO PARA EL CABALLERO BLANCO',
+    stamp: 'CONFIDENCIAL',
     margin: 'leer despacio',
     scrollHint: 'deslizá para leer',
-    cta: 'I HAVE READ MY STORY',
+    cta: 'YA LEÍ MI HISTORIA',
   },
 
   disintegration: {
@@ -120,14 +130,14 @@ export const TEXT = {
   },
 
   knight: {
-    tag: 'RELIC Nº 13',
-    title: 'THE WHITE KNIGHT',
-    line1: 'Forged through every battle.',
-    line2: 'In this empire, every knight has a story.',
-    hint: 'Drag to rotate.',
+    tag: 'RELIQUIA Nº 13',
+    title: 'EL CABALLERO BLANCO',
+    line1: 'Forjado en cada batalla.',
+    line2: 'En este imperio, cada caballero tiene una historia.',
+    hint: 'Arrastrá para girarlo.',
     loading: 'forjando la reliquia…',
-    cta: 'CLOSE THE ARCHIVE',
-    open: 'OPEN THE CHEST',
+    cta: 'CERRAR EL ARCHIVO',
+    open: 'ABRIR EL COFRE',
     openNote: 'tocá el cofre',
     fallbackTitle: 'La reliquia no pudo materializarse en esta pantalla.',
     fallbackBody: 'Pero existe. Y está más cerca de lo que creés.',
@@ -135,7 +145,7 @@ export const TEXT = {
 
   final: {
     call: ['MARU...', 'DALE EL REGALITO...'],
-    close: ['TWO KNIGHTS.', 'ONE EMPIRE.', 'COUNTLESS BATTLES AHEAD.'],
-    signature: 'The Black Knight.',
+    close: ['DOS CABALLEROS.', 'UN IMPERIO.', 'INCONTABLES BATALLAS POR DELANTE.'],
+    signature: 'El Caballero Negro.',
   },
 };

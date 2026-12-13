@@ -89,7 +89,7 @@ function baseLabelTexture() {
   ctx.beginPath(); ctx.arc(0, 0, size * 0.47, 0, Math.PI * 2); ctx.stroke();
   ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(0, 0, size * 0.385, 0, Math.PI * 2); ctx.stroke();
-  const text = 'IMPERIUM · THE WHITE KNIGHT · Nº 13 · TWO KNIGHTS · ONE EMPIRE · ';
+  const text = 'IMPERIUM · EL CABALLERO BLANCO · Nº 13 · DOS CABALLEROS · UN IMPERIO · ';
   ctx.font = `500 ${size * 0.034}px "DM Mono", monospace`;
   ctx.fillStyle = '#A88A50';
   ctx.globalAlpha = 0.9;

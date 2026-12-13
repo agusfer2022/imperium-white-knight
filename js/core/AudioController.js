@@ -171,6 +171,101 @@ export class AudioController {
     this._tone({ freq: 620 + Math.random() * 300, freqEnd: 380, dur: 0.06, gain: 0.03, type: 'triangle', wet: false });
   }
 
+  /* ---------- escena 01: piedra */
+
+  /** Levantar un pedazo de mármol: roce de piedra y un golpecito sordo. */
+  _grab() {
+    this._noise1({ dur: 0.16, type: 'bandpass', freq: 700, freqEnd: 1400, q: 0.9, gain: 0.11, attack: 0.01, wet: false });
+    this._crackle(0.01, 0.12, 90, { freq: 2600, gain: 0.035 });
+    this._tone({ freq: 210, freqEnd: 140, dur: 0.09, gain: 0.05, type: 'triangle', wet: false });
+  }
+
+  /** El pedazo está cerca de su lugar: un brillo grave, casi imperceptible. */
+  _near() {
+    this._tone({ freq: 392, dur: 0.5, gain: 0.025, attack: 0.04 });
+    this._tone({ freq: 587.33, dur: 0.45, gain: 0.016, attack: 0.05 });
+  }
+
+  /** Un pedazo que cae al piso de piedra. */
+  _thud() {
+    this._thump(0, 0.26, 70);
+    this._crackle(0.005, 0.1, 110, { freq: 2000, gain: 0.05 });
+  }
+
+  /** Un pedazo que se asienta en el piso (golpe chico). */
+  _scrape() {
+    this._noise1({ dur: 0.09, type: 'bandpass', freq: 1100, q: 1.1, gain: 0.08, wet: false });
+    this._tone({ freq: 150, freqEnd: 90, dur: 0.08, gain: 0.07, type: 'sine', wet: false });
+  }
+
+  /** El pedazo encaja: piedra contra piedra, seco y con cuerpo. */
+  _stone() {
+    this._noise1({ dur: 0.025, type: 'highpass', freq: 1800, gain: 0.22, wet: false });
+    this._thump(0.004, 0.32, 105);
+    this._noise1({ t: 0.01, dur: 0.18, type: 'lowpass', freq: 1300, freqEnd: 400, gain: 0.1, wet: true });
+    this._crackle(0.02, 0.16, 60, { freq: 3200, gain: 0.03 });
+  }
+
+  /** El guardián vuelve a estar entero: un golpe grave y un acorde que se abre. */
+  _restore() {
+    this._thump(0, 0.36, 62);
+    this._noise1({ dur: 1.6, type: 'lowpass', freq: 400, freqEnd: 2600, q: 0.5, gain: 0.06, attack: 0.5 });
+    [146.83, 220, 293.66, 440, 587.33].forEach((f, i) =>
+      this._tone({ t: 0.08 + i * 0.09, freq: f, dur: 3.2 - i * 0.35, gain: 0.07 / (i + 1.3), attack: 0.05 }));
+    [1174.66, 1760].forEach((f, i) => this._tone({ t: 0.9 + i * 0.25, freq: f, dur: 1.6, gain: 0.018, attack: 0.2 }));
+  }
+
+  /* ---------- escena 03: la mano y el sobre */
+
+  /** La mano con guantelete sube desde la oscuridad: placas de metal que rozan. */
+  _gauntlet() {
+    this._noise1({ dur: 1.1, type: 'bandpass', freq: 500, freqEnd: 1100, q: 0.7, gain: 0.05, attack: 0.35 });
+    [0.42, 0.62, 0.9].forEach((t, i) => {
+      this._noise1({ t, dur: 0.03, type: 'highpass', freq: 3800, gain: 0.06 - i * 0.012, wet: true });
+      this._tone({ t, freq: 1900 + i * 240, dur: 0.22, gain: 0.012, type: 'sine' });
+    });
+  }
+
+  /** Tomar el sobre de terciopelo: un roce suave de tela. */
+  _cloth() {
+    this._noise1({ dur: 0.38, type: 'bandpass', freq: 1500, freqEnd: 700, q: 0.6, gain: 0.08, attack: 0.04, wet: false });
+    this._noise1({ t: 0.12, dur: 0.3, type: 'lowpass', freq: 900, gain: 0.05, attack: 0.05, wet: false });
+  }
+
+  /** El papel sale del sobre. */
+  _slide() {
+    this._noise1({ dur: 0.55, type: 'bandpass', freq: 2400, freqEnd: 4200, q: 0.8, gain: 0.07, attack: 0.08, wet: false });
+  }
+
+  /** La tapa del cofre: bisagras de hierro que crujen y madera que cede. */
+  _creak() {
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(58, t0);
+    o.frequency.linearRampToValueAtTime(74, t0 + 0.5);
+    o.frequency.linearRampToValueAtTime(52, t0 + 1.1);
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 23;
+    const lg = ctx.createGain();
+    lg.gain.value = 9;
+    lfo.connect(lg).connect(o.frequency);
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = 900;
+    f.Q.value = 3;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.06, t0 + 0.15);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.2);
+    o.connect(f).connect(g);
+    this._out(g);
+    o.start(t0); lfo.start(t0);
+    o.stop(t0 + 1.25); lfo.stop(t0 + 1.25);
+    this._thump(1.05, 0.22, 75);
+  }
+
   /** Código correcto: cerrojo + campana. */
   _unlock() {
     this._noise1({ dur: 0.03, type: 'highpass', freq: 3000, gain: 0.3, wet: false });

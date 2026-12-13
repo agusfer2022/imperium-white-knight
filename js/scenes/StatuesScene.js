@@ -1,0 +1,142 @@
+/* ESCENA 01 — LOS GUARDIANES
+   Al escanear el código, Juan llega a un panteón: tres bustos de Imperium.
+   Dos están enteros (bronce y acero). El del centro, de mármol, está roto
+   y sus pedazos quedaron en el piso: hay que levantarlos y devolverlos a su
+   lugar. Cuando el guardián vuelve a estar entero, se abre la cerradura (02). */
+import { TEXT } from '../content.js';
+import { audio } from '../core/AudioController.js';
+import { el, wait, haptic, reducedMotion, escapeHTML as e, askMotionPermission } from '../core/utils.js';
+
+const T = TEXT.statues;
+const ORDER = ['maskL', 'maskR', 'crownL', 'crownR'];
+const ROMAN = ['I', 'II', 'III', 'IV'];
+
+export class StatuesScene {
+  announce = `${T.title}. ${T.subtitle}`;
+
+  preload() {
+    this._mod ||= import('../three/StatueStage.js').catch((err) => {
+      console.warn('[imperium] no se pudo cargar el módulo 3D', err);
+      return null;
+    });
+    return this._mod;
+  }
+
+  mount() {
+    const chips = ORDER.map((n, i) => `
+      <li><button class="frag" type="button" disabled data-piece="${n}" aria-label="${e(`${T.place} ${T.pieces[n]}`)}">
+        <span class="frag__num" aria-hidden="true">${ROMAN[i]}</span>
+      </button></li>`).join('');
+    const root = el(`
+      <section aria-labelledby="statues-title" aria-describedby="statues-kbd">
+        <div class="statues">
+          <header class="statues__head">
+            <p class="statues__tx"><i class="ember" aria-hidden="true"></i>${e(T.transmission)} <span>· 25 · XII</span></p>
+            <h1 class="statues__title" id="statues-title">${e(T.title)}</h1>
+            <p class="statues__sub">${e(T.subtitle)}</p>
+          </header>
+          <div class="statues__gl">
+            <p class="statues__loading annot" aria-live="polite">${e(T.loading)}</p>
+          </div>
+          <footer class="statues__foot">
+            <p class="annot statues__hint" aria-hidden="true">${e(T.hint)}</p>
+            <p class="annot annot--red statues__done" aria-hidden="true">${e(T.done)}</p>
+            <ol class="statues__frags" aria-label="${e(T.fragments)}">${chips}</ol>
+          </footer>
+        </div>
+        <p class="sr-only" id="statues-kbd">${e(T.kbd)}</p>
+        <p class="sr-only statues__status" aria-live="polite"></p>
+      </section>`);
+    this.gl = root.querySelector('.statues__gl');
+    this.status = root.querySelector('.statues__status');
+    this.chips = new Map([...root.querySelectorAll('.frag')].map((b) => [b.dataset.piece, b]));
+    this.chips.forEach((b, name) => b.addEventListener('click', () => {
+      audio.unlock();
+      askMotionPermission();
+      if (this.stage?.place(name)) audio.play('grab');
+    }));
+    // En iPhone el permiso de movimiento (lo usa la cerradura) se pide dentro de un toque.
+    const ask = () => { audio.unlock(); askMotionPermission(); };
+    root.addEventListener('touchend', ask, { passive: true });
+    root.addEventListener('click', ask);
+    return root;
+  }
+
+  async enter() {
+    const root = this.root;
+    await wait(30);
+    root.classList.add('is-in');
+    try {
+      const mod = await this.preload();
+      if (!mod || !mod.webglAvailable()) throw new Error('WebGL no disponible');
+      const stage = new mod.StatueStage(this.gl, {
+        reduced: reducedMotion(),
+        label: T.canvasLabel,
+        onGrab: () => {
+          audio.play('grab');
+          haptic(8);
+          this.root?.classList.add('has-grabbed');
+        },
+        onNear: (_, near) => { if (near) { audio.play('near'); haptic(5); } },
+        onDrop: () => {},
+        onLand: (_, impact) => audio.play(impact > 1.4 ? 'thud' : 'scrape'),
+        onPlace: (name, n, total) => this._placed(name, n, total),
+      });
+      this.stage = stage;
+      await stage.load();
+      if (!this.root) { stage.dispose(); return; }
+      stage.start();
+      root.classList.add('is-loaded');
+      this.chips.forEach((b) => { b.disabled = false; });
+    } catch (err) {
+      console.warn('[imperium] el panteón 3D no está disponible:', err);
+      this.stage?.dispose?.();
+      this.stage = null;
+      this._fallback();
+    }
+  }
+
+  _placed(name, n, total) {
+    const chip = this.chips.get(name);
+    chip?.classList.add('is-placed');
+    if (chip) { chip.disabled = true; chip.setAttribute('aria-label', `${T.pieces[name]}: ${T.inPlace}`); }
+    audio.play('stone');
+    haptic([14, 30, 8]);
+    this.status.textContent = n < total ? T.progress(n, total) : T.done;
+    if (n === total) this._complete();
+    else {
+      // devolver el foco a un fragmento pendiente si se venía usando el teclado
+      const next = [...this.chips.values()].find((b) => !b.disabled);
+      if (document.activeElement === chip || document.activeElement?.closest?.('.frag')) next?.focus({ focusVisible: true });
+    }
+  }
+
+  async _complete() {
+    if (this._done) return;
+    this._done = true;
+    this.root?.classList.add('is-restored');
+    audio.play('restore');
+    haptic([20, 60, 30, 60, 40]);
+    await this.stage?.restore();
+    await wait(900);
+    if (this.root) this.manager.next();
+  }
+
+  _fallback() {
+    this.root.classList.add('is-fallback', 'is-loaded');
+    const b = el(`<button class="stamp-btn statues__skip" type="button"><span class="stamp-btn__ink">${e(T.skip)}</span></button>`);
+    this.gl.replaceChildren(el(`<p class="statues__fallback annot">${e(T.fallback)}</p>`), b);
+    b.addEventListener('click', () => { audio.play('stamp'); this.manager.next(); });
+    this.chips.forEach((c) => { c.disabled = true; });
+  }
+
+  async leave() {
+    this.root.classList.add('is-out');
+    await wait(900);
+  }
+
+  destroy() {
+    this.stage?.dispose();
+    this.stage = null;
+  }
+}

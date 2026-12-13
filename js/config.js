@@ -10,3 +10,7 @@ export const CHEST_MODEL_URL = 'assets/models/chest.glb';
 
 /* Alto final de la figura en unidades de escena (el GLB se escala a esto). */
 export const KNIGHT_HEIGHT = 2.6;
+
+/* La estatua de Imperium de la escena 01, ya partida en fragmentos
+   (nodos base · maskL · maskR · crownL · crownR; ver assets/models/README.md). */
+export const STATUE_MODEL_URL = 'assets/models/statue.glb';

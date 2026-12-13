@@ -1,4 +1,4 @@
-# IMPERIUM — The White Knight Protocol
+# IMPERIUM — El Protocolo del Caballero Blanco
 
 Una experiencia narrativa web (mobile-first, 9:16) que acompaña el regalo físico del Caballero Blanco.
 Es un sitio estático: HTML, CSS, JavaScript con módulos ES y Three.js incluido en `vendor/`. No necesita build ni `npm install`.
@@ -28,18 +28,18 @@ GitHub Pages sirve la rama `main` tal cual: no hay build. La dirección es `http
 ## Antes de regalarlo
 
 1. **La carta** ya está cargada en `LETTER_TEXT` (`js/content.js`), tal cual la escribiste. La forma de carta sale del texto: el primer bloque en mayúsculas es el título, el siguiente el subtítulo, "Juan," el saludo y los bloques cortos del final la despedida y la firma. Las palabras aparecen de a una a medida que cada párrafo entra en pantalla.
-2. **Modelos 3D:** ya están incluidos. El cofre (`assets/models/chest.glb`) y el Funko (`assets/models/white-knight.glb`) salen de tus archivos originales, comprimidos para web (3,4 MB y 0,5 MB). Más detalles en `assets/models/README.md`.
+2. **Modelos 3D:** ya están incluidos. La estatua (`assets/models/statue.glb`), el cofre (`assets/models/chest.glb`) y el Funko (`assets/models/white-knight.glb`) salen de tus archivos originales, comprimidos para web (3 MB, 3,4 MB y 0,5 MB). Más detalles en `assets/models/README.md`.
 
 ## Recorrido
 
 | # | Escena | Archivo |
 |---|--------|---------|
-| 01 | THE ARCHIVE: carpeta con lacre; romper el sello abre el archivo | `js/scenes/IntroScene.js` |
-| 02 | THE SECRET CODE: letras de metal sueltas (bronce y colores de la marca), las lejanas desenfocadas. Se arrastran sin soltar a la cerradura hasta formar `TRECE`. Inclinar el teléfono las desliza y las amontona; agitarlo las hace saltar. Con teclado: Enter coloca o saca cada letra | `js/scenes/SecretCodeScene.js`, `assets/letters/` |
-| 03 | THE LETTER: sobre de terciopelo con lacre de bronce. Se rompe el sello, se abre la solapa, se arrastra la carta hacia arriba para sacarla (o se toca), se despliega en tres y se lee el pergamino con scroll | `js/scenes/Envelope.js`, `js/scenes/LetterScene.js` |
-| 04 | THE DISINTEGRATION: la tinta se va y el papel se vuelve polvo | `js/scenes/DisintegrationTransition.js` |
-| 05 | THE WHITE KNIGHT: cofre tallado cerrado. Al tocarlo (o con OPEN THE CHEST) la tapa se abre y aparece el Funko acostado sobre el terciopelo; todo se gira con el dedo | `js/scenes/WhiteKnightScene.js`, `js/three/` |
-| 06 | THE FINAL MESSAGE: el telegrama para Maru y el cierre | `js/scenes/FinalScene.js` |
+| 01 | LOS GUARDIANES: tres bustos de Imperium sobre pedestales, uno de bronce, uno de acero y, en el centro, uno de mármol roto. Juan arrastra los cuatro pedazos (las dos mitades de la máscara y de la corona) a su lugar; cuando está entero, se abre la cerradura. Con teclado: los botones I–IV devuelven cada pedazo | `js/scenes/StatuesScene.js`, `js/three/StatueStage.js` |
+| 02 | LA CERRADURA: letras de metal sueltas (bronce y colores de la marca), las lejanas desenfocadas. Se arrastran sin soltar a la cerradura hasta formar `TRECE`. Inclinar el teléfono las desliza y las amontona; agitarlo las hace saltar. Con teclado: Enter coloca o saca cada letra | `js/scenes/SecretCodeScene.js`, `assets/letters/` |
+| 03 | LA CARTA: una mano con guantelete sube de la oscuridad con el sobre de terciopelo; Juan lo toma (tocándolo o deslizándolo hacia arriba). Se rompe el sello, se abre la solapa, se arrastra la carta hacia arriba para sacarla (o se toca), se despliega en tres y se lee el pergamino con scroll | `js/scenes/Envelope.js`, `js/scenes/LetterScene.js` |
+| 04 | LA DESINTEGRACIÓN: la tinta se va y el papel se vuelve polvo | `js/scenes/DisintegrationTransition.js` |
+| 05 | EL CABALLERO BLANCO: cofre tallado cerrado. Al tocarlo (o con ABRIR EL COFRE) la tapa se abre y aparece el Funko acostado sobre el terciopelo; todo se gira con el dedo | `js/scenes/WhiteKnightScene.js`, `js/three/` |
+| 06 | EL MENSAJE FINAL: el telegrama para Maru y el cierre | `js/scenes/FinalScene.js` |
 
 Todos los textos de la interfaz y la carta están en `js/content.js`.
 
@@ -55,15 +55,15 @@ js/content.js         carta + todos los textos
 js/config.js          rutas de los modelos GLB y altura de la figura
 js/core/              SceneManager, AudioController (Web Audio sintetizado), utilidades, íconos
 js/scenes/            una clase por escena
-js/three/             KnightStage (render, luces, cofre, apertura, rotación), KnightFigure (figura de reserva)
-assets/               tipografías, marca, modelos (cofre + Funko), sobre y lacre (assets/letter)
+js/three/             StatueStage (panteón de la escena 01), KnightStage (render, luces, cofre, apertura, rotación), KnightFigure (figura de reserva)
+assets/               tipografías, marca, modelos (estatua, cofre, Funko), mano, sobre y lacre (assets/letter), letras de metal (assets/letters)
 vendor/three/         Three.js r187 y los addons que se usan
 ```
 
 ## Detalles
 
-- **Audio:** no hay música, solo efectos breves generados con Web Audio. Nada suena hasta el primer toque. Arriba a la derecha está el botón para silenciar.
+- **Audio:** no hay música, solo efectos breves generados con Web Audio: piedra al levantar y encajar los pedazos de la estatua, metal de la mano, roce del terciopelo y del papel, las letras contra la cerradura, la bisagra del cofre. Nada suena hasta el primer toque. Arriba a la derecha está el botón para silenciar.
 - **Accesibilidad:** respeta `prefers-reduced-motion` (las animaciones se acortan y la desintegración pasa a un fundido). Los botones funcionan con teclado y en el 3D se gira con las flechas.
-- **Inclinación y sacudón (escena 02):** en Android funcionan solos. En iPhone el navegador pide permiso de movimiento; se pide al tocar el lacre de la portada y, si no, al primer toque en la escena. Sin sensores (o en escritorio) las letras flotan apenas y se arrastran igual.
+- **Inclinación y sacudón (escena 02):** en Android funcionan solos. En iPhone el navegador pide permiso de movimiento; se pide con el primer toque en la escena de las estatuas y, si no, al primer toque en la cerradura. Sin sensores (o en escritorio) las letras flotan apenas y se arrastran igual.
 - **3D:** usa WebGL2. Primero intenta cargar el cofre con el Funko; si falla, muestra el Funko parado y, si tampoco carga, una figura procedural. Si el dispositivo no soporta WebGL aparece una tarjeta de reemplazo y se puede seguir hasta el final.
-- **Probar una escena suelta:** `http://localhost:8080/?dev#knight` (también `#code`, `#letter`, `#final`).
+- **Probar una escena suelta:** `http://localhost:8080/?dev#knight` (también `#statues`, `#code`, `#letter`, `#final`).

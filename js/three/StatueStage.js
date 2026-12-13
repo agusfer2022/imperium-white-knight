@@ -1,0 +1,594 @@
+/* StatueStage — escena 01: el panteón de los tres guardianes.
+   Tres bustos de Imperium sobre sus pedestales. Los de los costados están
+   enteros (bronce y acero); el del centro, de mármol, está roto y sus
+   fragmentos quedaron en el piso. Juan los arrastra a su lugar.
+
+   El GLB (assets/models/statue.glb) trae la estatua ya partida en nodos:
+   base · maskL · maskR · crownL · crownR. Ensamblados forman el busto entero. */
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { STATUE_MODEL_URL } from '../config.js';
+
+const PLINTH_H = 0.34;
+const PIECES = ['maskL', 'maskR', 'crownL', 'crownR'];
+
+/* Dónde quedó cada fragmento (marco del busto central: y = 0 es la tapa del pedestal). */
+const SCATTER = {
+  maskL: { pos: [-0.44, -PLINTH_H, 0.55], rot: [-1.35, 0.5, 0.25] },
+  maskR: { pos: [0.45, -PLINTH_H, 0.62], rot: [-1.45, -0.7, -0.2] },
+  crownL: { pos: [-0.12, -PLINTH_H, 0.78], rot: [0.25, 0.9, 1.25] },
+  crownR: { pos: [0.24, -PLINTH_H, 0.92], rot: [-0.3, -1.8, -1.2] },
+};
+
+/* Los otros dos guardianes. */
+const FLANKS = [
+  { x: -0.9, z: -0.78, yaw: 0.38, tint: '#b58d5e', metal: 0.9, rough: 0.5, env: 1.3 },  // bronce antiguo
+  { x: 0.9, z: -0.78, yaw: -0.38, tint: '#4a5058', metal: 0.75, rough: 0.42, env: 1.2 }, // acero oscuro
+];
+
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function radial(stops, size = 256) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const ctx = cv.getContext('2d');
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  stops.forEach(([o, c]) => g.addColorStop(o, c));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function webglAvailable() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(window.WebGL2RenderingContext && c.getContext('webgl2'));
+  } catch (e) {
+    return false;
+  }
+}
+
+let _gltf;
+async function loadStatue() {
+  if (_gltf) return _gltf;
+  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+    import('three/addons/loaders/GLTFLoader.js'),
+    import('three/addons/libs/meshopt_decoder.module.js'),
+  ]);
+  _gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(STATUE_MODEL_URL);
+  return _gltf;
+}
+
+export class StatueStage {
+  /**
+   * @param {HTMLElement} host
+   * @param {{reduced?: boolean, label?: string, onGrab?: Function, onDrop?: Function,
+   *          onNear?: Function, onPlace?: Function}} opts
+   */
+  constructor(host, opts = {}) {
+    this.host = host;
+    this.opts = opts;
+    this.reduced = !!opts.reduced;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    renderer.setClearColor(0x000000, 0);
+    this.renderer = renderer;
+
+    const canvas = renderer.domElement;
+    canvas.className = 'statues__canvas';
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', opts.label || 'Tres estatuas de Imperium; la del centro está rota.');
+    host.append(canvas);
+    this.canvas = canvas;
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(30, 1, 0.05, 40);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    this.envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    pmrem.dispose();
+    this.scene.environment = this.envRT.texture;
+    this.scene.environmentIntensity = 0.45;
+
+    this._buildLights();
+    this._buildSet();
+
+    this.pieces = [];
+    this.raycaster = new THREE.Raycaster();
+    this.drag = null;
+    this.tweens = new Set();
+    this.glow = 0;
+    this.t0 = performance.now();
+
+    this._bindInput(canvas);
+    this._ro = new ResizeObserver(() => this.resize());
+    this._ro.observe(host);
+  }
+
+  /* ---------------------------------------------------------------- set */
+  _buildLights() {
+    const s = this.scene;
+    const key = new THREE.SpotLight('#ffe1b5', 26, 12, 0.46, 0.7, 1.3);
+    key.position.set(-1.3, 3.4, 2.8);
+    key.target.position.set(0, 0.95, 0.1);
+    s.add(key, key.target);
+
+    const fill = new THREE.DirectionalLight('#c9d2e0', 0.35);
+    fill.position.set(2.4, 1.6, 3);
+    s.add(fill);
+
+    // contraluz carmesí, la marca de la casa
+    this.red = new THREE.SpotLight('#FF133A', 16, 10, 0.55, 0.85, 1.2);
+    this.red.position.set(0, 2.2, -2.8);
+    this.red.target.position.set(0, 1.25, 0);
+    s.add(this.red, this.red.target);
+
+    s.add(new THREE.HemisphereLight('#3b3228', '#050505', 0.5));
+
+    // Luz que se enciende cuando el guardián queda entero.
+    this.restoreLight = new THREE.PointLight('#ffd9a0', 0, 3, 1.6);
+    this.restoreLight.position.set(0, PLINTH_H + 0.7, 0.7);
+    s.add(this.restoreLight);
+  }
+
+  _buildSet() {
+    const s = this.scene;
+    // Piso de piedra que se pierde en la oscuridad.
+    // alphaMap lee el canal verde: el degradé va de blanco a negro, opaco.
+    const floorTex = radial([[0, '#ffffff'], [0.4, '#b0b0b0'], [0.75, '#303030'], [1, '#000000']]);
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(6, 6),
+      new THREE.MeshStandardMaterial({ color: '#0d0c0b', roughness: 0.95, metalness: 0, alphaMap: floorTex, transparent: true, depthWrite: false }),
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(0, 0, 0.2);
+    floor.renderOrder = -2;
+    s.add(floor);
+
+    this.blobTex = radial([[0, 'rgba(0,0,0,0.85)'], [0.55, 'rgba(0,0,0,0.35)'], [1, 'rgba(0,0,0,0)']], 128);
+    this.blobMat = new THREE.MeshBasicMaterial({ map: this.blobTex, transparent: true, depthWrite: false, toneMapped: false });
+
+    const stone = new THREE.MeshStandardMaterial({ color: '#100f0e', roughness: 0.9, metalness: 0.05 });
+    const trim = new THREE.MeshStandardMaterial({ color: '#a8835a', roughness: 0.38, metalness: 0.9 });
+    this.plinthMats = [stone, trim];
+    const plinth = (x, z, yaw, sc) => {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.74, PLINTH_H - 0.04, 0.62), stone);
+      body.position.y = (PLINTH_H - 0.04) / 2;
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.05, 0.72), stone);
+      foot.position.y = 0.025;
+      // filete de bronce bajo una tapa de piedra
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.03, 0.66), trim);
+      band.position.y = PLINTH_H - 0.035;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.02, 0.64), stone);
+      cap.position.y = PLINTH_H - 0.01;
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.2), this.blobMat);
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.002;
+      g.add(shadow, body, foot, band, cap);
+      g.position.set(x, 0, z);
+      g.rotation.y = yaw;
+      g.scale.setScalar(sc);
+      s.add(g);
+      return g;
+    };
+    plinth(0, 0, 0, 1);
+    FLANKS.forEach((f) => plinth(f.x, f.z, f.yaw, 0.96));
+  }
+
+  /* ---------------------------------------------------------------- modelo */
+  async load() {
+    const gltf = await loadStatue();
+    const src = gltf.scene;
+    // Mármol: las caras interiores de los cortes también se ven.
+    src.traverse((o) => { if (o.isMesh) o.material.side = THREE.DoubleSide; });
+    const marble = (() => { let m; src.traverse((o) => { if (o.isMesh && !m) m = o.material; }); return m; })();
+    this.marble = marble;
+    marble.emissive = new THREE.Color('#c99a4e');
+    marble.emissiveIntensity = 0;
+
+    // Los dos guardianes enteros, cada uno de su metal.
+    this.flankMats = [];
+    FLANKS.forEach((f) => {
+      const mat = marble.clone();
+      mat.color.set(f.tint);
+      mat.metalness = f.metal;
+      mat.metalnessMap = null; // el mapa del mármol trae metal = 0
+      mat.roughness = f.rough;
+      mat.envMapIntensity = f.env;
+      mat.emissive = new THREE.Color('#000000');
+      this.flankMats.push(mat);
+      const g = src.clone(true);
+      g.traverse((o) => { if (o.isMesh) o.material = mat; });
+      g.position.set(f.x, PLINTH_H * 0.96, f.z);
+      g.rotation.y = f.yaw;
+      g.scale.setScalar(0.96);
+      this.scene.add(g);
+    });
+
+    // El guardián caído.
+    const bust = new THREE.Group();
+    bust.position.set(0, PLINTH_H, 0);
+    this.scene.add(bust);
+    this.bust = bust;
+    const center = src.clone(true);
+    bust.add(center);
+    bust.updateMatrixWorld(true);
+
+    this.ghostMat = new THREE.MeshBasicMaterial({
+      color: '#FF133A', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+    });
+
+    for (const name of PIECES) {
+      const node = center.getObjectByName(name);
+      if (!node) throw new Error(`La estatua no trae el fragmento "${name}".`);
+      const mesh = node.isMesh ? node : node.getObjectByProperty('isMesh', true);
+      // Pivote en el centro del fragmento (el nodo viene cuantizado: su origen no sirve).
+      const box = new THREE.Box3().setFromObject(node);
+      const c = box.getCenter(new THREE.Vector3());
+      bust.worldToLocal(c);
+      const pivot = new THREE.Group();
+      pivot.name = `piece-${name}`;
+      pivot.position.copy(c);
+      bust.add(pivot);
+      bust.updateMatrixWorld(true);
+      pivot.attach(node);
+
+      // Fantasma: el hueco que deja el fragmento, en carmesí, mientras se lo arrastra.
+      const ghost = new THREE.Mesh(mesh.geometry, this.ghostMat.clone());
+      ghost.matrixAutoUpdate = false;
+      bust.updateMatrixWorld(true);
+      ghost.matrix.copy(bust.matrixWorld).invert().multiply(mesh.matrixWorld);
+      ghost.renderOrder = 5;
+      bust.add(ghost);
+
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), this.blobMat.clone());
+      shadow.rotation.x = -Math.PI / 2;
+      this.scene.add(shadow);
+
+      const piece = {
+        name, pivot, ghost, shadow, mesh,
+        target: c.clone(),
+        targetQ: new THREE.Quaternion(),
+        size: box.getSize(new THREE.Vector3()),
+        placed: false, vy: 0, state: 'rest',
+      };
+      const sc = SCATTER[name];
+      pivot.quaternion.setFromEuler(new THREE.Euler(...sc.rot));
+      pivot.position.set(sc.pos[0], 0, sc.pos[2]);
+      pivot.position.y = sc.pos[1] + this._restLift(piece);
+      this.pieces.push(piece);
+    }
+    // La base rota del centro (lo que quedó en pie).
+    this.resize();
+    try { await this.renderer.compileAsync(this.scene, this.camera); } catch (e) { /* opcional */ }
+    return this;
+  }
+
+  /** Cuánto hay que subir el pivote para que el fragmento apoye en el piso con su orientación actual. */
+  _restLift(p) {
+    const keep = p.pivot.position.clone();
+    p.pivot.position.set(0, 0, 0);
+    p.pivot.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(p.mesh);
+    p.pivot.position.copy(keep);
+    p.pivot.updateMatrixWorld(true);
+    return -(b.min.y - this.bust.position.y);
+  }
+
+  /* ---------------------------------------------------------------- encuadre */
+  resize() {
+    const w = Math.max(1, this.host.clientWidth);
+    const h = Math.max(1, this.host.clientHeight);
+    this.renderer.setSize(w, h, false);
+    this._frame();
+    this.render();
+  }
+
+  _frame() {
+    const w = Math.max(1, this.host.clientWidth);
+    const h = Math.max(1, this.host.clientHeight);
+    const cam = this.camera;
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+    // Lo que tiene que entrar: el busto con su corona, los fragmentos del piso y algo de los costados.
+    const portrait = w / h < 0.9;
+    const pts = [];
+    const xs = portrait ? [-0.66, 0.66] : [-1.32, 1.32];
+    for (const x of xs) for (const y of [0, PLINTH_H + 1.04]) for (const z of [-0.2, 1.05]) pts.push(new THREE.Vector3(x, y, z));
+    const look = new THREE.Vector3(0, PLINTH_H + 0.36, 0.3);
+    const dir = new THREE.Vector3(0, 0.36, 1).normalize();
+    this.base = { look, dir };
+    let lo = 1, hi = 30;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < 24; i++) {
+      const d = (lo + hi) / 2;
+      cam.position.copy(look).addScaledVector(dir, d);
+      cam.lookAt(look);
+      cam.updateMatrixWorld(true);
+      const fits = pts.every((p) => { v.copy(p).project(cam); return Math.abs(v.x) < 0.96 && Math.abs(v.y) < 0.94; });
+      if (fits) hi = d; else lo = d;
+    }
+    this.dist = hi;
+    this._placeCamera(0);
+    // Si sobra alto (pantalla angosta), centrar lo encuadrado en vertical.
+    let y0 = 1, y1 = -1;
+    pts.forEach((p) => { v.copy(p).project(cam); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); });
+    cam.setViewOffset(w, h, 0, -((y0 + y1) / 2) * h / 2, w, h);
+    cam.updateProjectionMatrix();
+  }
+
+  _placeCamera(sway) {
+    const { look, dir } = this.base;
+    const cam = this.camera;
+    const d = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), sway);
+    cam.position.copy(look).addScaledVector(d, this.dist);
+    cam.lookAt(look);
+    cam.updateMatrixWorld(true);
+  }
+
+  /* ---------------------------------------------------------------- arrastre */
+  _bindInput(canvas) {
+    canvas.style.touchAction = 'none';
+    this._down = (e) => this._pointerDown(e);
+    this._move = (e) => this._pointerMove(e);
+    this._up = (e) => this._pointerUp(e);
+    canvas.addEventListener('pointerdown', this._down);
+    canvas.addEventListener('pointermove', this._move);
+    canvas.addEventListener('pointerup', this._up);
+    canvas.addEventListener('pointercancel', this._up);
+    canvas.addEventListener('lostpointercapture', this._up);
+  }
+
+  _ndc(e) {
+    const r = this.canvas.getBoundingClientRect();
+    return new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  }
+
+  _screen(vLocal) {
+    const r = this.canvas.getBoundingClientRect();
+    const v = this.bust.localToWorld(vLocal.clone()).project(this.camera);
+    return { x: (v.x + 1) / 2 * r.width, y: (1 - v.y) / 2 * r.height };
+  }
+
+  /** El fragmento bajo el dedo (con tolerancia: los dedos son gordos). */
+  _pick(e) {
+    const loose = this.pieces.filter((p) => !p.placed && p.state !== 'snap');
+    if (!loose.length) return null;
+    this.raycaster.setFromCamera(this._ndc(e), this.camera);
+    const hit = this.raycaster.intersectObjects(loose.map((p) => p.pivot), true)[0];
+    if (hit) return loose.find((p) => hit.object.parent === p.pivot || p.pivot.getObjectById(hit.object.id));
+    const r = this.canvas.getBoundingClientRect();
+    const px = e.clientX - r.left, py = e.clientY - r.top;
+    let best = null, bd = Math.max(38, r.width * 0.1);
+    for (const p of loose) {
+      const s = this._screen(p.pivot.position);
+      const d = Math.hypot(s.x - px, s.y - py);
+      if (d < bd) { bd = d; best = p; }
+    }
+    return best;
+  }
+
+  _pointerDown(e) {
+    if (this.locked || this.drag) return;
+    const p = this._pick(e);
+    if (!p) return;
+    e.preventDefault();
+    this.canvas.setPointerCapture?.(e.pointerId);
+    // El fragmento se arrastra en un plano frente a la cámara a la profundidad de su lugar:
+    // así, al llevarlo hacia el busto, termina exactamente donde va.
+    const n = new THREE.Vector3();
+    this.camera.getWorldDirection(n);
+    const tw = this.bust.localToWorld(p.target.clone());
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, tw);
+    this.raycaster.setFromCamera(this._ndc(e), this.camera);
+    const at = new THREE.Vector3();
+    const pw = this.bust.localToWorld(p.pivot.position.clone());
+    // desfasaje entre el dedo y el centro del fragmento, en pantalla
+    const sp = pw.clone().project(this.camera);
+    const nd = this._ndc(e);
+    this.drag = { p, id: e.pointerId, plane, at, off: new THREE.Vector2(sp.x - nd.x, sp.y - nd.y), want: p.pivot.position.clone(), near: false };
+    p.state = 'drag';
+    this.canvas.classList.add('is-grabbing');
+    this._aim(e);
+    p.ghost.material.opacity = 0.1;
+    this.opts.onGrab?.(p.name);
+  }
+
+  _aim(e) {
+    const d = this.drag;
+    const nd = this._ndc(e).add(d.off.clone().multiplyScalar(0.6));
+    this.raycaster.setFromCamera(nd, this.camera);
+    const hit = this.raycaster.ray.intersectPlane(d.plane, d.at);
+    if (!hit) return;
+    const local = this.bust.worldToLocal(hit.clone());
+    // Si baja por debajo de la tapa del pedestal, que pase por delante (no dentro de la piedra).
+    if (local.y < 0.02 + d.p.size.y * 0.3) {
+      // plano z = 0.45 en el marco del busto (el busto sólo está desplazado, no rotado)
+      const rayL = this.raycaster.ray.clone();
+      rayL.origin.copy(this.bust.worldToLocal(rayL.origin.clone()));
+      const h2 = rayL.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.45), new THREE.Vector3());
+      if (h2) local.copy(h2);
+    }
+    local.y = Math.max(local.y, -PLINTH_H + d.p.size.y * 0.32);
+    d.want.copy(local);
+  }
+
+  _pointerMove(e) {
+    if (!this.drag) {
+      if (e.pointerType === 'mouse' && !this.locked) {
+        const now = performance.now();
+        if (now - (this._hoverT || 0) > 60) {
+          this._hoverT = now;
+          this.canvas.classList.toggle('is-grab', !!this._pick(e));
+        }
+      }
+      return;
+    }
+    if (e.pointerId !== this.drag.id) return;
+    this._aim(e);
+  }
+
+  _pointerUp(e) {
+    const d = this.drag;
+    if (!d || (e.pointerId !== undefined && e.pointerId !== d.id)) return;
+    this.drag = null;
+    this.canvas.classList.remove('is-grabbing');
+    const p = d.p;
+    if (this._isNear(p)) {
+      this.place(p.name);
+    } else {
+      p.state = 'fall';
+      p.vy = 0;
+      p.ghost.material.opacity = 0;
+      this.opts.onDrop?.(p.name);
+    }
+  }
+
+  _isNear(p) {
+    const a = this._screen(p.pivot.position);
+    const b = this._screen(p.target);
+    const r = this.canvas.getBoundingClientRect();
+    return Math.hypot(a.x - b.x, a.y - b.y) < Math.max(34, Math.min(r.width, r.height) * 0.085);
+  }
+
+  /** Llevar un fragmento a su lugar (también desde el teclado). */
+  place(name) {
+    const p = this.pieces.find((q) => q.name === name);
+    if (!p || p.placed || p.state === 'snap') return false;
+    if (this.drag?.p === p) { this.drag = null; this.canvas.classList.remove('is-grabbing'); }
+    p.state = 'snap';
+    const fromP = p.pivot.position.clone();
+    const fromQ = p.pivot.quaternion.clone();
+    const dur = this.reduced ? 120 : fromP.distanceTo(p.target) > 0.3 ? 620 : 260;
+    const lift = fromP.distanceTo(p.target) > 0.3 ? 0.18 : 0;
+    this.tween(dur, (k) => {
+      const e = easeOut(k);
+      p.pivot.position.lerpVectors(fromP, p.target, e);
+      p.pivot.position.y += Math.sin(Math.PI * k) * lift;
+      p.pivot.quaternion.slerpQuaternions(fromQ, p.targetQ, e);
+    }).then(() => {
+      p.pivot.position.copy(p.target);
+      p.pivot.quaternion.copy(p.targetQ);
+      p.placed = true;
+      p.state = 'placed';
+      p.shadow.visible = false;
+      p.ghost.material.opacity = 0.5;
+      this.opts.onPlace?.(p.name, this.pieces.filter((q) => q.placed).length, this.pieces.length);
+    });
+    return true;
+  }
+
+  get done() { return this.pieces.length > 0 && this.pieces.every((p) => p.placed); }
+
+  /** El guardián vuelve a estar entero: un resplandor de bronce y la luz carmesí que crece. */
+  async restore() {
+    this.locked = true;
+    this.canvas.classList.remove('is-grab');
+    const red0 = this.red.intensity;
+    await this.tween(this.reduced ? 300 : 2200, (k) => {
+      const up = Math.sin(Math.PI * Math.min(1, k * 1.15));
+      this.marble.emissiveIntensity = up * 0.42;
+      this.restoreLight.intensity = up * 2.6;
+      this.red.intensity = red0 * (1 + k * 1.4);
+    });
+  }
+
+  tween(ms, fn) {
+    return new Promise((resolve) => {
+      const t = { start: performance.now(), ms: Math.max(1, ms), fn, resolve };
+      this.tweens.add(t);
+    });
+  }
+
+  /* ---------------------------------------------------------------- ciclo */
+  start() {
+    if (this._raf) return;
+    let last = performance.now();
+    const loop = (now) => {
+      this._raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      this._step(dt, now);
+      this.render();
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+
+  _step(dt, now) {
+    for (const t of [...this.tweens]) {
+      const k = clamp((now - t.start) / t.ms, 0, 1);
+      t.fn(k);
+      if (k >= 1) { this.tweens.delete(t); t.resolve(); }
+    }
+    const time = (now - this.t0) / 1000;
+    if (!this.reduced) this._placeCamera(Math.sin(time * 0.35) * 0.05);
+
+    for (const p of this.pieces) {
+      const pos = p.pivot.position;
+      if (p.state === 'drag') {
+        pos.lerp(this.drag.want, 1 - Math.exp(-dt * 18));
+        p.pivot.quaternion.slerp(p.targetQ, 1 - Math.exp(-dt * 7));
+        const near = this._isNear(p);
+        if (near !== this.drag.near) { this.drag.near = near; this.opts.onNear?.(p.name, near); }
+        const goal = near ? 0.34 + Math.sin(time * 9) * 0.06 : 0.1;
+        p.ghost.material.opacity += (goal - p.ghost.material.opacity) * Math.min(1, dt * 12);
+      } else if (p.state === 'fall') {
+        const floor = -PLINTH_H + this._restLift(p);
+        p.vy -= 7.5 * dt;
+        pos.y += p.vy * dt;
+        if (pos.y <= floor) {
+          pos.y = floor;
+          const impact = -p.vy;
+          p.vy = impact > 0.6 ? impact * 0.22 : 0;
+          if (impact > 0.35) this.opts.onLand?.(p.name, impact);
+          if (!p.vy) p.state = 'rest';
+        }
+      } else if (p.placed && p.ghost.material.opacity > 0) {
+        p.ghost.material.opacity = Math.max(0, p.ghost.material.opacity - dt * 1.4);
+      }
+      // sombra de contacto en el piso
+      if (!p.placed) {
+        const w = this.bust.localToWorld(pos.clone());
+        const hgt = Math.max(0, w.y - p.size.y * 0.4);
+        p.shadow.position.set(w.x, 0.003, w.z);
+        p.shadow.scale.setScalar(0.7 + hgt * 0.9);
+        p.shadow.material.opacity = clamp(0.95 - hgt * 1.3, 0.1, 0.95);
+      }
+    }
+  }
+
+  render() {
+    if (this.renderer && this.base) this.renderer.render(this.scene, this.camera);
+  }
+
+  dispose() {
+    cancelAnimationFrame(this._raf);
+    this._ro?.disconnect();
+    const c = this.canvas;
+    c.removeEventListener('pointerdown', this._down);
+    c.removeEventListener('pointermove', this._move);
+    c.removeEventListener('pointerup', this._up);
+    c.removeEventListener('pointercancel', this._up);
+    c.removeEventListener('lostpointercapture', this._up);
+    this.scene.traverse((o) => {
+      if (o.isMesh) {
+        o.geometry?.dispose?.();
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((m) => { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose(); });
+      }
+    });
+    this.envRT?.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss?.();
+    c.remove();
+    this.renderer = null;
+    _gltf = null; // las geometrías se liberaron: una nueva visita vuelve a cargar
+  }
+}

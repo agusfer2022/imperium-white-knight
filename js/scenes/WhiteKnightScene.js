@@ -141,8 +141,9 @@ export class WhiteKnightScene {
     this.root.classList.remove('is-closed');
     this.root.classList.add('is-opening');
     audio.play('unlock');
+    setTimeout(() => audio.play('creak'), 120);
     haptic([12, 50, 20]);
-    setTimeout(() => audio.play('reveal'), 500);
+    setTimeout(() => audio.play('reveal'), 600);
     await this.stage.openChest();
     this._opened?.();
   }
