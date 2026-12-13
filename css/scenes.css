@@ -36,7 +36,7 @@ body[data-scene="letter"] .chrome::before { opacity: 1; }
 }
 .statues__tx span { color: var(--muted); }
 .statues__tx .ember { width: 5px; height: 5px; }
-.statues__title { margin: 12px 0 0; font: 400 clamp(2.2rem, 10.5vw, 3rem)/0.95 var(--serif); color: var(--bone); text-wrap: balance; }
+.statues__title { margin: 12px 0 0; font: 400 clamp(2.2rem, 10.5vw, 3rem)/0.95 var(--serif); text-transform: uppercase; color: var(--bone); text-wrap: balance; }
 .statues__sub { margin: 8px auto 0; max-width: 22em; font: italic 400 1.06rem/1.3 var(--text); color: var(--paper); text-wrap: balance; }
 .statues__head > * { opacity: 0; transform: translateY(10px); transition: opacity 0.9s var(--ease), transform 1s var(--ease-out); }
 .is-in .statues__head > * { opacity: 1; transform: none; }
@@ -101,7 +101,7 @@ body[data-scene="letter"] .chrome::before { opacity: 1; }
 .lock > * { grid-column: 1; }
 .lock__head { grid-row: 1; text-align: center; }
 .lock__kicker { margin: 0; }
-.lock__title { margin: 10px 0 0; font: 400 clamp(2.05rem, 9.6vw, 2.7rem)/0.95 var(--serif); color: var(--bone); text-wrap: balance; }
+.lock__title { margin: 10px 0 0; font: 400 clamp(2.05rem, 9.6vw, 2.7rem)/0.95 var(--serif); text-transform: uppercase; color: var(--bone); text-wrap: balance; }
 .lock__instr { margin: 8px 0 0; font: italic 400 1.05rem/1.3 var(--text); color: var(--gold-soft, #c9b995); }
 
 /* la cerradura: losa de pizarra con marco de bronce */
@@ -595,8 +595,8 @@ body[data-scene="letter"] .chrome::before { opacity: 1; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   box-shadow: inset 0 0 22px #6b4a2a66, 0 2px 6px #0006;
 }
-.env__to { font: 600 clamp(1.3rem, 6vw, 1.7rem)/1 var(--hand); color: var(--ink); rotate: -2deg; }
-.env__num { font: 400 0.6rem/1 var(--mono); letter-spacing: 0.2em; color: var(--red-deep); }
+.env__to { font: 400 clamp(1.55rem, 7.4vw, 2.1rem)/1 var(--serif); text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink); text-align: center; }
+.env__num { font: 500 0.6rem/1 var(--sans); letter-spacing: 0.34em; color: var(--red-deep); }
 
 /* fuera del sobre: al frente, al centro, y se despliega */
 .env.is-free .env__card {

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildKnight } from './KnightFigure.js';
 import { KNIGHT_MODEL_URL, KNIGHT_HEIGHT, CHEST_MODEL_URL } from '../config.js';
+import { makeGlow, Smoke, Ornaments } from './ChestFX.js';
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -45,27 +46,6 @@ function patchMaterial(mat, U) {
 
 /* ---------------------------------------------------------------------------
    Texturas de ambientación generadas (sin archivos externos). */
-function haloTexture() {
-  const s = 512;
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = s;
-  const ctx = cv.getContext('2d');
-  const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-  g.addColorStop(0, 'rgba(201,185,149,0.55)');
-  g.addColorStop(0.35, 'rgba(168,138,80,0.22)');
-  g.addColorStop(0.7, 'rgba(120,20,30,0.06)');
-  g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, s, s);
-  // anillo fino, como el canto de una vitrina
-  ctx.strokeStyle = 'rgba(168,138,80,0.35)';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(s / 2, s / 2, s * 0.36, 0, Math.PI * 2); ctx.stroke();
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
 function dotTexture() {
   const s = 64;
   const cv = document.createElement('canvas');
@@ -319,11 +299,8 @@ export class KnightStage {
     s.add(floor);
     this.floor = floor;
 
-    // Halo detrás de la reliquia.
-    const halo = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.6, 4.6),
-      new THREE.MeshBasicMaterial({ map: haloTexture(), transparent: true, depthWrite: false, opacity: 0, toneMapped: false }),
-    );
+    // Resplandor detrás de la reliquia: luz cálida con bruma y rayos (ver ChestFX.js).
+    const halo = makeGlow();
     halo.position.set(0, 1.55, -1.6);
     s.add(halo);
     this.halo = halo;
@@ -421,6 +398,16 @@ export class KnightStage {
     const st = this.state;
     const down = (e) => {
       if (e.button !== undefined && e.button !== 0) return;
+      // ¿una bola de Navidad bajo el dedo? Entonces se mueve la bola, no la escena.
+      const ball = this.ornaments?.pick(e);
+      if (ball) {
+        st.ball = true;
+        this.ornaments.grab(ball, e);
+        canvas.setPointerCapture?.(e.pointerId);
+        canvas.classList.add('is-grabbing');
+        this.opts.onInteract?.();
+        return;
+      }
       st.downX = e.clientX;
       st.downY = e.clientY;
       st.downT = performance.now();
@@ -434,6 +421,7 @@ export class KnightStage {
       canvas.classList.add('is-grabbing');
     };
     const move = (e) => {
+      if (st.ball) { this.ornaments?.move(e); return; }
       if (!st.dragging) return;
       const now = performance.now();
       const dx = e.clientX - st.lastX;
@@ -451,6 +439,13 @@ export class KnightStage {
       if (Math.abs(dx) > 2) this.opts.onInteract?.();
     };
     const up = (e) => {
+      if (st.ball) {
+        st.ball = false;
+        this.ornaments?.release();
+        canvas.releasePointerCapture?.(e.pointerId);
+        canvas.classList.remove('is-grabbing');
+        return;
+      }
       if (!st.dragging) return;
       st.dragging = false;
       st.lastInput = performance.now();
@@ -533,6 +528,10 @@ export class KnightStage {
       }
     }
 
+    this.halo.material.uniforms.uTime.value = t;
+    this.smoke?.update(dt);
+    this.ornaments?.update(dt);
+
     this.pivot.rotation.y = st.yaw;
     this.pivot.rotation.x = st.pitch;
     if (!this.reduced) this.pivot.position.y = Math.sin(t * 0.9) * 0.012;
@@ -568,7 +567,7 @@ export class KnightStage {
     await this.tween(1500, (k) => {
       L.forEach(({ light, target }) => { light.intensity = target * k; });
       this.scene.environmentIntensity = 0.38 * k;
-      this.halo.material.opacity = 0.9 * k;
+      this.halo.material.uniforms.uOpacity.value = k;
       this.dust.material.opacity = 0.75 * k;
     });
   }
@@ -597,8 +596,24 @@ export class KnightStage {
     this.glow = glow;
     this.floor.geometry.dispose();
     this.floor.geometry = new THREE.CircleGeometry(2.8, 48);
-    this.halo.position.set(0, 1.7, -2.4);
-    this.halo.scale.setScalar(1.35);
+    this.halo.position.set(0, 2.25, -2.4);
+    this.halo.scale.setScalar(1.5);
+
+    // Humo al abrir y bolas de Navidad en el piso.
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model);
+    this.chestBox = box;
+    this.smoke = new Smoke(this.scene, { reduced: this.reduced });
+    this.smoke.source = () => this.pivot.localToWorld(new THREE.Vector3(
+      (Math.random() - 0.5) * (box.max.x - box.min.x) * 0.7,
+      box.max.y - 0.25,
+      (box.min.z + box.max.z) / 2 + (Math.random() - 0.5) * (box.max.z - box.min.z) * 0.5,
+    ));
+    this.ornaments = new Ornaments(this.pivot, {
+      box, camera: this.camera, canvas: this.renderer.domElement, reduced: this.reduced,
+      onBump: (k, kind) => this.opts.onBump?.(k, kind),
+    });
+    this._ornReady = this.ornaments.build().catch((e) => { console.warn('[imperium] bolas de Navidad', e); this.ornaments = null; });
     // Los focos apuntan al cofre.
     this.lights.forEach(({ light }) => { if (light.target) light.target.position.set(0, 0.9, 0); });
   }
@@ -619,7 +634,10 @@ export class KnightStage {
     this.chestOpen = true;
     const { hinge, knight, mats } = this.model.userData;
     let shown = false;
+    setTimeout(() => this.smoke?.burst(), this.reduced ? 0 : 520);
+    const g0 = this.halo.material.uniforms.uBoost;
     await this.tween(2700, (k) => {
+      g0.value = Math.sin(Math.PI * Math.min(1, k * 1.3)) * 0.9;
       // Arranque lento (la tapa pesa) y apertura que se asienta.
       const e = k < 0.15 ? (k / 0.15) ** 2 * 0.05 : 0.05 + 0.95 * (1 - Math.pow(1 - (k - 0.15) / 0.85, 3));
       hinge.rotation.x = LID_CLOSED + (LID_OPEN - LID_CLOSED) * e;
@@ -640,6 +658,7 @@ export class KnightStage {
   dispose() {
     cancelAnimationFrame(this._raf);
     this._raf = null;
+    this.smoke?.dispose();
     this._ro?.disconnect();
     this._unbind?.();
     this.scene.traverse((o) => {

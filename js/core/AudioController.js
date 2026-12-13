@@ -266,6 +266,27 @@ export class AudioController {
     this._thump(1.05, 0.22, 75);
   }
 
+  /** Humo que sale del cofre: un soplo grave que se abre y se apaga. */
+  _smoke() {
+    this._noise1({ dur: 2.6, type: 'lowpass', freq: 260, freqEnd: 1300, q: 0.4, gain: 0.09, attack: 0.5 });
+    this._noise1({ t: 0.2, dur: 2.2, type: 'bandpass', freq: 600, freqEnd: 250, q: 0.6, gain: 0.04, attack: 0.6 });
+  }
+
+  /** Bolas de Navidad de vidrio que se tocan: un tintineo corto. */
+  _glass() {
+    const f = 2300 + Math.random() * 900;
+    this._tone({ freq: f, dur: 0.35, gain: 0.035, type: 'sine', attack: 0.002 });
+    this._tone({ freq: f * 2.76, dur: 0.18, gain: 0.014, type: 'sine', attack: 0.002 });
+    this._noise1({ dur: 0.015, type: 'highpass', freq: 5000, gain: 0.05, wet: false });
+  }
+
+  /** Una bola contra la madera del cofre. */
+  _woodtap() {
+    this._noise1({ dur: 0.04, type: 'bandpass', freq: 700, q: 1.5, gain: 0.12, wet: false });
+    this._tone({ freq: 240, freqEnd: 160, dur: 0.07, gain: 0.05, type: 'triangle', wet: false });
+    this._tone({ t: 0.005, freq: 2600, dur: 0.2, gain: 0.015, type: 'sine' });
+  }
+
   /** Código correcto: cerrojo + campana. */
   _unlock() {
     this._noise1({ dur: 0.03, type: 'highpass', freq: 3000, gain: 0.3, wet: false });

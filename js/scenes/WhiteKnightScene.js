@@ -78,6 +78,14 @@ export class WhiteKnightScene {
         label: `${T.title}: figura 3D. Arrastrá para girarla.`,
         onInteract: () => this._interacted(),
         onTap: () => this._open(),
+        // bolas de Navidad que chocan: vidrio entre ellas, golpe seco contra el cofre
+        onBump: (k, kind) => {
+          const now = performance.now();
+          if (now - (this._lastBump || 0) < 70) return;
+          this._lastBump = now;
+          audio.play(kind === 'wood' ? 'woodtap' : 'glass');
+          if (k > 0.4) haptic(6);
+        },
         // Alto que ocupan la indicación y la placa: la figura se encuadra por encima.
         reserveBottom: () => {
           const hint = this.root?.querySelector('.knight__hint');
@@ -142,6 +150,7 @@ export class WhiteKnightScene {
     this.root.classList.add('is-opening');
     audio.play('unlock');
     setTimeout(() => audio.play('creak'), 120);
+    setTimeout(() => audio.play('smoke'), 520);
     haptic([12, 50, 20]);
     setTimeout(() => audio.play('reveal'), 600);
     await this.stage.openChest();

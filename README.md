@@ -38,7 +38,7 @@ GitHub Pages sirve la rama `main` tal cual: no hay build. La dirección es `http
 | 02 | LA CERRADURA: letras de metal sueltas (bronce y colores de la marca), las lejanas desenfocadas. Se arrastran sin soltar a la cerradura hasta formar `TRECE`. Inclinar el teléfono las desliza y las amontona; agitarlo las hace saltar. Con teclado: Enter coloca o saca cada letra | `js/scenes/SecretCodeScene.js`, `assets/letters/` |
 | 03 | LA CARTA: una mano con guantelete sube de la oscuridad con el sobre de terciopelo; Juan lo toma (tocándolo o deslizándolo hacia arriba). Se rompe el sello, se abre la solapa, se arrastra la carta hacia arriba para sacarla (o se toca), se despliega en tres y se lee el pergamino con scroll | `js/scenes/Envelope.js`, `js/scenes/LetterScene.js` |
 | 04 | LA DESINTEGRACIÓN: la tinta se va y el papel se vuelve polvo | `js/scenes/DisintegrationTransition.js` |
-| 05 | EL CABALLERO BLANCO: cofre tallado cerrado. Al tocarlo (o con ABRIR EL COFRE) la tapa se abre y aparece el Funko acostado sobre el terciopelo; todo se gira con el dedo | `js/scenes/WhiteKnightScene.js`, `js/three/` |
+| 05 | EL CABALLERO BLANCO: cofre tallado cerrado, con un resplandor cálido detrás y bolas de Navidad de Imperium en el piso (se arrastran, ruedan, chocan y giran con un toque). Al tocar el cofre (o con ABRIR EL COFRE) la tapa se abre, sale humo rojizo y aparece el Funko acostado sobre el terciopelo; todo se gira con el dedo | `js/scenes/WhiteKnightScene.js`, `js/three/KnightStage.js`, `js/three/ChestFX.js` |
 | 06 | EL MENSAJE FINAL: el telegrama para Maru y el cierre | `js/scenes/FinalScene.js` |
 
 Todos los textos de la interfaz y la carta están en `js/content.js`.
