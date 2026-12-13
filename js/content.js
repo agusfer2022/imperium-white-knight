@@ -63,6 +63,14 @@ export const TEXT = {
     soundOff: 'SONIDO · NO',
   },
 
+  ready: {
+    name: 'Juan…',
+    question: '¿Estás listo?',
+    cta: 'ESTOY LISTO',
+    logo: 'Imperium',
+    skip: 'tocá para saltar',
+  },
+
   statues: {
     transmission: 'TRANSMISIÓN ENTRANTE',
     title: 'El guardián caído',
@@ -139,6 +147,18 @@ export const TEXT = {
     cta: 'CERRAR EL ARCHIVO',
     open: 'ABRIR EL COFRE',
     openNote: 'tocá el cofre',
+    liftNote: 'tocá al caballero',
+    liftLabel: 'Sacar al Caballero Blanco de la caja',
+    paintTitle: 'PINTÁ AL CABALLERO',
+    paintSub: 'Elegí un balde: la pintura sube desde los pies.',
+    paints: [
+      { id: 'marfil', name: 'Marfil', color: '#ECE4D2', metal: 0, rough: 0.42 },
+      { id: 'plata', name: 'Plata', color: '#C9CED4', metal: 0.85, rough: 0.28 },
+      { id: 'oro', name: 'Oro', color: '#C9A25A', metal: 0.9, rough: 0.3 },
+      { id: 'carmesi', name: 'Carmesí', color: '#D0102E', metal: 0.05, rough: 0.38 },
+      { id: 'onix', name: 'Ónix', color: '#1E1E21', metal: 0.1, rough: 0.3 },
+    ],
+    painted: (name) => `El Caballero Blanco ahora es ${name}.`,
     fallbackTitle: 'La reliquia no pudo materializarse en esta pantalla.',
     fallbackBody: 'Pero existe. Y está más cerca de lo que creés.',
   },

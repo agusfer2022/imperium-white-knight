@@ -20,7 +20,9 @@ const NOISE = /* glsl */`
 export function makeGlow() {
   const mat = new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uBoost: { value: 0 } },
-    transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false,
+    // Se dibuja primero, en la pasada opaca y sin profundidad: queda siempre DETRÁS de todo
+    // (sin la línea de horizonte del piso) y la figura que flota delante no se lava.
+    transparent: false, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false,
     vertexShader: /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */`
       uniform float uTime, uOpacity, uBoost;

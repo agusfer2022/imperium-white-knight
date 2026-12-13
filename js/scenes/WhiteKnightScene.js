@@ -9,6 +9,15 @@ import { iso } from '../core/icons.js';
 
 const T = TEXT.knight;
 
+const bucket = (c) => `<svg class="bucket__svg" viewBox="0 0 44 48" aria-hidden="true">
+  <path d="M9 17C9 5 35 5 35 17" fill="none" stroke="#8d8a86" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M8 17h28l-2.6 25.2a3.2 3.2 0 0 1-3.2 2.8H13.8a3.2 3.2 0 0 1-3.2-2.8z" fill="#26262a" stroke="#ffffff22"/>
+  <path d="M10.2 30h23.6" stroke="#ffffff14"/>
+  <ellipse cx="22" cy="17" rx="14" ry="4.2" fill="${c}"/>
+  <ellipse cx="18" cy="16.2" rx="5" ry="1.2" fill="#ffffff" opacity=".28"/>
+  <path d="M10.5 18.5c0 5 2.6 6 2.6 10a1.7 1.7 0 0 0 3.4 0c0-3.2 1.2-4.4 1.2-8.6" fill="${c}"/>
+</svg>`;
+
 const dragIcon = `<svg class="knight__dragicon" viewBox="0 0 64 20" aria-hidden="true">
   <path d="M6 10h52" stroke-dasharray="2 4"/><path d="M12 5l-6 5 6 5M52 5l6 5-6 5"/>
   <circle cx="32" cy="10" r="4.2"/></svg>`;
@@ -41,8 +50,19 @@ export class WhiteKnightScene {
         <div class="knight__plaque">
           <div class="knight__tag"><span class="knight__tagnum">${T.tag}</span>${iso('knight__iso')}</div>
           <h2 class="knight__title" id="knight-title">${T.title}</h2>
-          <p class="knight__l1">${T.line1}</p>
-          <p class="knight__l2">${T.line2}</p>
+          <div class="knight__lines">
+            <p class="knight__l1">${T.line1}</p>
+            <p class="knight__l2">${T.line2}</p>
+          </div>
+          <div class="knight__paint" role="group" aria-labelledby="knight-paint-title" hidden>
+            <p class="knight__painttitle" id="knight-paint-title">${T.paintTitle}</p>
+            <p class="knight__paintsub">${T.paintSub}</p>
+            <ul class="buckets">${T.paints.map((p) => `
+              <li><button class="bucket" type="button" data-paint="${p.id}" aria-pressed="false" style="--c:${p.color}">
+                ${bucket(p.color)}<span class="bucket__name">${p.name}</span>
+              </button></li>`).join('')}
+            </ul>
+          </div>
           <div class="knight__actions">
             <button class="stamp-btn stamp-btn--bone knight__cta" type="button" tabindex="-1">
               <span class="stamp-btn__ink">${T.cta}</span>
@@ -53,6 +73,11 @@ export class WhiteKnightScene {
           </div>
         </div>
         <p class="annot knight__tapnote" aria-hidden="true">${T.openNote}</p>
+        <button class="annot knight__lift" type="button" tabindex="-1" aria-label="${T.liftLabel}">
+          <span>${T.liftNote}</span>
+          <svg viewBox="0 0 12 18" aria-hidden="true"><path d="M6 17V2M1.5 6.5 6 2l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <p class="sr-only knight__status" aria-live="polite"></p>
       </section>`);
     this.root = root;
     this.gl = root.querySelector('.knight__gl');
@@ -60,6 +85,11 @@ export class WhiteKnightScene {
     this.cta.addEventListener('click', () => this.close());
     this.openBtn = root.querySelector('.knight__open');
     this.openBtn.addEventListener('click', () => this._open());
+    this.liftBtn = root.querySelector('.knight__lift');
+    this.liftBtn.addEventListener('click', () => this._lift());
+    this.paintBox = root.querySelector('.knight__paint');
+    this.status = root.querySelector('.knight__status');
+    root.querySelectorAll('.bucket').forEach((b) => b.addEventListener('click', () => this._paint(b)));
     return root;
   }
 
@@ -77,7 +107,10 @@ export class WhiteKnightScene {
         reduced,
         label: `${T.title}: figura 3D. Arrastrá para girarla.`,
         onInteract: () => this._interacted(),
-        onTap: () => this._open(),
+        onTap: (e) => {
+          if (this.root?.classList.contains('is-closed')) this._open();
+          else if (this.root?.classList.contains('is-liftable') && this.stage?.hitKnight(e)) this._lift();
+        },
         // bolas de Navidad que chocan: vidrio entre ellas, golpe seco contra el cofre
         onBump: (k, kind) => {
           const now = performance.now();
@@ -136,8 +169,49 @@ export class WhiteKnightScene {
 
     root.classList.add('is-revealed');
     await wait(1400);
+    if (!this.root) return;
     root.classList.add('is-ready');
     this.cta.tabIndex = 0;
+    // Con el cofre abierto, el Funko se puede sacar de la caja.
+    if (this.stage?.mode === 'chest' && !this._lifting) {
+      root.classList.add('is-liftable');
+      this.liftBtn.tabIndex = 0;
+    }
+  }
+
+  /** El Funko sale de su caja y aparecen los baldes de pintura. */
+  async _lift() {
+    if (this._lifting || !this.stage) return;
+    this._lifting = true;
+    const root = this.root;
+    root.classList.remove('is-liftable');
+    this.liftBtn.tabIndex = -1;
+    if (document.activeElement === this.liftBtn) this.cta.focus({ preventScroll: true });
+    audio.play('rise');
+    haptic([10, 40, 10, 40, 24]);
+    root.classList.add('is-lifting');
+    const lift = this.stage.liftKnight();
+    await wait(900);
+    if (!this.root) return;
+    this.paintBox.hidden = false;
+    await wait(30);
+    root.classList.add('is-painting');
+    await lift;
+    this.root?.querySelector('.bucket')?.focus?.({ preventScroll: true, focusVisible: false });
+  }
+
+  async _paint(btn) {
+    const p = T.paints.find((x) => x.id === btn.dataset.paint);
+    if (!p || !this.stage) return;
+    this.root.querySelectorAll('.bucket').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    btn.classList.remove('is-pour');
+    void btn.offsetWidth;
+    btn.classList.add('is-pour');
+    audio.play('paint');
+    haptic([8, 30, 14]);
+    this.status.textContent = T.painted(p.name);
+    this._interacted();
+    await this.stage.paint(p);
   }
 
   /** Abrir el cofre (toque sobre el cofre o el botón). */

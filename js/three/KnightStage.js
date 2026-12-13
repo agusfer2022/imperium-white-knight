@@ -369,9 +369,12 @@ export class KnightStage {
       // Cofre visto desde arriba para ver adentro; al abrirse la cámara se aleja para que entre la tapa.
       const a = { H: 2.75, W: 3.05, cy: 1.3, elev: 0.62 };
       const b = { H: 3.45, W: 3.1, cy: 1.62, elev: 0.5 };
+      // Fuera de la caja: el Funko flota sobre el cofre y la cámara sube a buscarlo.
+      const c = { H: 4.75, W: 3.2, cy: 2.12, elev: 0.26 };
       const t = this.frameT || 0;
+      const u = this.liftT || 0;
       F = {};
-      for (const k in a) F[k] = a[k] + (b[k] - a[k]) * t;
+      for (const k in a) F[k] = a[k] + (b[k] - a[k]) * t + (c[k] - b[k]) * u;
     } else {
       F = { H: KNIGHT_HEIGHT + 0.25, W: 2.3, cy: (KNIGHT_HEIGHT + 0.25) * 0.47, elev: 0.12 };
     }
@@ -453,7 +456,7 @@ export class KnightStage {
       // Un toque (sin arrastre) también es una acción: abrir el cofre.
       if (Math.hypot(e.clientX - st.downX, e.clientY - st.downY) < 8 && performance.now() - st.downT < 450) {
         st.vel = 0;
-        this.opts.onTap?.();
+        this.opts.onTap?.(e);
       }
       canvas.releasePointerCapture?.(e.pointerId);
       canvas.classList.remove('is-grabbing');
@@ -529,6 +532,12 @@ export class KnightStage {
     }
 
     this.halo.material.uniforms.uTime.value = t;
+    if (this.hold) {
+      // flota y gira despacio sobre el cofre
+      this.spinSpeed += ((this.reduced ? 0 : 0.42) * (this.lifted === 'done' ? 1 : 0) - this.spinSpeed) * (1 - Math.pow(0.2, dt));
+      this.spin.rotation.y += this.spinSpeed * dt;
+      if (!this.reduced) this.hold.position.y = this.holdY + Math.sin(t * 1.3) * 0.045 * (this.lifted === 'done' ? 1 : 0);
+    }
     this.smoke?.update(dt);
     this.ornaments?.update(dt);
 
@@ -651,6 +660,139 @@ export class KnightStage {
     mats.forEach((m) => { m.transparent = false; m.opacity = 1; m.needsUpdate = true; });
     this.autoRotate = true;
     this.state.lastInput = performance.now();
+  }
+
+  /** ¿El toque cayó sobre el Funko? (rayo contra la malla, con un margen generoso para el dedo) */
+  hitKnight(e) {
+    if (this.mode !== 'chest' || !this.chestOpen || !this.model) return false;
+    const knight = this.model.userData.knight;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(ndc, this.camera);
+    if (ray.intersectObject(knight, true).length) return true;
+    const box = new THREE.Box3().setFromObject(knight).expandByScalar(0.14);
+    return ray.ray.intersectsBox(box);
+  }
+
+  /** El Funko sale de la caja: se eleva acostado, se endereza y queda flotando de frente. */
+  async liftKnight() {
+    if (this.mode !== 'chest' || !this.chestOpen || this.lifted) return;
+    this.lifted = 'lifting';
+    const { knight } = this.model.userData;
+    const tilt = knight.children[0];
+    const funko = tilt.children[0];
+    this.scene.updateMatrixWorld(true);
+
+    const rimY = this.chestBox ? this.chestBox.max.y : 2;
+    const HF = 1.85; // alto del Funko de pie (mundo)
+    this.holdY = rimY + 0.12 + HF / 2;
+    const hold = new THREE.Group();
+    const spin = new THREE.Group();
+    hold.position.set(0, this.holdY, 0);
+    hold.add(spin);
+    this.pivot.add(hold);
+    this.hold = hold;
+    this.spin = spin;
+    this.spinSpeed = 0;
+    hold.updateMatrixWorld(true);
+    spin.attach(knight);
+
+    // Pose final: el STL queda con Y arriba y el frente hacia la cámara (+Z).
+    const X = new THREE.Vector3(1, 0, 0);
+    const qT = new THREE.Quaternion().setFromAxisAngle(X, -Math.PI / 2)
+      .multiply(funko.quaternion.clone().invert())
+      .multiply(tilt.quaternion.clone().invert());
+    const p0 = knight.position.clone();
+    const q0 = knight.quaternion.clone();
+    const s0 = knight.scale.x;
+    // ensayo en seco para medir la figura de pie
+    knight.position.set(0, 0, 0);
+    knight.quaternion.copy(qT);
+    spin.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(spin.matrixWorld).invert();
+    const bb = new THREE.Box3().setFromObject(knight).applyMatrix4(inv);
+    const f = HF / ((bb.max.y - bb.min.y) || 1);
+    const c = bb.getCenter(new THREE.Vector3()).multiplyScalar(f);
+    const pT = c.negate();
+    const sT = s0 * f;
+    knight.position.copy(p0);
+    knight.quaternion.copy(q0);
+
+    // bocanada de humo y resplandor
+    for (let i = 0; i < (this.reduced ? 4 : 14); i++) setTimeout(() => this.smoke?._spawn(true), Math.random() * 600);
+    const boost = this.halo.material.uniforms.uBoost;
+    this.autoRotate = false;
+    const yaw0 = this.state.yaw;
+    const easeOut = (k) => 1 - Math.pow(1 - k, 3);
+    await this.tween(2400, (k) => {
+      const e = easeInOut(k);
+      const r = easeInOut(clamp((k - 0.18) / 0.72, 0, 1));
+      knight.position.set(
+        p0.x + (pT.x - p0.x) * e,
+        p0.y + (pT.y - p0.y) * easeOut(k) + Math.sin(Math.PI * k) * 0.25,
+        p0.z + (pT.z - p0.z) * e,
+      );
+      knight.quaternion.copy(q0).slerp(qT, r);
+      knight.scale.setScalar(s0 + (sT - s0) * e);
+      boost.value = Math.sin(Math.PI * k) * 0.8;
+      this.glow.intensity = 1.4 + Math.sin(Math.PI * k) * 1.6;
+      // el cofre vuelve a quedar casi de frente
+      if (!this.state.dragging) this.state.yaw = yaw0 + (Math.round(yaw0 / (Math.PI * 2)) * Math.PI * 2 - 0.18 - yaw0) * e;
+      this.liftT = e;
+      this._frameCamera();
+    }, (k) => k);
+    this.lifted = 'done';
+    this.state.lastInput = performance.now();
+  }
+
+  /** Pinta la figura con un balde: la pintura nueva sube desde los pies con un borde húmedo que brilla. */
+  async paint({ color, metal = 0, rough = 0.45 }) {
+    if (this.mode !== 'chest' || !this.model) return;
+    const mat = this.model.userData.mats[0];
+    if (!mat) return;
+    if (!this.P) {
+      const P = this.P = {
+        uEdge: { value: 99 },
+        uOld: { value: mat.color.clone() },
+        uOldMR: { value: new THREE.Vector2(mat.metalness, mat.roughness) },
+        uWet: { value: new THREE.Color() },
+      };
+      mat.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, P);
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vWkWorld;')
+          .replace('#include <project_vertex>', '#include <project_vertex>\nvWkWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vWkWorld;\nuniform float uEdge;\nuniform vec3 uOld;\nuniform vec2 uOldMR;\nuniform vec3 uWet;\nfloat wkOld = 0.0;\nfloat wkBand = 0.0;')
+          .replace('#include <color_fragment>', `#include <color_fragment>
+            float wkE = uEdge + sin(vWkWorld.x * 11.0 + vWkWorld.z * 9.0) * 0.03 + sin(vWkWorld.x * 31.0) * 0.008;
+            wkOld = smoothstep(wkE - 0.012, wkE + 0.012, vWkWorld.y);
+            wkBand = (1.0 - smoothstep(0.0, 0.07, abs(vWkWorld.y - wkE))) * step(uEdge, 50.0);
+            diffuseColor.rgb = mix(diffuseColor.rgb, uOld, wkOld);`)
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, uOldMR.y, wkOld);')
+          .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, uOldMR.x, wkOld);')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uWet * wkBand;');
+      };
+      mat.customProgramCacheKey = () => 'wk-paint';
+      mat.needsUpdate = true;
+    }
+    const P = this.P;
+    P.uOld.value.copy(mat.color);
+    P.uOldMR.value.set(mat.metalness, mat.roughness);
+    mat.color.set(color);
+    mat.metalness = metal;
+    mat.roughness = rough;
+    mat.envMapIntensity = metal > 0.5 ? 1.8 : 0.7;
+    P.uWet.value.set(color).lerp(new THREE.Color('#ffd9a0'), 0.45).multiplyScalar(0.9);
+    const id = (this._paintId = (this._paintId || 0) + 1);
+    const box = new THREE.Box3().setFromObject(this.model.userData.knight);
+    const y0 = box.min.y - 0.08;
+    const y1 = box.max.y + 0.08;
+    await this.tween(1500, (k) => {
+      if (id === this._paintId) P.uEdge.value = y0 + (y1 - y0) * k;
+    }, (k) => 1 - Math.pow(1 - k, 2));
+    if (id === this._paintId) P.uEdge.value = 99;
   }
 
   releaseIntroYaw() { this.state.introYaw = false; this.state.lastInput = performance.now(); }

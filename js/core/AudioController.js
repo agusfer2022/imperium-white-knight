@@ -146,6 +146,16 @@ export class AudioController {
     this._noise1({ t: 0.18, dur: 0.75, freq: 1200, freqEnd: 3200, q: 0.7, gain: 0.1, attack: 0.12 });
   }
 
+  /** "Estoy listo": un golpe de tambor hondo, humo que sube y un acorde de metal. */
+  _ready() {
+    this._thump(0, 0.55, 58);
+    this._thump(0.42, 0.3, 52);
+    this._noise1({ dur: 2.2, type: 'lowpass', freq: 220, freqEnd: 1600, q: 0.5, gain: 0.08, attack: 0.6 });
+    [110, 164.81, 220, 329.63].forEach((f, i) =>
+      this._tone({ t: 0.06 + i * 0.05, freq: f, dur: 3.4 - i * 0.4, gain: 0.08 / (i + 1.2), type: i ? 'sine' : 'triangle', attack: 0.04 }));
+    [880, 1318.5].forEach((f, i) => this._tone({ t: 0.5 + i * 0.18, freq: f, dur: 2, gain: 0.02, attack: 0.1 }));
+  }
+
   /** Respuesta discreta a un código equivocado. */
   _error() {
     this._tone({ freq: 160, freqEnd: 120, dur: 0.16, gain: 0.22, type: 'triangle', wet: false });
@@ -270,6 +280,26 @@ export class AudioController {
   _smoke() {
     this._noise1({ dur: 2.6, type: 'lowpass', freq: 260, freqEnd: 1300, q: 0.4, gain: 0.09, attack: 0.5 });
     this._noise1({ t: 0.2, dur: 2.2, type: 'bandpass', freq: 600, freqEnd: 250, q: 0.6, gain: 0.04, attack: 0.6 });
+  }
+
+  /** El Funko sale de la caja: un soplo que sube y un brillo de campanas. */
+  _rise() {
+    this._noise1({ dur: 2.2, type: 'bandpass', freq: 300, freqEnd: 2400, q: 0.6, gain: 0.07, attack: 0.7 });
+    this._noise1({ t: 0.1, dur: 1.4, type: 'lowpass', freq: 200, freqEnd: 700, gain: 0.06, attack: 0.4 });
+    [587.33, 880, 1174.66, 1760].forEach((f, i) =>
+      this._tone({ t: 0.9 + i * 0.16, freq: f, dur: 2 - i * 0.3, gain: 0.04 / (i + 1), attack: 0.02 }));
+    this._thump(2.2, 0.16, 90);
+  }
+
+  /** Un balde de pintura que se vuelca: gorgoteo espeso. */
+  _paint() {
+    for (let i = 0; i < 5; i++) {
+      const t = i * 0.09 + Math.random() * 0.04;
+      const f = 260 + Math.random() * 180;
+      this._tone({ t, freq: f, freqEnd: f * 1.9, dur: 0.09, gain: 0.07, type: 'sine', wet: false });
+    }
+    this._noise1({ t: 0.05, dur: 0.7, type: 'lowpass', freq: 900, freqEnd: 300, q: 0.8, gain: 0.08, attack: 0.08 });
+    this._noise1({ t: 0.4, dur: 0.25, type: 'bandpass', freq: 1400, q: 1.2, gain: 0.05, wet: true });
   }
 
   /** Bolas de Navidad de vidrio que se tocan: un tintineo corto. */

@@ -34,11 +34,12 @@ GitHub Pages sirve la rama `main` tal cual: no hay build. La dirección es `http
 
 | # | Escena | Archivo |
 |---|--------|---------|
-| 01 | LOS GUARDIANES: tres bustos de Imperium sobre pedestales, uno de bronce, uno de acero y, en el centro, uno de mármol roto. Juan arrastra los cuatro pedazos (las dos mitades de la máscara y de la corona) a su lugar; cuando está entero, se abre la cerradura. Con teclado: los botones I–IV devuelven cada pedazo | `js/scenes/StatuesScene.js`, `js/three/StatueStage.js` |
+| 00 | ¿ESTÁS LISTO?: al escanear el código, pantalla negra con humo rojizo; el isologotipo de Imperium se dibuja trazo a trazo, se llena de color y brilla. Después aparece «Juan… ¿Estás listo?» y el botón ESTOY LISTO (ese toque habilita el sonido y el permiso de movimiento). Un toque en cualquier lado adelanta la animación | `js/scenes/ReadyScene.js`, `js/core/smoke2d.js` |
+| 01 | LOS GUARDIANES: tres bustos de Imperium sobre pedestales, uno de bronce, uno de acero y, en el centro, uno de mármol roto. Juan arrastra los cuatro pedazos (las dos mitades de la máscara y de la corona) a su lugar; cuando está entero, se abre la cerradura. Detrás de los bustos sube humo. Con teclado: los botones I–IV devuelven cada pedazo | `js/scenes/StatuesScene.js`, `js/three/StatueStage.js` |
 | 02 | LA CERRADURA: letras de metal sueltas (bronce y colores de la marca), las lejanas desenfocadas. Se arrastran sin soltar a la cerradura hasta formar `TRECE`. Inclinar el teléfono las desliza y las amontona; agitarlo las hace saltar. Con teclado: Enter coloca o saca cada letra | `js/scenes/SecretCodeScene.js`, `assets/letters/` |
-| 03 | LA CARTA: una mano con guantelete sube de la oscuridad con el sobre de terciopelo; Juan lo toma (tocándolo o deslizándolo hacia arriba). Se rompe el sello, se abre la solapa, se arrastra la carta hacia arriba para sacarla (o se toca), se despliega en tres y se lee el pergamino con scroll | `js/scenes/Envelope.js`, `js/scenes/LetterScene.js` |
+| 03 | LA CARTA: una mano con guantelete sube de la oscuridad con el sobre de terciopelo; Juan lo toma (tocándolo o deslizándolo hacia arriba). Se rompe el sello, se abre la solapa, se arrastra la carta hacia arriba para sacarla (o se toca), se despliega en tres y se lee el pergamino con scroll (textura de papel real en `assets/letter/parchment.webp`) | `js/scenes/Envelope.js`, `js/scenes/LetterScene.js` |
 | 04 | LA DESINTEGRACIÓN: la tinta se va y el papel se vuelve polvo | `js/scenes/DisintegrationTransition.js` |
-| 05 | EL CABALLERO BLANCO: cofre tallado cerrado, con un resplandor cálido detrás y bolas de Navidad de Imperium en el piso (se arrastran, ruedan, chocan y giran con un toque). Al tocar el cofre (o con ABRIR EL COFRE) la tapa se abre, sale humo rojizo y aparece el Funko acostado sobre el terciopelo; todo se gira con el dedo | `js/scenes/WhiteKnightScene.js`, `js/three/KnightStage.js`, `js/three/ChestFX.js` |
+| 05 | EL CABALLERO BLANCO: cofre tallado cerrado, con un resplandor cálido detrás y bolas de Navidad de Imperium en el piso (se arrastran, ruedan, chocan y giran con un toque). Al tocar el cofre (o con ABRIR EL COFRE) la tapa se abre, sale humo rojizo y aparece el Funko acostado sobre el terciopelo; todo se gira con el dedo. Al tocar el Funko (o «tocá al caballero») sale de la caja, se endereza y queda flotando; aparece un panel con baldes de pintura (Marfil, Plata, Oro, Carmesí, Ónix) y cada balde lo pinta desde los pies hacia arriba | `js/scenes/WhiteKnightScene.js`, `js/three/KnightStage.js`, `js/three/ChestFX.js` |
 | 06 | EL MENSAJE FINAL: el telegrama para Maru y el cierre | `js/scenes/FinalScene.js` |
 
 Todos los textos de la interfaz y la carta están en `js/content.js`.
@@ -53,17 +54,20 @@ css/scenes.css        estilos de cada escena
 js/main.js            arranque y orden de las escenas
 js/content.js         carta + todos los textos
 js/config.js          rutas de los modelos GLB y altura de la figura
-js/core/              SceneManager, AudioController (Web Audio sintetizado), utilidades, íconos
+js/core/              SceneManager, AudioController (Web Audio sintetizado), humo 2D, utilidades, íconos
 js/scenes/            una clase por escena
 js/three/             StatueStage (panteón de la escena 01), KnightStage (render, luces, cofre, apertura, rotación), KnightFigure (figura de reserva)
 assets/               tipografías, marca, modelos (estatua, cofre, Funko), mano, sobre y lacre (assets/letter), letras de metal (assets/letters)
 vendor/three/         Three.js r187 y los addons que se usan
+tools/bump-version.py sube la versión de caché (?v=N) de CSS y de cada módulo JS
 ```
 
 ## Detalles
 
-- **Audio:** no hay música, solo efectos breves generados con Web Audio: piedra al levantar y encajar los pedazos de la estatua, metal de la mano, roce del terciopelo y del papel, las letras contra la cerradura, la bisagra del cofre. Nada suena hasta el primer toque. Arriba a la derecha está el botón para silenciar.
+- **Audio:** no hay música, solo efectos breves generados con Web Audio: piedra al levantar y encajar los pedazos de la estatua, metal de la mano, roce del terciopelo y del papel, las letras contra la cerradura, la bisagra del cofre, el Funko que sube y la pintura que se vuelca. Nada suena hasta el primer toque. Arriba a la derecha está el botón para silenciar.
 - **Accesibilidad:** respeta `prefers-reduced-motion` (las animaciones se acortan y la desintegración pasa a un fundido). Los botones funcionan con teclado y en el 3D se gira con las flechas.
 - **Inclinación y sacudón (escena 02):** en Android funcionan solos. En iPhone el navegador pide permiso de movimiento; se pide con el primer toque en la escena de las estatuas y, si no, al primer toque en la cerradura. Sin sensores (o en escritorio) las letras flotan apenas y se arrastran igual.
 - **3D:** usa WebGL2. Primero intenta cargar el cofre con el Funko; si falla, muestra el Funko parado y, si tampoco carga, una figura procedural. Si el dispositivo no soporta WebGL aparece una tarjeta de reemplazo y se puede seguir hasta el final.
-- **Probar una escena suelta:** `http://localhost:8080/?dev#knight` (también `#statues`, `#code`, `#letter`, `#final`).
+- **Probar una escena suelta:** `http://localhost:8080/?dev#knight` (también `#ready`, `#statues`, `#code`, `#letter`, `#final`).
+- **Tipografías:** según el manual de marca, Instrument Serif en mayúsculas para títulos y DM Sans para textos, pistas, botones y datos. La carta usa EB Garamond (es el pergamino) y la firma, letra manuscrita.
+- **Caché del celular:** después de cambiar archivos, correr `python3 tools/bump-version.py N` con un número nuevo antes de publicar.

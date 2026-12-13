@@ -6,6 +6,7 @@
 import { TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
 import { el, wait, haptic, reducedMotion, escapeHTML as e, askMotionPermission } from '../core/utils.js';
+import { Smoke2D } from '../core/smoke2d.js';
 
 const T = TEXT.statues;
 const ORDER = ['maskL', 'maskR', 'crownL', 'crownR'];
@@ -29,6 +30,7 @@ export class StatuesScene {
       </button></li>`).join('');
     const root = el(`
       <section aria-labelledby="statues-title" aria-describedby="statues-kbd">
+        <canvas class="statues__smoke" aria-hidden="true"></canvas>
         <div class="statues">
           <header class="statues__head">
             <p class="statues__tx"><i class="ember" aria-hidden="true"></i>${e(T.transmission)} <span>· 25 · XII</span></p>
@@ -64,6 +66,16 @@ export class StatuesScene {
 
   async enter() {
     const root = this.root;
+    // humo detrás de los bustos: el lienzo 3D es transparente y queda por delante
+    this.smoke = new Smoke2D(root.querySelector('.statues__smoke'), {
+      reduced: reducedMotion(),
+      rate: 3.4,
+      intensity: 1.5,
+      tints: { ash: '#8d8380', deep: '#861326' },
+      source: (w, h) => ({ x: w * (0.04 + Math.random() * 0.92), y: h * (0.4 + Math.random() * 0.3) }),
+    });
+    this.smoke.prime(12);
+    this.smoke.start();
     await wait(30);
     root.classList.add('is-in');
     try {
@@ -117,6 +129,7 @@ export class StatuesScene {
     this.root?.classList.add('is-restored');
     audio.play('restore');
     haptic([20, 60, 30, 60, 40]);
+    this.smoke?.burst(22, (w, h) => ({ x: w * (0.3 + Math.random() * 0.4), y: h * (0.45 + Math.random() * 0.2) }));
     await this.stage?.restore();
     await wait(900);
     if (this.root) this.manager.next();
@@ -136,6 +149,8 @@ export class StatuesScene {
   }
 
   destroy() {
+    this.smoke?.dispose();
+    this.smoke = null;
     this.stage?.dispose();
     this.stage = null;
   }
