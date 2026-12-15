@@ -100,7 +100,9 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 }
 .ready__cta span { position: relative; }
 .ready__sound { margin-top: 18px; opacity: 0; transform: translateY(8px); transition: opacity 0.9s var(--ease) 0.5s, transform 0.9s var(--ease-out) 0.5s; }
-.scene--ready.is-ready .ready__sound { opacity: 0.92; transform: none; }
+.scene--ready.is-ready .ready__sound { opacity: 0.92; transform: none; pointer-events: auto; }
+.ready__sound { cursor: pointer; }
+.ready__sound.is-on { border-color: #ff133a88; }
 .ready__cta::before {
   content: ''; position: absolute; inset: 0;
   background: linear-gradient(100deg, transparent 30%, #ff133a55 50%, transparent 70%);

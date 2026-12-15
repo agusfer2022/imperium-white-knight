@@ -36,7 +36,7 @@ export class ReadyScene {
             <button class="ready__cta" type="button" disabled aria-describedby="ready-sword-tx">
               <span>${e(T.cta)}</span>
             </button>
-            ${hint('sound', e(T.sound), 'ready__sound')}
+            ${hint('sound', e(T.sound), 'ready__sound', { tag: 'button', attrs: 'type="button"' })}
             <div class="ready__floor">
               <button class="ready__sword" type="button" disabled aria-label="${e(T.swordLabel)}">
                 <img src="${SWORD}" alt="" draggable="false" decoding="async">
@@ -50,6 +50,14 @@ export class ReadyScene {
     this.btn = root.querySelector('.ready__cta');
     this.sword = root.querySelector('.ready__sword');
     this.swordHint = root.querySelector('.ready__swordhint .hint__tx');
+    // Tocar «Activá el sonido» lo enciende y suena una campana para confirmar.
+    const snd = root.querySelector('.ready__sound');
+    snd.addEventListener('click', () => {
+      audio.unlock();
+      audio.play('chime');
+      snd.querySelector('.hint__tx').textContent = T.soundOn;
+      snd.classList.add('is-on');
+    });
     this.fx = root.querySelector('.ready__fx');
     // El botón no se aprieta: tocarlo sólo hace sonar la madera y señala la espada.
     this.btn.addEventListener('click', () => this._nudge());

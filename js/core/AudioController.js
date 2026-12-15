@@ -18,6 +18,10 @@ export class AudioController {
   /** Crear/reanudar el contexto. Debe llamarse dentro de un gesto del usuario
       (en iPhone sólo cuentan touchend y click: por eso se reintenta en cada gesto). */
   unlock() {
+    // Sólo dentro de un gesto que el navegador acepta para sonido (tocar y soltar, click, tecla).
+    // En iPhone, apoyar el dedo (pointerdown) no cuenta: si el audio se creara ahí queda mudo.
+    const ua = navigator.userActivation;
+    if (ua && !ua.isActive) return;
     try {
       // iPhone: que el sonido salga aunque el teléfono esté en silencio (iOS 17+).
       try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* opcional */ }
