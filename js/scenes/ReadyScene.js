@@ -185,6 +185,30 @@ export class ReadyScene {
     return [at(GUARD), at(0.02)];
   }
 
+  /** Lo que corta: toda la espada, desde la mano hasta la punta (así también cuenta
+      pasar el dedo por encima del botón). */
+  _reach() {
+    const { x, y, deg } = this._grip, W = this._home.w;
+    const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180);
+    const at = (u) => ({ x: x + (u - GRIP) * W * c, y: y + (u - GRIP) * W * s });
+    return [at(Math.min(1, GRIP + 0.08)), at(0.02)];
+  }
+
+  /** El SVG de rajaduras dentro del botón. */
+  _svg() {
+    let svg = this.btn.querySelector('.ready__cracks');
+    if (!svg) {
+      const r = this.btn.getBoundingClientRect();
+      svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'ready__cracks');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
+      svg.setAttribute('preserveAspectRatio', 'none');
+      this.btn.append(svg);
+    }
+    return svg;
+  }
+
   _bindSword() {
     const sw = this.sword;
     let drag = null;
@@ -244,18 +268,29 @@ export class ReadyScene {
     const b = this.btn.getBoundingClientRect();
     const [p, q] = this._blade();
     this._trail(q, p);
-    const hit = clipSeg(p, q, b);
+    const [h0, h1] = this._reach();
+    const hit = clipSeg(h0, h1, b);
     if (hit) {
       const m = { x: (hit[0].x + hit[1].x) / 2, y: (hit[0].y + hit[1].y) / 2 };
+      const local = `${(m.x - b.left).toFixed(1)},${(m.y - b.top).toFixed(1)}`;
       if (!this._stroke) {
-        this._stroke = { a: m, b: m, len: 0 };
-        audio.play('lift');
+        // la hoja entra: empieza a abrir un tajo que la sigue
+        const slit = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+        slit.setAttribute('class', 'ready__slit');
+        slit.setAttribute('points', local);
+        this._svg().append(slit);
+        this._stroke = { a: m, b: m, len: 0, slit, pts: [local] };
+        audio.play('scrape');
+        haptic(6);
       } else {
         const st = this._stroke;
-        st.len += Math.hypot(m.x - st.b.x, m.y - st.b.y);
+        const step = Math.hypot(m.x - st.b.x, m.y - st.b.y);
+        st.len += step;
         st.b = m;
+        if (step > 2) { st.pts.push(local); st.slit.setAttribute('points', st.pts.join(' ')); }
+        if (step > 6 && Math.random() < 0.5) haptic(4);
       }
-      this._sparks(m, 2);
+      this._sparks(m, 3);
       return;
     }
     this._endStroke();
@@ -267,11 +302,12 @@ export class ReadyScene {
     const st = this._stroke;
     this._stroke = null;
     if (!st) return;
-    // ¿lo cruzó? lo recorrido tiene que cubrir casi todo el botón en esa dirección
     const dx = st.b.x - st.a.x, dy = st.b.y - st.a.y, d = Math.hypot(dx, dy);
-    if (d < 8) return;
-    const span = (Math.abs(dx) / d) * b.width + (Math.abs(dy) / d) * b.height;
-    if (d >= span * 0.55) this._cut(st.a, st.b);
+    const span = d ? (Math.abs(dx) / d) * b.width + (Math.abs(dy) / d) * b.height : 1;
+    // ¿lo cruzó? alcanza con recorrer buena parte del botón en esa dirección
+    if (d >= 8 && d >= span * 0.4) { st.slit.classList.add('is-cut'); this._cut(st.a, st.b); return; }
+    // un rasguño: queda marcado, más tenue
+    st.slit.classList.add('is-scratch');
   }
 
   /** Un corte: el botón se raja por donde pasó la hoja. */
@@ -305,15 +341,7 @@ export class ReadyScene {
 
   /** Dibuja la rajadura (y unas astillas) dentro del botón. */
   _crack(line, w, h) {
-    let svg = this.btn.querySelector('.ready__cracks');
-    if (!svg) {
-      svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('class', 'ready__cracks');
-      svg.setAttribute('aria-hidden', 'true');
-      svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-      svg.setAttribute('preserveAspectRatio', 'none');
-      this.btn.append(svg);
-    }
+    const svg = this._svg();
     const seg = clipLine(line, { left: 0, top: 0, width: w, height: h });
     if (!seg) return;
     const [p, q] = seg;
@@ -390,7 +418,7 @@ export class ReadyScene {
       sw.style.transition = 'transform 0.5s cubic-bezier(.5,0,.3,1.4)';
       this._pose(r.left + r.width / 2 + this._home.w * 0.02, r.top + r.height / 2 + this._home.w * (GRIP - 0.25), 90);
     }
-    await wait(rm ? 300 : 1100);
+    await wait(rm ? 300 : 1500);
     if (this.root) this._go();
   }
 
