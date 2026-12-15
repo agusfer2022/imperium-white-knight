@@ -331,7 +331,9 @@ export class Ornaments {
     this.balls = [];
     this.ray = new THREE.Raycaster();
     this.drag = null;
-    this.R = 2.3;
+    // el piso es una elipse: más ancho hacia adelante (donde Juan las ve rodar)
+    this.R = 2.05;
+    this.RZ = 3.5;
   }
 
   async build() {
@@ -460,7 +462,7 @@ export class Ornaments {
       } else {
         p.x += b.vel.x * dt;
         p.z += b.vel.y * dt;
-        b.vel.multiplyScalar(Math.exp(-dt * (b.y > 0.001 ? 0.15 : 0.62)));
+        b.vel.multiplyScalar(Math.exp(-dt * (b.y > 0.001 ? 0.15 : 0.5)));
         if (b.vel.length() < 0.01) b.vel.set(0, 0);
       }
       // rodar: gira alrededor del eje perpendicular al movimiento
@@ -500,11 +502,13 @@ export class Ornaments {
           if (hit > 0.4) this.o.onBump?.(Math.min(1, hit / 3), 'wood');
         }
       }
-      // borde del piso
-      const dist = Math.hypot(p.x, p.z);
-      if (dist > this.R - b.r) {
-        const nx = p.x / dist, nz = p.z / dist;
-        p.x = nx * (this.R - b.r); p.z = nz * (this.R - b.r);
+      // borde del piso (elipse)
+      const ax = this.R - b.r, az = (p.z > 0 ? this.RZ : this.R) - b.r;
+      const q = Math.hypot(p.x / ax, p.z / az);
+      if (q > 1) {
+        p.x /= q; p.z /= q;
+        let nx = p.x / (ax * ax), nz = p.z / (az * az);
+        const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
         const vn = b.vel.x * nx + b.vel.y * nz;
         if (vn > 0) { b.vel.x -= 1.6 * vn * nx; b.vel.y -= 1.6 * vn * nz; }
       }

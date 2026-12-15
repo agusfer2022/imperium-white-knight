@@ -4,7 +4,7 @@
    y queda para girarla con el dedo. */
 import { TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
-import { el, wait, reducedMotion, haptic } from '../core/utils.js';
+import { el, wait, reducedMotion, haptic, escapeHTML } from '../core/utils.js';
 import { iso, hint } from '../core/icons.js';
 import { Smoke2D } from '../core/smoke2d.js';
 
@@ -159,6 +159,7 @@ export class WhiteKnightScene {
 
     if (this.stage?.mode === 'chest') {
       // El cofre aparece cerrado; Juan lo abre.
+      this._dropTag();
       root.classList.add('is-lighting', 'is-chest');
       await this.stage.lightUp();
       if (!this.root) return;
@@ -234,20 +235,35 @@ export class WhiteKnightScene {
     await this.stage.paint(p);
   }
 
+  /** Con el cofre cerrado sólo está la etiqueta: baja hasta el borde de la pantalla
+      y deja libre el piso, para que las bolas rueden sin chocar con el texto. */
+  _dropTag() {
+    const tag = this.root?.querySelector('.knight__tag');
+    const plaque = this.root?.querySelector('.knight__plaque');
+    if (!tag || !plaque) return;
+    const d = plaque.getBoundingClientRect().bottom - tag.getBoundingClientRect().bottom;
+    this.root.style.setProperty('--tagdrop', `${Math.max(0, Math.round(d))}px`);
+  }
+
   /** Un intento de escape: golpes desde adentro y una frase en un globo. */
   _escape() {
     const lines = T.shouts;
     const text = lines[this._shoutN++ % lines.length];
     this.stage?.struggle((k) => { audio.play('bang'); haptic(Math.round(10 + k * 16)); });
     const bub = this.root.querySelector('.knight__shout');
-    bub.querySelector('span').textContent = text;
+    const bleep = text.includes('[[');
+    bub.querySelector('span').innerHTML = escapeHTML(text)
+      .replace(/\[\[(.+?)\]\]/g, '<span class="bleep" aria-hidden="true">$1</span>')
+      .replace(/([!?]) (¡|¿)/g, '$1<br>$2');
+    bub.classList.toggle('is-long', bleep || text.length > 26);
     bub.classList.remove('is-on');
     void bub.offsetWidth;
     bub.classList.add('is-on');
     bub.style.setProperty('--tilt', `${(this._shoutN % 2 ? -1 : 1) * (2 + Math.random() * 3)}deg`);
     setTimeout(() => audio.play('shout'), 380);
+    if (bleep) setTimeout(() => audio.play('bleep'), 300);
     clearTimeout(this._shoutT);
-    this._shoutT = setTimeout(() => bub.classList.remove('is-on'), 2600);
+    this._shoutT = setTimeout(() => bub.classList.remove('is-on'), bleep ? 3400 : 2600);
   }
 
   /** Abrir el cofre (toque sobre el cofre o el botón). */

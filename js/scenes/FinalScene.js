@@ -45,6 +45,10 @@ export class FinalScene {
               <p class="final__sig"><span>${e(T.signature)}</span></p>
               <div class="wax wax--sm final__seal" aria-hidden="true">${iso('', '#a8071f')}</div>
             </div>
+            <a class="final__wa" href="https://wa.me/${T.waPhone}?text=${encodeURIComponent(T.waText)}" target="_blank" rel="noopener" tabindex="-1">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.6c0 4.4-3.8 8-8.4 8-1.4 0-2.8-.3-4-1L3.5 20l1.3-3.8A7.7 7.7 0 0 1 3.2 11.6C3.2 7.2 7 3.6 11.6 3.6S20 7.2 20 11.6z"/><path d="M8.6 10.2h6M8.6 13.2h4"/></svg>
+              <span>${e(T.wa)}</span>
+            </a>
             <p class="final__end">${e(T.end)}</p>
           </div>
         </div>
@@ -97,6 +101,9 @@ export class FinalScene {
     if (!this.root) return;
     audio.play('stamp');
     haptic(12);
+    const wa = root.querySelector('.final__wa');
+    wa.tabIndex = 0;
+    wa.addEventListener('click', () => audio.play('tap'));
   }
 
   /** Escribe un renglón letra por letra, con una tecla de teletipo por letra. */

@@ -278,6 +278,30 @@ export class AudioController {
   }
 
 
+  /** Tomar la espada del piso: acero que raspa la piedra y queda sonando. */
+  _unsheathe() {
+    this._noise1({ dur: 0.42, type: 'bandpass', freq: 2400, freqEnd: 6400, q: 3, gain: 0.12, attack: 0.03, wet: true });
+    this._noise1({ dur: 0.3, type: 'highpass', freq: 5200, gain: 0.04, attack: 0.05, wet: false });
+    this._anvil(0.32, 1760, 0.05);
+    this._anvil(0.33, 2637, 0.025);
+  }
+
+  /** La espada parte el botón: golpe de acero, estallido y pedazos que caen. */
+  _shatter() {
+    this._anvil(0, 980, 0.12);
+    this._anvil(0.002, 1470, 0.07);
+    this._thump(0, 0.6, 60);
+    this._drum(0.01, 0.5, 52);
+    this._noise1({ dur: 0.22, type: 'highpass', freq: 1800, gain: 0.32, attack: 0.001, wet: true });
+    this._crackle(0.02, 0.5, 170, { freq: 3800, gain: 0.12 });
+    for (let i = 0; i < 7; i++) this._anvil(0.12 + i * 0.07 + Math.random() * 0.05, 1500 + Math.random() * 900, 0.018);
+  }
+
+  /** Censura: el pitido de la tele tapando la mala palabra. */
+  _bleep() {
+    this._tone({ freq: 1000, dur: 0.42, gain: 0.07, type: 'sine', attack: 0.004, wet: false });
+  }
+
   /** Respuesta discreta a un código equivocado. */
   /** Código equivocado: madera hueca y un bocinazo grave que baja. */
   _error() {

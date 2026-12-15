@@ -114,6 +114,63 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 .scene--ready.is-ready .ready__cta { opacity: 1; transform: none; pointer-events: auto; }
 .scene--ready.is-fast .ready__name span { transition-delay: calc(var(--i) * 0.05s); }
 .scene--ready.is-fast .ready__q { transition-delay: 0.2s; }
+.ready__cta.is-sealed { cursor: not-allowed; }
+.ready__cta.is-sealed::after { /* dos barras de hierro cruzadas sellan el botón */
+  content: ''; position: absolute; inset: -2px; pointer-events: none;
+  background:
+    linear-gradient(13deg, transparent 47%, #3a3836 47.3%, #b9b6b0 48.6%, #f4f1ec 50%, #8d8a86 51.4%, #2a2826 52.7%, transparent 53%),
+    linear-gradient(-13deg, transparent 47%, #3a3836 47.3%, #b9b6b0 48.6%, #f4f1ec 50%, #8d8a86 51.4%, #2a2826 52.7%, transparent 53%);
+  opacity: 0.6; filter: drop-shadow(0 1px 1px #000);
+}
+.ready__cta.is-sealed:active { transform: none; }
+.scene--ready.is-nudge .ready__cta { animation: sealShake 0.4s; }
+.scene--ready.is-nudge .ready__swordhint { animation: hintPulse 0.6s; }
+@keyframes sealShake { 20% { translate: -5px 0; } 40% { translate: 5px 0; } 60% { translate: -3px 0; } 80% { translate: 2px 0; } }
+@keyframes hintPulse { 40% { transform: scale(1.08); } }
+
+/* la espada, tirada en el piso: brilla y echa humo */
+.ready__floor { position: relative; width: min(82vw, 340px); margin-top: clamp(14px, 3.4vh, 30px); pointer-events: none; }
+.ready__floor::before { /* el resplandor sobre el piso */
+  content: ''; position: absolute; left: -8%; right: -8%; top: 30%; height: 70%;
+  background: radial-gradient(50% 50% at 52% 50%, #ff133a3d, #c9a25a14 55%, transparent 75%);
+  filter: blur(6px); opacity: 0; transition: opacity 1.4s var(--ease);
+  animation: swordGlow 2.8s ease-in-out infinite;
+}
+.ready__sword {
+  position: relative; z-index: 2; display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none;
+  aspect-ratio: 1100 / 286; touch-action: none; cursor: grab; pointer-events: auto; -webkit-tap-highlight-color: transparent;
+  transform-origin: 74% 50%; rotate: -4deg;
+  opacity: 0; translate: 0 14px; filter: blur(4px);
+  transition: opacity 1.2s var(--ease), translate 1.2s var(--ease-out), filter 1.2s var(--ease), transform 0.25s var(--ease-out);
+}
+.ready__sword img { display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none;
+  filter: drop-shadow(0 6px 6px #000c) drop-shadow(0 0 10px #ffe6b04d) drop-shadow(0 0 26px #ff133a40);
+  animation: swordImg 2.8s ease-in-out infinite; }
+.ready__sword::after { /* destello que recorre la hoja */
+  content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(100deg, transparent 35%, #fff8 48%, #ffe9c2aa 50%, transparent 62%) no-repeat;
+  background-size: 250% 100%; background-position: 130% 0;
+  -webkit-mask: url(../assets/ready/espada.webp) center / 100% 100% no-repeat; mask: url(../assets/ready/espada.webp) center / 100% 100% no-repeat;
+  animation: bladeGlint 3.6s ease-in-out 1.2s infinite;
+}
+@keyframes bladeGlint { 0%, 55% { background-position: 130% 0; } 100% { background-position: -40% 0; } }
+@keyframes swordGlow { 50% { opacity: 0.55; } }
+@keyframes swordImg { 50% { filter: drop-shadow(0 6px 6px #000c) drop-shadow(0 0 16px #ffe6b080) drop-shadow(0 0 40px #ff133a66); } }
+.scene--ready.is-sword .ready__sword { opacity: 1; translate: 0 0; filter: none; }
+.scene--ready.is-sword .ready__floor::before { opacity: 1; }
+.scene--ready.is-holding .ready__sword { cursor: grabbing; transition: opacity 1.2s, filter 1.2s, transform 0.08s linear; }
+.scene--ready.is-holding .ready__sword img { filter: drop-shadow(0 22px 14px #000a) drop-shadow(0 0 18px #ffe6b099) drop-shadow(0 0 46px #ff133a80); }
+.scene--ready.is-holding .ready__floor::before, .scene--ready.is-striking .ready__floor::before { opacity: 0.2; }
+.scene--ready.is-striking .ready__sword { transition: none; }
+.ready__swordhint { margin-top: 10px; opacity: 0; transform: translateY(8px); transition: opacity 0.9s var(--ease) 0.6s, transform 0.9s var(--ease-out) 0.6s; }
+.scene--ready.is-sword .ready__swordhint { opacity: 1; transform: none; }
+.scene--ready.is-holding .ready__swordhint, .scene--ready.is-striking .ready__swordhint { opacity: 0; transition-delay: 0s; }
+/* los pedazos del botón */
+.ready__shards { position: absolute; z-index: 3; pointer-events: none; }
+.ready__shard { position: absolute !important; inset: 0; pointer-events: none !important; margin: 0 !important; min-width: 0 !important; width: 100%; height: 100%; opacity: 1 !important; translate: none; }
+.ready__shard::before { animation: none !important; }
+.scene--ready.is-broken .ready__cta:not(.ready__shard) { visibility: hidden; }
+.scene--ready.is-broken .ready__q { text-shadow: 0 0 34px #ff133a; }
 .scene--ready.is-go .ready__ask { opacity: 0; transform: translateY(16px); transition: opacity 0.7s var(--ease), transform 0.9s var(--ease); }
 .scene--ready.is-go .ready__logo { transform: translateY(-6vh) scale(1.08); filter: drop-shadow(0 0 30px #ff133aaa) drop-shadow(0 0 90px #ff133a55); animation: none; }
 .scene--ready.is-out .ready__logo { opacity: 0; transform: translateY(-6vh) scale(1.25); filter: blur(8px) drop-shadow(0 0 60px #ff133a); }
@@ -489,10 +546,14 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 .knight__plaque > .knight__actions { opacity: 1; transform: none; }
 .knight__cta, .knight__open { opacity: 0; pointer-events: none; transition: opacity 0.8s var(--ease), transform 0.8s var(--ease-out); }
 .is-ready .knight__cta { opacity: 1; pointer-events: auto; }
-.is-closed .knight__open { opacity: 1; pointer-events: auto; }
+/* el cofre se abre tocándolo: el botón sólo aparece si se llega con el teclado */
+.knight__open { position: absolute; }
+.is-closed .knight__open:focus-visible { opacity: 1; pointer-events: auto; }
 .is-opening .knight__open { opacity: 0; transform: scale(0.94); }
+/* con el cofre cerrado, la etiqueta baja al borde y deja el piso libre */
+.is-chest:not(.is-opening):not(.is-revealed) .knight__plaque > .knight__tag { transform: translateY(var(--tagdrop, 0px)); }
 .knight__tapnote {
-  position: absolute; z-index: 2; left: 50%; top: 22%; margin: 0; translate: -50% 0;
+  position: absolute; z-index: 2; left: 50%; bottom: calc(66px + var(--safe-bottom)); margin: 0; translate: -50% 0;
   pointer-events: none;
   opacity: 0; transition: opacity 1s var(--ease);
 }
@@ -511,6 +572,14 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
   background: inherit; transform: rotate(45deg); border-radius: 0 0 4px 0;
 }
 .knight__shout span { position: relative; z-index: 1; }
+.knight__shout.is-long { white-space: normal; width: max-content; max-width: 86vw; text-align: center; line-height: 1.08; font-size: clamp(1.2rem, 5.8vw, 1.6rem); }
+/* la mala palabra, tapada como en la tele */
+.knight__shout .bleep {
+  display: inline-block; position: relative; color: transparent; text-shadow: none;
+  background: #1c120a; border-radius: 3px; padding: 0 0.06em; margin: 0 0.02em; transform: skewX(-6deg) translateY(0.04em);
+  animation: bleep 0.18s steps(2) 0.3s 6;
+}
+@keyframes bleep { 50% { background: #FF133A; } }
 .knight__shout.is-on { opacity: 1; transform: scale(1) rotate(var(--tilt, -3deg)); transition: opacity 0.2s, transform 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); animation: shoutShake 0.5s 0.15s; }
 @keyframes shoutShake { 20% { translate: calc(-50% - 3px) 0; } 40% { translate: calc(-50% + 3px) 0; } 60% { translate: calc(-50% - 2px) 0; } 80% { translate: calc(-50% + 1px) 0; } }
 .is-chest .knight__plaque > .knight__tag { opacity: 1; transform: none; }
@@ -697,9 +766,28 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 }
 .is-signed .final__by { opacity: 1; }
 .is-signed .final__sig { clip-path: inset(-20% -5% -20% 0); }
-.final__seal { position: absolute; right: -12px; bottom: -26px; opacity: 0; transform: scale(1.6) rotate(-12deg); transition: opacity 0.35s 1.5s, transform 0.5s 1.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.final__seal { position: absolute; right: 4px; top: -18px; scale: 0.72; opacity: 0; transform: scale(1.6) rotate(-12deg); transition: opacity 0.35s 1.5s, transform 0.5s 1.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
 .is-signed .final__seal { opacity: 1; transform: rotate(-12deg); }
-.final__end { margin: 34px 0 0; font: 600 0.62rem/1 var(--sans); letter-spacing: 0.3em; color: #8D8A86; opacity: 0; transition: opacity 1.2s var(--ease) 2.4s; }
+/* escribirle al Caballero Negro (abre WhatsApp) */
+.final__wa {
+  margin-top: 30px; min-height: 50px; padding: 0 22px; display: inline-flex; align-items: center; gap: 10px;
+  border: 1px solid #FF133A; border-radius: 2px; background: #ff133a1f; color: #F4F1EC; text-decoration: none;
+  font: 600 clamp(0.7rem, 3.4vw, 0.8rem)/1 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;
+  box-shadow: 0 0 26px #ff133a33; position: relative; overflow: hidden;
+  opacity: 0; transform: translateY(10px); pointer-events: none;
+  transition: opacity 1s var(--ease) 2.2s, transform 1s var(--ease-out) 2.2s, background 0.3s, box-shadow 0.3s;
+}
+.final__wa svg { width: 20px; height: 20px; flex: none; fill: none; stroke: #FF133A; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.final__wa::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, #ff133a55 50%, transparent 70%);
+  transform: translateX(-100%); animation: sheen 3.4s ease-in-out 3s infinite;
+}
+.final__wa span, .final__wa svg { position: relative; }
+.is-signed .final__wa { opacity: 1; transform: none; pointer-events: auto; }
+.final__wa:hover, .final__wa:focus-visible { background: #ff133a33; box-shadow: 0 0 34px #ff133a55; }
+.final__wa:active { transform: scale(0.97); }
+.final__end { margin: 24px 0 0; font: 600 0.62rem/1 var(--sans); letter-spacing: 0.3em; color: #8D8A86; opacity: 0; transition: opacity 1.2s var(--ease) 2.4s; }
 .is-signed .final__end { opacity: 1; }
 
 @media (max-height: 740px) {
@@ -709,7 +797,10 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
   .final__line--2 { font-size: clamp(1.15rem, 5.6vw, 1.45rem); }
   .tg__body { padding-bottom: 38px; }
   .final__signoff { margin-top: 20px; padding-top: 12px; }
-  .final__end { margin-top: 20px; }
+  .final__end { margin-top: 14px; }
+  .final__wa { margin-top: 16px; min-height: 46px; }
+  .final.is-close { padding-bottom: calc(62px + var(--safe-bottom)); }
+  .final__end { margin-top: 12px; }
   .tg { padding: 13px 16px 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -896,4 +987,36 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 .parchment .letter__body .letter__first::first-letter {
   color: var(--red-deep); text-shadow: 1px 1px 0 #a88a5099;
   font-size: 3.4em;
+}
+
+/* 02 · la pista después de tres intentos: un papelito del Imperio */
+.lock__clue {
+  position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(60% 45% at 50% 50%, #0a0a0a99, #050505e6);
+  opacity: 0; transition: opacity 0.4s var(--ease);
+}
+.lock__clue.is-on { opacity: 1; }
+.lock__cluecard {
+  width: min(100%, 320px); padding: 22px 22px 16px; text-align: center; color: var(--ink); border-radius: 2px;
+  clip-path: polygon(0 2%, 6% 0, 31% 1.4%, 58% 0, 83% 1.2%, 100% 0, 99.4% 97%, 78% 100%, 49% 98.6%, 21% 100%, 0 98.4%);
+  transform: translateY(26px) rotate(-4deg) scale(0.9); transition: transform 0.6s cubic-bezier(0.2, 1.4, 0.4, 1);
+  box-shadow: 0 30px 60px -20px #000, 0 0 70px -10px #ff133a55;
+}
+.lock__clue.is-on .lock__cluecard { transform: rotate(-1.5deg); }
+.lock__cluetag { margin: 0; font: 700 0.66rem/1 var(--sans); letter-spacing: 0.24em; color: var(--red-deep, #a8071f); }
+.lock__cluetx { margin: 14px 0 0; font: 400 clamp(2rem, 9.6vw, 2.5rem)/1 var(--serif); text-transform: uppercase; color: #1c120a; }
+.lock__clueblank { display: block; width: 46%; height: 2px; margin: 16px auto 0; background: repeating-linear-gradient(90deg, #1c120a 0 10px, transparent 10px 16px); opacity: 0.7; }
+.lock__clueok { margin-top: 18px; min-height: 40px; padding: 0 16px; background: none; border: 0; font: 600 0.72rem/1 var(--sans); letter-spacing: 0.18em; text-transform: uppercase; color: #5a3a1a; }
+
+/* 00 · pantallas bajas (iPhone SE y similares): todo entra con la espada */
+@media (max-height: 740px) {
+  .ready { padding-bottom: calc(14px + var(--safe-bottom)); }
+  .ready__ask { padding-bottom: 4px; }
+  .scene--ready.is-asking .ready__logo { transform: translateY(-31vh) scale(0.56); }
+  .ready__name { font-size: clamp(2.8rem, 14vw, 3.6rem); }
+  .ready__q { margin-top: 8px; font-size: clamp(1.6rem, 7.6vw, 2.1rem); }
+  .ready__cta { margin-top: 16px; min-height: 48px; }
+  .ready__sound { margin-top: 10px; }
+  .ready__floor { width: min(68vw, 300px); margin-top: 8px; }
+  .ready__swordhint { margin-top: 4px; }
 }

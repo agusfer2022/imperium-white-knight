@@ -70,6 +70,8 @@ export const TEXT = {
     logo: 'Imperium',
     skip: 'tocá para saltar',
     sound: 'Subí el volumen',
+    sword: 'Tomá la espada y rompé el botón',
+    swordLabel: 'Tomar la espada y romper el botón «Estoy listo»',
   },
 
   statues: {
@@ -114,6 +116,11 @@ export const TEXT = {
       'El archivo sigue cerrado.',
     ],
     granted: 'ABIERTO',
+    // después de 3 intentos fallidos aparece esta pista
+    clueAfter: 3,
+    clueTag: 'PISTA DEL IMPERIO',
+    clue: 'Colapinto salió…',
+    clueClose: 'Tocá para seguir',
   },
 
   envelope: {
@@ -147,8 +154,9 @@ export const TEXT = {
     cta: 'CERRAR EL ARCHIVO',
     open: 'ABRIR EL COFRE',
     openNote: 'Tocá el cofre',
-    // lo que grita el Caballero desde adentro del cofre (se repiten en orden)
-    shouts: ['¡Juan, abrime!', '¡Dale, nene!', '¡Sacame de acá!', '¡Está oscuro acá adentro!'],
+    // lo que grita el Caballero desde adentro del cofre (se repiten en orden).
+    // Lo que va entre [[ ]] sale tapado con una barra negra y un pitido de censura.
+    shouts: ['¡Juan, abrime!', '¡Dale, nene!', '¡La p[[uta]] madre! ¡Abrí la caja ya, nene!', '¡Sacame de acá!', '¡Está oscuro acá adentro!'],
     liftNote: 'Tocá al caballero',
     liftLabel: 'Sacar al Caballero Blanco de la caja',
     paintTitle: 'PINTÁ AL CABALLERO',
@@ -177,5 +185,9 @@ export const TEXT = {
     tgStamp: 'URGENTE',
     by: 'Por el Imperio,',
     end: 'FIN DEL ARCHIVO',
+    // botón final: abre WhatsApp con el mensaje ya escrito (Juan sigue escribiendo)
+    wa: 'Escribirle al Caballero Negro',
+    waPhone: '5491138158257', // 011 3815-8257, en formato internacional
+    waText: 'He recibido tu mensaje nene',
   },
 };

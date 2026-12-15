@@ -105,6 +105,14 @@ export class SecretCodeScene {
           ${hint('tilt', e(t.motion), 'lock__motion')}
         </div>
         <div class="lock__field"></div>
+        <div class="lock__clue" role="dialog" aria-modal="false" aria-labelledby="code-clue" hidden>
+          <div class="lock__cluecard parchment">
+            <p class="lock__cluetag">${e(t.clueTag)}</p>
+            <p class="lock__cluetx" id="code-clue">${e(t.clue)}</p>
+            <span class="lock__clueblank" aria-hidden="true"></span>
+            <button class="lock__clueok" type="button">${e(t.clueClose)}</button>
+          </div>
+        </div>
         <p class="sr-only" id="code-kbd">${e(t.kbd)}</p>
         <p class="sr-only lock__status" aria-live="polite"></p>
       </section>`);
@@ -114,6 +122,8 @@ export class SecretCodeScene {
     this.field = root.querySelector('.lock__field');
     this.msg = root.querySelector('.lock__msg');
     this.status = root.querySelector('.lock__status');
+    this.clue = root.querySelector('.lock__clue');
+    this.clue.addEventListener('click', () => this._hideClue());
     this.slotEls = [...root.querySelectorAll('.lock__slot')];
     this.slots = this.slotEls.map(() => null);
 
@@ -461,6 +471,25 @@ export class SecretCodeScene {
     // Saltan sólo las que no van ahí.
     this.slots.forEach((p, i) => { if (p && p.ch !== WORD[i]) this._eject(p, true); });
     audio.play('knock');
+    if (this.attempts >= (TEXT.code.clueAfter ?? 3)) { await wait(500); this._showClue(); }
+  }
+
+  /** Tres intentos fallidos: el Imperio le tira una pista a Juan. */
+  _showClue() {
+    if (!this.root || this.unlocked || !this.clue.hidden) return;
+    this.clue.hidden = false;
+    void this.clue.offsetWidth;
+    this.clue.classList.add('is-on');
+    audio.play('unfold');
+    haptic(10);
+    this.clue.querySelector('.lock__clueok').focus({ preventScroll: true });
+  }
+
+  _hideClue() {
+    if (this.clue.hidden || !this.clue.classList.contains('is-on')) return;
+    this.clue.classList.remove('is-on');
+    audio.play('tap');
+    setTimeout(() => { if (!this.clue.classList.contains('is-on')) this.clue.hidden = true; }, 450);
   }
 
   async _unlock() {
