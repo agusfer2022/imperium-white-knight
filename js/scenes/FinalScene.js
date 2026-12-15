@@ -24,6 +24,7 @@ export class FinalScene {
     const root = el(`
       <section class="final" aria-label="Mensaje final">
         <div class="final__pause" aria-hidden="true"><span class="ember"></span></div>
+        <figure class="final__art" aria-hidden="true"><img src="assets/final/caballero-negro.webp" alt="" decoding="async"></figure>
         <div class="final__col">
           <article class="tg parchment" aria-hidden="true">
             <header class="tg__head">
@@ -81,9 +82,12 @@ export class FinalScene {
     await wait(rm ? 100 : 1800);
     if (!this.root) return;
 
-    // El telegrama sube y aparece el cierre del archivo.
+    // El telegrama se va; aparece el Caballero Negro, arrodillado, y el cierre del archivo.
+    root.classList.add('is-tg-out');
+    await wait(rm ? 100 : 900);
+    if (!this.root) return;
+    this.tg.hidden = true;
     root.classList.add('is-close');
-    this.tg.style.transform = '';
     audio.play('close');
     await wait(rm ? 200 : 3400);
     if (!this.root) return;
