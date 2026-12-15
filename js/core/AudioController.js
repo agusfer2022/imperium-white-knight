@@ -4,6 +4,45 @@
    el primer gesto). Sin música de fondo: sólo efectos breves. */
 
 const MASTER = 0.9;
+
+/* Sonidos grabados (assets/sfx, CC0: Kenney y rubberduck en OpenGameArt; ver CREDITOS.txt).
+   Cada efecto elige una variante al azar y la toca con un leve cambio de tono.
+   `synth: true` suma además la versión sintetizada (cuernos, campanas, humo).
+   Lo que no está acá se sigue sintetizando. */
+const SFX = {
+  tap: { f: ['wood_01', 'wood_02', 'wood_03'], g: 0.8 },
+  page: { f: ['bookFlip1', 'bookFlip2', 'bookFlip3'], g: 0.9 },
+  enter: { f: ['lock_01'], g: 0.9, synth: true },
+  ready: { f: ['drawKnife1'], g: 1, synth: true },
+  error: { f: ['metal_03', 'wood_04'], g: 0.8, synth: true },
+  lift: { f: ['handleSmallLeather', 'handleSmallLeather2'], g: 0.7 },
+  clink: { f: ['metalClick', 'metalLatch'], g: 0.9 },
+  knock: { f: ['item_wood_02', 'item_wood_03'], g: 0.55 },
+  grab: { f: ['item_stone_02', 'item_stone_04'], g: 0.8 },
+  thud: { f: ['stones_04', 'item_stone_03'], g: 0.9 },
+  scrape: { f: ['blade_01', 'blade_02', 'blade_03'], g: 0.8 },
+  stone: { f: ['stones_01', 'stones_02'], g: 1 },
+  restore: { f: ['stones_03'], g: 0.9, synth: true },
+  gauntlet: { f: ['beltHandle1', 'beltHandle2'], g: 0.9 },
+  cloth: { f: ['cloth1', 'cloth2', 'cloth3', 'cloth4'], g: 0.8 },
+  slide: { f: ['clothBelt'], g: 0.7 },
+  creak: { f: ['creak1', 'creak2', 'creak3'], g: 0.9 },
+  metal: { f: ['metal_01', 'metal_02'], g: 0.8 },
+  rustle: { f: ['book_02'], g: 0.7 },
+  glass: { f: ['item_gem_01', 'item_gem_02', 'item_gem_03'], g: 0.7 },
+  bang: { f: ['doorClose_1', 'doorClose_2', 'doorClose_3', 'doorClose_4'], g: 1 },
+  woodtap: { f: ['item_wood_01', 'item_wood_02', 'item_wood_03'], g: 0.8 },
+  unlock: { f: ['lock_02', 'lock_03'], g: 1, synth: true },
+  stamp: { f: ['bookPlace1', 'bookPlace2', 'bookPlace3'], g: 1 },
+  unfold: { f: ['bookOpen', 'book_03'], g: 0.9 },
+  close: { f: ['bookClose'], g: 0.9, synth: true },
+  unsheathe: { f: ['drawKnife1', 'drawKnife2', 'drawKnife3'], g: 1 },
+  shatter: { f: ['metalPot1', 'chop'], g: 1, all: true, synth: true },
+  slash: { f: ['knifeSlice', 'knifeSlice2'], g: 1 },
+  paint: { f: ['handleCoins'], g: 0.5, synth: true },
+  grit: { f: ['chain_01'], g: 0.6 },
+};
+const SFX_DIR = 'assets/sfx/';
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && 'ontouchend' in document);
 
 export class AudioController {
@@ -60,6 +99,7 @@ export class AudioController {
           } catch (e) { this._sd = null; }
         }
         this._route(false);
+        this._loadSamples();
         this.reverb = this._makeReverb(2.4);
         this.reverbSend = this.ctx.createGain();
         this.reverbSend.gain.value = 0.28;
@@ -296,7 +336,50 @@ export class AudioController {
   /* ------------------------------------------------------------ cues */
   play(name) {
     if (!this.ready) return;
-    try { this[`_${name}`]?.(); } catch (e) { /* el audio nunca debe romper la historia */ }
+    try {
+      const sx = SFX[name];
+      const played = sx ? this._sample(sx) : false;
+      if (!played || sx.synth) this[`_${name}`]?.();
+    } catch (e) { /* el audio nunca debe romper la historia */ }
+  }
+
+  /** Baja y decodifica los sonidos grabados (una vez, en segundo plano). */
+  _loadSamples() {
+    if (this._buf) return;
+    this._buf = {};
+    const names = [...new Set(Object.values(SFX).flatMap((x) => x.f))];
+    const decode = (ab) => new Promise((res, rej) => {
+      const p = this.ctx.decodeAudioData(ab, res, rej); // Safari viejo sólo acepta callbacks
+      if (p && p.then) p.then(res, rej);
+    });
+    names.forEach((n) => {
+      fetch(`${SFX_DIR}${n}.mp3`)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+        .then(decode)
+        .then((b) => { this._buf[n] = b; })
+        .catch(() => { /* sin ese archivo: queda el sintetizado */ });
+    });
+  }
+
+  /** Toca una variante grabada; devuelve false si todavía no está lista. */
+  _sample(sx) {
+    const ready = sx.f.filter((n) => this._buf?.[n]);
+    if (!ready.length) return false;
+    const pick = sx.all ? ready : [ready[Math.floor(Math.random() * ready.length)]];
+    for (const n of pick) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this._buf[n];
+      src.playbackRate.value = 0.94 + Math.random() * 0.12;
+      const g = this.ctx.createGain();
+      g.gain.value = (sx.g ?? 1) * 0.9;
+      src.connect(g);
+      g.connect(this.master);
+      const w = this.ctx.createGain();
+      w.gain.value = 0.25;
+      g.connect(w).connect(this.reverbSend);
+      src.start();
+    }
+    return true;
   }
 
   /** Toque sutil sobre un control. */

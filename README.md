@@ -62,6 +62,10 @@ vendor/three/         Three.js r187 y los addons que se usan
 tools/bump-version.py sube la versión de caché (?v=N) de CSS y de cada módulo JS
 ```
 
+## Sonidos
+
+Los efectos son grabaciones gratuitas de uso libre (CC0) de juegos de rol, en `assets/sfx/` (créditos en `assets/sfx/CREDITOS.txt`): el paquete «50 RPG Sound Effects» de Kenney y «80 CC0 RPG SFX» de rubberduck, ambos de OpenGameArt, convertidos a MP3 para iPhone. Qué sonido va en cada momento se define en la tabla `SFX` de `js/core/AudioController.js`. Los que no tienen grabación (cuerno de guerra, campanas, humo, teletipo) se siguen sintetizando, y algunos combinan las dos cosas.
+
 ## Sonido en iPhone
 
 En iPhone/iPad el sonido sale por un `<audio>` alimentado por Web Audio (como si fuera un video), así suena aunque el teléfono esté en modo silencio. Para revisar qué pasa en un teléfono, abrir la página con `?audio` al final de la dirección: aparece un panel con el estado del sonido y un botón PROBAR SONIDO. Con `?audio&direct` se prueba la salida directa (sin el `<audio>`).

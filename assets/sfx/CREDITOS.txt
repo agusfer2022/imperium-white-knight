@@ -1,0 +1,14 @@
+Efectos de sonido (todos CC0, dominio público — uso libre, sin atribución obligatoria):
+
+- «50 RPG Sound Effects» de Kenney (www.kenney.nl)
+  https://opengameart.org/content/50-rpg-sound-effects
+  Archivos: bookFlip*, bookPlace*, bookClose, bookOpen, beltHandle*, cloth*, clothBelt, creak*,
+  doorClose_*, drawKnife*, handleSmallLeather*, handleCoins, knifeSlice*, metalClick, metalLatch,
+  metalPot1, chop
+
+- «80 CC0 RPG SFX» de rubberduck
+  https://opengameart.org/content/80-cc0-rpg-sfx
+  Archivos: wood_*, lock_*, metal_*, item_wood_*, item_stone_*, item_gem_*, stones_*, blade_*,
+  book_02, book_03, chain_01
+
+Convertidos de OGG a MP3 mono (44,1 kHz) para que suenen en iPhone.
