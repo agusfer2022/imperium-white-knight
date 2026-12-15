@@ -40,6 +40,15 @@ const kick = () => { if (!audio.ctx || audio.ctx.state !== 'running') audio.unlo
 const folio = document.querySelector('.chrome__folio b');
 const announcer = document.getElementById('announcer');
 
+/* Flechas: volver a lo ya resuelto, o avanzar hasta donde Juan ya llegó. */
+const navBack = document.querySelector('.nav__btn--back');
+const navNext = document.querySelector('.nav__btn--next');
+const paintNav = () => {
+  navBack.hidden = !manager.canBack;
+  navNext.hidden = !manager.canForward;
+  document.body.classList.toggle('has-nav', manager.canBack || manager.canForward);
+};
+
 const manager = new SceneManager({
   stage: document.getElementById('stage'),
   order: ORDER,
@@ -47,7 +56,10 @@ const manager = new SceneManager({
     folio.textContent = FOLIO[name] ?? String(i + 1).padStart(2, '0');
     if (scene.announce) announcer.textContent = scene.announce;
   },
+  onBusy: () => paintNav(),
 });
+navBack.addEventListener('click', () => { audio.unlock(); audio.play('page'); manager.back(); });
+navNext.addEventListener('click', () => { audio.unlock(); audio.play('page'); manager.forward(); });
 
 manager
   .register('ready', new ReadyScene())
@@ -64,5 +76,30 @@ const start = params.has('dev') && ORDER.includes(location.hash.slice(1)) ? loca
 const begin = () => manager.go(start);
 // Esperar a las tipografías principales evita saltos de layout en la entrada.
 Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 1500))]).then(begin);
+
+/* Versión nueva publicada: una pestaña vieja (el celular la deja abierta días) se recarga sola.
+   Se consulta al abrir y cada vez que la pestaña vuelve a primer plano; si Juan ya está en medio
+   del recorrido, no se lo interrumpe. */
+const RUNNING = new URL(import.meta.url).searchParams.get('v');
+const checkVersion = async () => {
+  if (!RUNNING || params.has('dev')) return;
+  try {
+    const r = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) return;
+    const { v } = await r.json();
+    if (!v || String(v) === RUNNING || (manager.index ?? 0) > 0) return;
+    // una sola vez por versión (evita un bucle si el HTML todavía viene de la caché)
+    const key = `imperium-reload-${v}`;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+    // una URL distinta obliga a bajar el HTML nuevo
+    const u = new URL(location.href);
+    u.searchParams.set('r', v);
+    location.replace(u.href);
+  } catch (e) { /* sin red: seguimos con lo que hay */ }
+};
+checkVersion();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
+addEventListener('pageshow', (e) => { if (e.persisted) checkVersion(); });
 
 window.__imperium = { manager, audio };

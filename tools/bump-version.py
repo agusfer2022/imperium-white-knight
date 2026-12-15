@@ -18,4 +18,6 @@ block = json.dumps({'imports': imports}, indent=2, ensure_ascii=False)
 block = '\n'.join('    ' + line for line in block.splitlines())
 html = re.sub(r'(<script type="importmap">\n).*?(\n  </script>)', lambda m: m.group(1) + block + m.group(2), html, flags=re.S)
 (root / 'index.html').write_text(html)
+# version.json: las pestañas abiertas lo consultan para recargarse solas si hay una versión nueva
+(root / 'version.json').write_text(json.dumps({'v': v}) + '\n')
 print(f'versión {v}:', len(imports) - 2, 'módulos')

@@ -161,9 +161,10 @@ export class LetterScene {
     return root;
   }
 
-  async enter() {
+  async enter(payload) {
     await wait(60);
-    await this.envelope.play();
+    // ya leída (se volvió con las flechas): la carta aparece abierta, sin el sobre
+    if (!payload?.revisit) await this.envelope.play();
     if (!this.root) return;
     // La carta desplegada pasa a ser el documento para leer.
     this.root.scrollTop = 0;
@@ -187,8 +188,15 @@ export class LetterScene {
   }
 
   /** ESCENA 04 — la desintegración es la salida de la carta. */
-  async leave() {
+  async leave(nextName) {
     this.root.classList.add('is-leaving');
+    // hacia atrás (con las flechas) la carta sólo se desvanece
+    if (nextName !== 'knight') {
+      this.root.style.transition = 'opacity 0.6s';
+      this.root.style.opacity = '0';
+      await wait(600);
+      return;
+    }
     const folio = document.querySelector('.chrome__folio b');
     if (folio) folio.textContent = '04';
     const transition = new DisintegrationTransition({

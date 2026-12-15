@@ -106,6 +106,26 @@ body:not([data-scene="boot"]) .chrome { opacity: 1; }
 .chrome__sound[aria-pressed="false"] { text-decoration: line-through; text-decoration-color: var(--red); }
 body[data-scene="final"] .chrome__label .ember { animation: none; opacity: 0.3; }
 
+/* ------------------------------------------------------------------ flechas de navegación */
+.nav__btn {
+  position: fixed; z-index: 72; bottom: calc(16px + var(--safe-bottom));
+  width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%;
+  background: #0b0a0ad1; border: 1px solid #ffffff26; color: #f1ebe0; cursor: pointer;
+  box-shadow: 0 10px 26px -12px #000, inset 0 1px 0 #ffffff10;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  animation: navIn 0.6s var(--ease) both;
+  transition: transform 0.2s var(--ease), border-color 0.3s;
+}
+.nav__btn[hidden] { display: none; }
+.nav__btn--back { left: max(12px, calc(50% - var(--col) / 2 + 12px)); }
+.nav__btn--next { right: max(12px, calc(50% - var(--col) / 2 + 12px)); border-color: #ff133a88; box-shadow: 0 10px 26px -12px #000, 0 0 18px #ff133a33; }
+.nav__btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nav__btn--next svg { color: #ff5470; }
+.nav__btn:active { transform: scale(0.92); }
+.nav__btn:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+@keyframes navIn { from { opacity: 0; transform: scale(0.8); } }
+body[data-scene="ready"] .nav__btn { display: none; }
+
 .ember {
   width: 6px; height: 6px; border-radius: 50%; background: var(--red);
   box-shadow: 0 0 8px var(--red-glow); animation: pulse 1.8s ease-in-out infinite; flex: none;

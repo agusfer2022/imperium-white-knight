@@ -170,6 +170,72 @@ export class AudioController {
     }
   }
 
+  /* ---------- timbres medievales (estilo interfaz de juego de estrategia) */
+
+  /** Cuerno / metales: sierras desafinadas por un filtro que se abre como un soplido. */
+  _brass({ t = 0, freq = 196, dur = 0.6, gain = 0.1, attack = 0.05, bright = 2600, wet = true }) {
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + t;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.Q.value = 2.2;
+    f.frequency.setValueAtTime(freq * 1.5, t0);
+    f.frequency.exponentialRampToValueAtTime(Math.max(bright, freq * 3), t0 + attack + 0.06);
+    f.frequency.exponentialRampToValueAtTime(freq * 2.2, t0 + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
+    g.gain.setValueAtTime(gain * 0.85, t0 + Math.max(attack, dur - 0.12));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.18);
+    f.connect(g);
+    this._out(g, wet);
+    const vib = ctx.createOscillator();
+    vib.frequency.value = 5.2;
+    const vg = ctx.createGain();
+    vg.gain.value = 4;
+    vib.connect(vg);
+    [-7, 0, 7].forEach((det, k) => {
+      const o = ctx.createOscillator();
+      o.type = k === 1 ? 'square' : 'sawtooth';
+      o.frequency.setValueAtTime(freq * 0.985, t0);
+      o.frequency.exponentialRampToValueAtTime(freq, t0 + 0.05);
+      o.detune.value = det;
+      vg.connect(o.detune);
+      o.connect(f);
+      o.start(t0);
+      o.stop(t0 + dur + 0.25);
+    });
+    vib.start(t0);
+    vib.stop(t0 + dur + 0.25);
+  }
+
+  /** Tambor de guerra: parche grave con golpe de cuero. */
+  _drum(t = 0, gain = 0.5, f = 72) {
+    this._tone({ t, freq: f * 1.6, freqEnd: f * 0.62, dur: 0.55, gain, type: 'sine', attack: 0.002 });
+    this._noise1({ t, dur: 0.12, type: 'lowpass', freq: 420, gain: gain * 0.7, attack: 0.002, wet: true });
+    this._noise1({ t, dur: 0.05, type: 'bandpass', freq: 190, q: 1.4, gain: gain * 0.5, attack: 0.001, wet: false });
+  }
+
+  /** Madera seca (botones de la interfaz, golpes en el cofre). */
+  _wood(t = 0, gain = 0.2, f = 540) {
+    this._tone({ t, freq: f, freqEnd: f * 0.82, dur: 0.07, gain, type: 'triangle', attack: 0.001, wet: false });
+    this._tone({ t, freq: f * 2.43, dur: 0.035, gain: gain * 0.35, type: 'sine', attack: 0.001, wet: false });
+    this._noise1({ t, dur: 0.03, type: 'bandpass', freq: f * 1.8, q: 2, gain: gain * 0.6, attack: 0.001, wet: false });
+  }
+
+  /** Yunque / acero: parciales inarmónicos que vibran. */
+  _anvil(t = 0, f = 1240, gain = 0.08) {
+    [[1, 1.1], [2.76, 0.6], [5.4, 0.35], [8.93, 0.2]].forEach(([m, d], i) =>
+      this._tone({ t, freq: f * m, dur: d, gain: gain / (i * 0.8 + 1), type: 'sine', attack: 0.001 }));
+    this._noise1({ t, dur: 0.018, type: 'highpass', freq: 4000, gain: gain * 2.5, attack: 0.001, wet: false });
+  }
+
+  /** Campana de bronce (parciales de campana de iglesia). */
+  _bell(t = 0, f = 392, gain = 0.1, dur = 3.5) {
+    [[0.5, 1], [1, 0.8], [1.19, 0.55], [1.5, 0.45], [2, 0.5], [2.52, 0.3], [3.01, 0.22]].forEach(([m, a], i) =>
+      this._tone({ t, freq: f * m, dur: dur * (1 - i * 0.09), gain: gain * a, type: 'sine', attack: 0.002 }));
+  }
+
   /* ------------------------------------------------------------ cues */
   play(name) {
     if (!this.ready) return;
@@ -177,10 +243,18 @@ export class AudioController {
   }
 
   /** Toque sutil sobre un control. */
+  /** Botón de la interfaz: un golpecito de madera, como en un juego de estrategia medieval. */
   _tap() {
-    this._noise1({ dur: 0.05, freq: 2600, q: 1.4, gain: 0.12, wet: false });
-    this._tone({ freq: 1800, freqEnd: 1200, dur: 0.05, gain: 0.03, wet: false });
+    this._wood(0, 0.32, 560 + Math.random() * 40);
+    this._noise1({ t: 0.004, dur: 0.02, type: 'highpass', freq: 5200, gain: 0.03, wet: false });
   }
+
+  /** Flechas de navegación: pergamino que se da vuelta y un toque de madera. */
+  _page() {
+    this._noise1({ dur: 0.32, type: 'bandpass', freq: 1600, freqEnd: 3600, q: 0.8, gain: 0.08, attack: 0.04, wet: false });
+    this._wood(0.16, 0.15, 470);
+  }
+
 
   /** Entrada al archivo: el lacre se quiebra y la carpeta se abre. */
   _enter() {
@@ -191,20 +265,28 @@ export class AudioController {
   }
 
   /** "Estoy listo": un golpe de tambor hondo, humo que sube y un acorde de metal. */
+  /** "Estoy listo": cuerno de guerra sobre dos golpes de tambor. */
   _ready() {
-    this._thump(0, 0.55, 58);
-    this._thump(0.42, 0.3, 52);
-    this._noise1({ dur: 2.2, type: 'lowpass', freq: 220, freqEnd: 1600, q: 0.5, gain: 0.08, attack: 0.6 });
-    [110, 164.81, 220, 329.63].forEach((f, i) =>
-      this._tone({ t: 0.06 + i * 0.05, freq: f, dur: 3.4 - i * 0.4, gain: 0.08 / (i + 1.2), type: i ? 'sine' : 'triangle', attack: 0.04 }));
-    [880, 1318.5].forEach((f, i) => this._tone({ t: 0.5 + i * 0.18, freq: f, dur: 2, gain: 0.02, attack: 0.1 }));
+    this._drum(0, 0.55, 64);
+    this._drum(0.36, 0.38, 60);
+    this._brass({ t: 0.08, freq: 98, dur: 1.1, gain: 0.07, attack: 0.18, bright: 900 });
+    this._brass({ t: 0.08, freq: 146.83, dur: 1.1, gain: 0.05, attack: 0.2, bright: 1100 });
+    this._brass({ t: 1.05, freq: 146.83, dur: 1.6, gain: 0.075, attack: 0.12, bright: 1500 });
+    this._brass({ t: 1.05, freq: 196, dur: 1.6, gain: 0.05, attack: 0.14, bright: 1700 });
+    this._drum(1.05, 0.5, 58);
+    this._noise1({ dur: 2.4, type: 'lowpass', freq: 220, freqEnd: 1400, q: 0.5, gain: 0.05, attack: 0.6 });
   }
 
+
   /** Respuesta discreta a un código equivocado. */
+  /** Código equivocado: madera hueca y un bocinazo grave que baja. */
   _error() {
-    this._tone({ freq: 160, freqEnd: 120, dur: 0.16, gain: 0.22, type: 'triangle', wet: false });
-    this._tone({ t: 0.13, freq: 130, freqEnd: 96, dur: 0.22, gain: 0.18, type: 'triangle', wet: false });
+    this._wood(0, 0.22, 180);
+    this._wood(0.12, 0.2, 150);
+    this._brass({ t: 0.05, freq: 110, dur: 0.38, gain: 0.07, attack: 0.03, bright: 700, wet: false });
+    this._brass({ t: 0.05, freq: 116.5, dur: 0.38, gain: 0.05, attack: 0.03, bright: 700, wet: false });
   }
+
 
   /** Una letra de metal se levanta de la mesa. */
   _lift() {
@@ -212,18 +294,20 @@ export class AudioController {
   }
 
   /** La letra encaja en la cerradura: metal contra piedra. */
+  /** La letra encaja en la cerradura: un golpe de yunque. */
   _clink() {
-    this._noise1({ dur: 0.02, type: 'highpass', freq: 3500, gain: 0.28, wet: false });
-    this._thump(0.005, 0.16, 140);
-    [1312, 2084, 3150].forEach((f, i) =>
-      this._tone({ t: 0.004, freq: f * (0.98 + Math.random() * 0.04), dur: 0.5 - i * 0.12, gain: 0.05 / (i + 1), type: 'sine' }));
+    this._anvil(0, 1180 + Math.random() * 120, 0.075);
+    this._thump(0.003, 0.16, 140);
   }
 
+
+  /** Letras que chocan contra el borde o entre sí. */
   /** Letras que chocan contra el borde o entre sí. */
   _knock() {
-    this._noise1({ dur: 0.03, type: 'bandpass', freq: 900 + Math.random() * 700, q: 1.6, gain: 0.12, wet: false });
-    this._tone({ freq: 620 + Math.random() * 300, freqEnd: 380, dur: 0.06, gain: 0.03, type: 'triangle', wet: false });
+    this._wood(0, 0.12, 420 + Math.random() * 260);
+    this._anvil(0.002, 2600 + Math.random() * 600, 0.012);
   }
+
 
   /* ---------- escena 01: piedra */
 
@@ -253,32 +337,44 @@ export class AudioController {
   }
 
   /** El pedazo encaja: piedra contra piedra, seco y con cuerpo. */
+  /** El pedazo encaja: piedra contra piedra, con un golpe de tambor. */
   _stone() {
     this._noise1({ dur: 0.025, type: 'highpass', freq: 1800, gain: 0.22, wet: false });
-    this._thump(0.004, 0.32, 105);
+    this._drum(0.004, 0.32, 78);
     this._noise1({ t: 0.01, dur: 0.18, type: 'lowpass', freq: 1300, freqEnd: 400, gain: 0.1, wet: true });
     this._crackle(0.02, 0.16, 60, { freq: 3200, gain: 0.03 });
   }
 
+
   /** El guardián vuelve a estar entero: un golpe grave y un acorde que se abre. */
+  /** El guardián vuelve a estar entero: fanfarria de cuernos, tambores y campana. */
   _restore() {
-    this._thump(0, 0.36, 62);
-    this._noise1({ dur: 1.6, type: 'lowpass', freq: 400, freqEnd: 2600, q: 0.5, gain: 0.06, attack: 0.5 });
-    [146.83, 220, 293.66, 440, 587.33].forEach((f, i) =>
-      this._tone({ t: 0.08 + i * 0.09, freq: f, dur: 3.2 - i * 0.35, gain: 0.07 / (i + 1.3), attack: 0.05 }));
-    [1174.66, 1760].forEach((f, i) => this._tone({ t: 0.9 + i * 0.25, freq: f, dur: 1.6, gain: 0.018, attack: 0.2 }));
+    this._drum(0, 0.45, 62);
+    this._drum(0.16, 0.25, 70);
+    this._drum(0.3, 0.3, 66);
+    const F = [[196, 0.1, 0.18], [261.63, 0.28, 0.18], [329.63, 0.46, 0.18], [392, 0.64, 1.3]];
+    F.forEach(([f, t, d]) => {
+      this._brass({ t, freq: f, dur: d, gain: 0.075, attack: 0.03, bright: 2600 });
+      this._brass({ t, freq: f / 2, dur: d, gain: 0.04, attack: 0.04, bright: 1400 });
+    });
+    this._drum(0.64, 0.5, 56);
+    this._bell(0.66, 392, 0.05, 3);
   }
+
 
   /* ---------- escena 03: la mano y el sobre */
 
   /** La mano con guantelete sube desde la oscuridad: placas de metal que rozan. */
+  /** La mano con guantelete sube desde la oscuridad: cota de malla y placas que rozan. */
   _gauntlet() {
     this._noise1({ dur: 1.1, type: 'bandpass', freq: 500, freqEnd: 1100, q: 0.7, gain: 0.05, attack: 0.35 });
-    [0.42, 0.62, 0.9].forEach((t, i) => {
-      this._noise1({ t, dur: 0.03, type: 'highpass', freq: 3800, gain: 0.06 - i * 0.012, wet: true });
-      this._tone({ t, freq: 1900 + i * 240, dur: 0.22, gain: 0.012, type: 'sine' });
-    });
+    for (let i = 0; i < 16; i++) {
+      const t = 0.25 + Math.random() * 0.9;
+      this._noise1({ t, dur: 0.012, type: 'bandpass', freq: 5000 + Math.random() * 3000, q: 4, gain: 0.03 + Math.random() * 0.03, wet: false });
+    }
+    [0.42, 0.9].forEach((t) => this._anvil(t, 1700 + Math.random() * 300, 0.012));
   }
+
 
   /** Tomar el sobre de terciopelo: un roce suave de tela. */
   _cloth() {
@@ -372,17 +468,21 @@ export class AudioController {
   }
 
   /** Destello al encajar: campanita y polvo brillante. */
+  /** Destello al encajar: una campanita de bronce. */
   _chime() {
     const base = [659.25, 783.99, 880, 987.77][Math.floor(Math.random() * 4)];
-    this._tone({ freq: base * 2, dur: 1.1, gain: 0.04, attack: 0.003 });
-    this._tone({ t: 0.04, freq: base * 3, dur: 0.8, gain: 0.018, attack: 0.003 });
-    this._crackle(0.02, 0.45, 50, { freq: 6500, gain: 0.018 });
+    this._bell(0, base * 2, 0.03, 1.4);
+    this._crackle(0.02, 0.4, 40, { freq: 6500, gain: 0.014 });
   }
 
+
   /** Soplo de cámara que se acerca. */
+  /** Espada que corta el aire. */
   _whoosh() {
-    this._noise1({ dur: 1.3, type: 'bandpass', freq: 250, freqEnd: 1400, q: 0.7, gain: 0.06, attack: 0.55 });
+    this._noise1({ dur: 0.5, type: 'bandpass', freq: 600, freqEnd: 3800, q: 2.2, gain: 0.16, attack: 0.22 });
+    this._noise1({ t: 0.12, dur: 0.9, type: 'bandpass', freq: 250, freqEnd: 1200, q: 0.7, gain: 0.04, attack: 0.4 });
   }
+
 
   /** Letra de metal arrastrada: roce fino. */
   _metal() {
@@ -391,9 +491,11 @@ export class AudioController {
   }
 
   /** La letra pasa sobre un hueco de la cerradura. */
+  /** La letra pasa sobre un hueco de la cerradura. */
   _hover() {
-    this._tone({ freq: 1320, dur: 0.07, gain: 0.025, type: 'triangle', wet: false });
+    this._wood(0, 0.08, 880);
   }
+
 
   /** Pluma sobre papel: la tinta de un párrafo. */
   _quill() {
@@ -426,6 +528,46 @@ export class AudioController {
     this._noise1({ dur: 0.015, type: 'highpass', freq: 5000, gain: 0.05, wet: false });
   }
 
+  /** Golpes desde adentro del cofre: madera gruesa, bisagras de hierro que tiemblan. */
+  _bang() {
+    this._drum(0, 0.38, 84);
+    this._wood(0.004, 0.22, 230);
+    this._wood(0.03, 0.12, 330);
+    for (let i = 0; i < 5; i++) this._noise1({ t: 0.02 + i * 0.035 + Math.random() * 0.02, dur: 0.015, type: 'bandpass', freq: 2800 + Math.random() * 1600, q: 3, gain: 0.05, wet: false });
+  }
+
+  /** El Caballero grita apagado, desde adentro de la caja: «¡a-bri-me!». */
+  _shout() {
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime;
+    const syl = [[0, 0.12, 210], [0.15, 0.1, 235], [0.28, 0.24, 190]];
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 650;
+    bp.Q.value = 2.4;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 1100; // apagado por la madera
+    const g = ctx.createGain();
+    g.gain.value = 0.0001;
+    bp.connect(lp).connect(g);
+    this._out(g, true);
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    const end = t0 + 0.6;
+    syl.forEach(([t, d, f]) => {
+      o.frequency.setValueAtTime(f, t0 + t);
+      o.frequency.linearRampToValueAtTime(f * 0.9, t0 + t + d);
+      g.gain.setValueAtTime(0.0001, t0 + t);
+      g.gain.exponentialRampToValueAtTime(0.22, t0 + t + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + t + d);
+      bp.frequency.setValueAtTime(t === 0.15 ? 900 : 620, t0 + t); // las vocales cambian
+    });
+    o.connect(bp);
+    o.start(t0);
+    o.stop(end);
+  }
+
   /** Una bola contra la madera del cofre. */
   _woodtap() {
     this._noise1({ dur: 0.04, type: 'bandpass', freq: 700, q: 1.5, gain: 0.12, wet: false });
@@ -434,22 +576,32 @@ export class AudioController {
   }
 
   /** Código correcto: cerrojo + campana. */
+  /** Código correcto / cofre: cerrojo de hierro, trinquete y un llamado de cuerno. */
   _unlock() {
-    this._noise1({ dur: 0.03, type: 'highpass', freq: 3000, gain: 0.3, wet: false });
-    this._noise1({ t: 0.09, dur: 0.04, type: 'highpass', freq: 2200, gain: 0.35, wet: false });
-    this._thump(0.1, 0.3, 120);
-    [523.25, 783.99, 1046.5, 1567.98].forEach((f, i) =>
-      this._tone({ t: 0.16 + i * 0.015, freq: f, dur: 2.2 - i * 0.3, gain: 0.07 / (i + 1), type: 'sine' }));
+    this._anvil(0, 820, 0.05);
+    [0.05, 0.09, 0.13].forEach((t) => this._noise1({ t, dur: 0.02, type: 'bandpass', freq: 2400, q: 3, gain: 0.12, wet: false }));
+    this._thump(0.16, 0.34, 110);
+    this._noise1({ t: 0.16, dur: 0.05, type: 'highpass', freq: 2200, gain: 0.3, wet: false });
+    this._brass({ t: 0.32, freq: 261.63, dur: 0.22, gain: 0.07, attack: 0.03, bright: 2200 });
+    this._brass({ t: 0.56, freq: 392, dur: 1.1, gain: 0.08, attack: 0.04, bright: 2600 });
+    this._brass({ t: 0.56, freq: 196, dur: 1.1, gain: 0.045, attack: 0.05, bright: 1300 });
   }
 
+
   /** Sello de goma sobre papel. */
-  _stamp() { this._thump(0, 0.35, 110); this._noise1({ dur: 0.05, freq: 1500, gain: 0.12, wet: false }); }
+  /** Sello de lacre / estampa: un golpe seco con cuerpo. */
+  _stamp() {
+    this._drum(0, 0.3, 96);
+    this._wood(0, 0.14, 300);
+    this._noise1({ dur: 0.05, freq: 1500, gain: 0.1, wet: false });
+  }
 
   /** El documento se despliega. */
   _unfold() {
     this._noise1({ dur: 1.1, freq: 900, freqEnd: 2800, q: 0.6, gain: 0.12, attack: 0.25 });
     this._crackle(0.1, 0.9, 40, { freq: 2400, gain: 0.05 });
   }
+
 
   /** Desintegración del papel: polvo, ceniza y un grave que se aleja. */
   _disintegrate() {
@@ -472,17 +624,18 @@ export class AudioController {
   }
 
   /** La figura aparece: un pad que se abre y un brillo agudo. */
+  /** La figura aparece: un acorde de metales que se abre sobre el pad, con campana. */
   _reveal() {
     const ctx = this.ctx;
     const t0 = ctx.currentTime;
     const f = ctx.createBiquadFilter();
     f.type = 'lowpass';
     f.frequency.setValueAtTime(200, t0);
-    f.frequency.exponentialRampToValueAtTime(2400, t0 + 2.6);
+    f.frequency.exponentialRampToValueAtTime(1800, t0 + 2.6);
     f.frequency.exponentialRampToValueAtTime(500, t0 + 5);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(0.09, t0 + 1.8);
+    g.gain.exponentialRampToValueAtTime(0.06, t0 + 1.8);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + 5.2);
     f.connect(g);
     this._out(g);
@@ -497,15 +650,23 @@ export class AudioController {
         o.stop(t0 + 5.3);
       });
     });
-    [1760, 2637, 3520].forEach((fr, i) => this._tone({ t: 1.4 + i * 0.22, freq: fr, dur: 1.8, gain: 0.025, attack: 0.3 }));
+    this._drum(0.9, 0.4, 60);
+    [[220, 0.9], [277.18, 0.9], [329.63, 0.9], [440, 0.9]].forEach(([fr, t], i) =>
+      this._brass({ t: t + i * 0.04, freq: fr, dur: 2.2, gain: 0.045, attack: 0.35, bright: 2000 }));
+    this._bell(1.1, 440, 0.04, 3);
   }
 
+
   /** Cierre de la experiencia: una campana grave. */
+  /** Cierre de la experiencia: la campana grande del castillo y un cuerno lejano. */
   _close() {
-    this._thump(0, 0.3, 70);
-    [196, 392, 587.33, 784, 1175].forEach((f, i) =>
-      this._tone({ t: 0.02, freq: f * (1 + i * 0.002), dur: 4 - i * 0.5, gain: 0.12 / (i + 1.2), attack: 0.004 }));
+    this._drum(0, 0.4, 56);
+    this._bell(0.02, 196, 0.14, 5.5);
+    this._brass({ t: 0.6, freq: 98, dur: 2.4, gain: 0.045, attack: 0.5, bright: 700 });
+    this._brass({ t: 0.6, freq: 146.83, dur: 2.4, gain: 0.03, attack: 0.6, bright: 800 });
+    this._bell(2.2, 196, 0.07, 4.5);
   }
+
 }
 
 export const audio = new AudioController();

@@ -65,8 +65,10 @@ export class StatuesScene {
     return root;
   }
 
-  async enter() {
+  async enter(payload) {
     const root = this.root;
+    // ya resuelta (se volvió con las flechas): el guardián aparece entero y no se avanza solo
+    this.revisit = !!payload?.revisit;
     // humo detrás de los bustos: el lienzo 3D es transparente y queda por delante
     this.smoke = new Smoke2D(root.querySelector('.statues__smoke'), {
       reduced: reducedMotion(),
@@ -111,9 +113,13 @@ export class StatuesScene {
       if (!this.root) { stage.dispose(); return; }
       stage.start();
       root.classList.add('is-loaded');
-      // la cámara presenta a los otros dos guardianes antes de volver al caído
-      setTimeout(() => { if (this.stage && !this._done) { audio.play('whisper'); this.stage.tour(); } }, 700);
       this.chips.forEach((b) => { b.disabled = false; });
+      if (this.revisit) {
+        ['maskL', 'maskR', 'crownL', 'crownR'].forEach((n) => stage.place(n));
+      } else {
+        // la cámara presenta a los otros dos guardianes antes de volver al caído
+        setTimeout(() => { if (this.stage && !this._done) { audio.play('whisper'); this.stage.tour(); } }, 700);
+      }
     } catch (err) {
       console.warn('[imperium] el panteón 3D no está disponible:', err);
       this.stage?.dispose?.();
@@ -126,9 +132,11 @@ export class StatuesScene {
     const chip = this.chips.get(name);
     chip?.classList.add('is-placed');
     if (chip) { chip.disabled = true; chip.setAttribute('aria-label', `${T.pieces[name]}: ${T.inPlace}`); }
-    audio.play('stone');
-    setTimeout(() => audio.play('chime'), 60);
-    haptic([20, 30, 12]);
+    if (!this.revisit) {
+      audio.play('stone');
+      setTimeout(() => audio.play('chime'), 60);
+      haptic([20, 30, 12]);
+    }
     this.status.textContent = n < total ? T.progress(n, total) : T.done;
     if (n === total) this._complete();
     else {
@@ -143,10 +151,10 @@ export class StatuesScene {
     this._done = true;
     this.root?.classList.add('is-restored');
     audio.play('restore');
-    audio.play('whoosh');
-    haptic([20, 60, 30, 60, 40]);
+    if (!this.revisit) { audio.play('whoosh'); haptic([20, 60, 30, 60, 40]); }
     this.smoke?.burst(22, (w, h) => ({ x: w * (0.3 + Math.random() * 0.4), y: h * (0.45 + Math.random() * 0.2) }));
     await this.stage?.restore();
+    if (this.revisit) return; // las flechas llevan a donde quiera
     await wait(900);
     if (this.root) this.manager.next();
   }

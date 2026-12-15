@@ -147,6 +147,8 @@ export const TEXT = {
     cta: 'CERRAR EL ARCHIVO',
     open: 'ABRIR EL COFRE',
     openNote: 'Tocá el cofre',
+    // lo que grita el Caballero desde adentro del cofre (se repiten en orden)
+    shouts: ['¡Juan, abrime!', '¡Dale, nene!', '¡Sacame de acá!', '¡Está oscuro acá adentro!'],
     liftNote: 'Tocá al caballero',
     liftLabel: 'Sacar al Caballero Blanco de la caja',
     paintTitle: 'PINTÁ AL CABALLERO',

@@ -71,6 +71,7 @@ export class WhiteKnightScene {
             </button>
           </div>
         </div>
+        <p class="knight__shout" aria-live="polite"><span></span></p>
         ${hint('tap', T.openNote, 'knight__tapnote')}
         ${hint('tap', T.liftNote, 'knight__lift', { tag: 'button', attrs: `type="button" tabindex="-1" aria-label="${T.liftLabel}"` })}
         <p class="sr-only knight__status" aria-live="polite"></p>
@@ -164,8 +165,14 @@ export class WhiteKnightScene {
       root.classList.add('is-lit', 'is-closed');
       this.openBtn.tabIndex = 0;
       this.stage.releaseIntroYaw();
-      // Si no se anima, el cofre golpea un par de veces para llamarlo.
-      this._knock = setInterval(() => { if (!this._opening) { this.stage?.knock(); audio.play('tap'); } }, 5200);
+      // Adentro, el Caballero quiere salir: la tapa salta, el cofre se sacude y grita.
+      this._shoutN = 0;
+      const tryEscape = () => {
+        if (this._opening || !this.root) return;
+        this._escape();
+      };
+      setTimeout(tryEscape, reduced ? 600 : 1600);
+      this._knock = setInterval(tryEscape, reduced ? 6000 : 4600);
       await new Promise((r) => { this._opened = r; });
       if (!this.root) return;
     } else if (this.stage) {
@@ -227,11 +234,29 @@ export class WhiteKnightScene {
     await this.stage.paint(p);
   }
 
+  /** Un intento de escape: golpes desde adentro y una frase en un globo. */
+  _escape() {
+    const lines = T.shouts;
+    const text = lines[this._shoutN++ % lines.length];
+    this.stage?.struggle((k) => { audio.play('bang'); haptic(Math.round(10 + k * 16)); });
+    const bub = this.root.querySelector('.knight__shout');
+    bub.querySelector('span').textContent = text;
+    bub.classList.remove('is-on');
+    void bub.offsetWidth;
+    bub.classList.add('is-on');
+    bub.style.setProperty('--tilt', `${(this._shoutN % 2 ? -1 : 1) * (2 + Math.random() * 3)}deg`);
+    setTimeout(() => audio.play('shout'), 380);
+    clearTimeout(this._shoutT);
+    this._shoutT = setTimeout(() => bub.classList.remove('is-on'), 2600);
+  }
+
   /** Abrir el cofre (toque sobre el cofre o el botón). */
   async _open() {
     if (!this.root?.classList.contains('is-closed') || this._opening) return;
     this._opening = true;
     clearInterval(this._knock);
+    clearTimeout(this._shoutT);
+    this.root.querySelector('.knight__shout')?.classList.remove('is-on');
     this.openBtn.tabIndex = -1;
     this.root.classList.remove('is-closed');
     this.root.classList.add('is-opening');

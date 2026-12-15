@@ -177,7 +177,8 @@ export class SecretCodeScene {
     return piece;
   }
 
-  async enter() {
+  async enter(payload) {
+    this.revisit = !!payload?.revisit;
     await this._ready;
     this._layout();
     this._scatter();
@@ -197,6 +198,18 @@ export class SecretCodeScene {
     };
     this._raf = requestAnimationFrame(loop);
     this._paintStatus();
+    // ya resuelta (se volvió con las flechas): la palabra aparece puesta y la cerradura abierta
+    if (this.revisit) {
+      await wait(500);
+      if (!this.root) return;
+      this._quiet = true;
+      const used = new Set();
+      [...WORD].forEach((ch, i) => {
+        const p = this.pieces.find((q, j) => q.ch === ch && !used.has(j) && (used.add(j), true));
+        if (p) this._place(p, i);
+      });
+      this._quiet = false;
+    }
   }
 
   /* ------------------------------------------------------------ medidas */
@@ -410,8 +423,7 @@ export class SecretCodeScene {
     this.slotEls[i].classList.remove('is-flash');
     void this.slotEls[i].offsetWidth;
     this.slotEls[i].classList.add('is-flash');
-    audio.play('clink');
-    haptic(12);
+    if (!this._quiet) { audio.play('clink'); haptic(12); }
     this._paintStatus();
     this._check();
   }
@@ -456,8 +468,8 @@ export class SecretCodeScene {
     this.msg.textContent = '';
     this.root.classList.add('is-granted');
     this.plate.classList.add('is-granted');
-    audio.play('unlock');
-    haptic([10, 60, 24]);
+    const quiet = this.revisit;
+    if (!quiet) { audio.play('unlock'); haptic([10, 60, 24]); }
     // Lo que sobra se cae de la mesa.
     this.pieces.forEach((p) => {
       if (p.mode === 'slot' || p.mode === 'snap') return;
@@ -465,9 +477,10 @@ export class SecretCodeScene {
       p.el.classList.add('is-gone');
     });
     await wait(420);
+    if (quiet) return; // las flechas llevan a donde quiera
     audio.play('stamp');
     await wait(1600);
-    this.manager.next();
+    if (this.root) this.manager.next();
   }
 
   /* ------------------------------------------------------------ simulación */
@@ -526,6 +539,15 @@ export class SecretCodeScene {
     }
 
     const t = (now - (this._t0 ?? now)) / 1000;
+    // Las ranuras se miden en vivo: la cerradura entra con animación (y tiembla al abrirse),
+    // así cada letra queda centrada en su ranura y no corrida.
+    if (this.pieces.some((p) => p.mode === 'slot' || p.mode === 'snap')) {
+      const r0 = this.root.getBoundingClientRect();
+      this.slotRects = this.slotEls.map((n) => {
+        const b = n.getBoundingClientRect();
+        return { x: b.left - r0.left, y: b.top - r0.top, w: b.width, h: b.height };
+      });
+    }
     this.pieces.forEach((p, i) => {
       // Aparición escalonada.
       p.appear = rm ? 1 : clamp((t - i * 0.09) / 0.7, 0, 1);
@@ -533,7 +555,11 @@ export class SecretCodeScene {
 
       let target;
       if (p.mode === 'drag') target = Math.max(0.66 + 0.62 * p.z, 1.02) * 1.14 * (1 + (p.size - 1) * 0.4);
-      else if (p.mode === 'slot' || p.mode === 'snap') target = this.slotScale;
+      else if (p.mode === 'slot' || p.mode === 'snap') {
+        // que entre en la ranura por alto y por ancho (las letras anchas, como la E, se achican un poco)
+        const r = this.slotRects[p.slot];
+        target = Math.min((r.h * 0.8) / this.B, (r.w * 0.86) / p.w);
+      }
       else target = (0.66 + 0.62 * p.z) * p.size;
       p.s = rm ? target : lerp(p.s, target, Math.min(1, dt * 12));
 

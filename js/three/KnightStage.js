@@ -637,6 +637,49 @@ export class KnightStage {
     hinge.rotation.x = LID_CLOSED;
   }
 
+  /** El Funko quiere salir: la tapa salta, el cofre se sacude, se escapa luz y un poco de humo.
+      onJolt(k) se llama en cada golpe (para el sonido). */
+  async struggle(onJolt) {
+    if (this.mode !== 'chest' || this.chestOpen || this._struggling) return;
+    this._struggling = true;
+    const { hinge } = this.model.userData;
+    const m = this.model;
+    const p0 = m.position.clone(), r0 = m.rotation.clone();
+    // tres empujones desde adentro: el segundo, el más fuerte
+    const hits = this.reduced ? [[0, 0.5]] : [[0, 0.55], [0.32, 1], [0.66, 0.7]];
+    const fired = new Set();
+    const ms = this.reduced ? 500 : 1300;
+    await this.tween(ms, (k) => {
+      let lift = 0;
+      hits.forEach(([t, a], i) => {
+        const u = (k - t) / 0.26;
+        if (u >= 0 && u <= 1) lift = Math.max(lift, a * Math.sin(Math.PI * u) * (1 - u * 0.35));
+        if (k >= t && !fired.has(i)) {
+          fired.add(i);
+          onJolt?.(a);
+          if (!this.reduced) {
+            this.ornaments?.shake(0.25 * a);
+            for (let n = 0; n < Math.round(3 * a); n++) this.smoke?._spawn(true);
+          }
+        }
+      });
+      if (this.chestOpen) return;
+      hinge.rotation.x = LID_CLOSED - lift * 0.28;
+      this.glow.intensity = lift * 1.3;
+      // el cofre entero salta y se ladea un poco
+      m.position.y = p0.y + lift * 0.05;
+      m.rotation.z = r0.z + Math.sin(k * Math.PI * 9) * lift * 0.025;
+      m.rotation.x = r0.x + Math.sin(k * Math.PI * 7 + 1) * lift * 0.012;
+    }, (k) => k);
+    if (!this.chestOpen) {
+      hinge.rotation.x = LID_CLOSED;
+      this.glow.intensity = 0;
+    }
+    m.position.copy(p0);
+    m.rotation.copy(r0);
+    this._struggling = false;
+  }
+
   /** La tapa se abre y el Funko aparece acostado sobre el terciopelo. */
   async openChest() {
     if (this.mode !== 'chest' || this.chestOpen) return;

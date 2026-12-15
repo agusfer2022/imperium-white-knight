@@ -395,6 +395,7 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 }
 @keyframes bob { 50% { transform: translateY(4px); } }
 .is-open .letter__hint { opacity: 1; transition-delay: 1.2s; }
+.has-nav .letter__hint { bottom: calc(74px + var(--safe-bottom)); }
 .is-open.has-scrolled .letter__hint, .is-open.is-end .letter__hint, .is-leaving .letter__hint { opacity: 0; transition-delay: 0s; }
 .is-leaving .letter__cta { opacity: 0; transition-duration: 0.4s; }
 
@@ -496,6 +497,22 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
   opacity: 0; transition: opacity 1s var(--ease);
 }
 .is-closed .knight__tapnote { opacity: 1; transition-delay: 1.2s; }
+/* el Caballero grita desde adentro del cofre */
+.knight__shout {
+  position: absolute; z-index: 3; left: 50%; top: calc(9% + var(--safe-top)); margin: 0; translate: -50% 0; pointer-events: none;
+  padding: 10px 18px 9px; border-radius: 14px; white-space: nowrap;
+  background: #f1e6cc; color: #1c120a; box-shadow: 0 12px 28px -10px #000, 0 0 0 1px #00000040, 0 0 30px #ff133a33;
+  font: 400 clamp(1.35rem, 6.6vw, 1.75rem)/1 var(--serif); letter-spacing: 0.03em; text-transform: uppercase;
+  opacity: 0; transform: scale(0.6) rotate(var(--tilt, -3deg)); transform-origin: 50% 120%;
+  transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
+}
+.knight__shout::after { /* la colita del globo, hacia el cofre */
+  content: ""; position: absolute; left: 50%; bottom: -9px; width: 18px; height: 18px; margin-left: -9px;
+  background: inherit; transform: rotate(45deg); border-radius: 0 0 4px 0;
+}
+.knight__shout span { position: relative; z-index: 1; }
+.knight__shout.is-on { opacity: 1; transform: scale(1) rotate(var(--tilt, -3deg)); transition: opacity 0.2s, transform 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); animation: shoutShake 0.5s 0.15s; }
+@keyframes shoutShake { 20% { translate: calc(-50% - 3px) 0; } 40% { translate: calc(-50% + 3px) 0; } 60% { translate: calc(-50% - 2px) 0; } 80% { translate: calc(-50% + 1px) 0; } }
 .is-chest .knight__plaque > .knight__tag { opacity: 1; transform: none; }
 
 .is-revealed .knight__plaque > * { opacity: 1; transform: none; }
