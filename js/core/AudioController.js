@@ -4,6 +4,7 @@
    el primer gesto). Sin música de fondo: sólo efectos breves. */
 
 const MASTER = 0.9;
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && 'ontouchend' in document);
 
 export class AudioController {
   constructor() {
@@ -35,26 +36,78 @@ export class AudioController {
         comp.release.value = 0.18;
         const out = this.ctx.createGain();
         out.gain.value = 1.9;
-        this.master.connect(comp).connect(out).connect(this.ctx.destination);
+        this.master.connect(comp).connect(out);
+        this._outNode = out;
+        // iPhone/iPad: el sonido sale por un <audio> (como un video), así suena
+        // aunque el teléfono esté en silencio y no depende de la sesión de audio.
+        if (IOS && this.ctx.createMediaStreamDestination && !/[?&]direct\b/.test(location.search)) {
+          try {
+            this._sd = this.ctx.createMediaStreamDestination();
+            const el = document.createElement('audio');
+            el.setAttribute('playsinline', '');
+            el.setAttribute('aria-hidden', 'true');
+            el.srcObject = this._sd.stream;
+            el.style.display = 'none';
+            document.body.append(el);
+            this._streamEl = el;
+            // si iOS pausa el <audio> (pantalla apagada, otra app), el sonido vuelve a salir directo
+            el.addEventListener('playing', () => this._route(true));
+            el.addEventListener('pause', () => this._route(false));
+          } catch (e) { this._sd = null; }
+        }
+        this._route(false);
         this.reverb = this._makeReverb(2.4);
         this.reverbSend = this.ctx.createGain();
         this.reverbSend.gain.value = 0.28;
         this.reverbSend.connect(this.reverb).connect(this.master);
         document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') this.ctx?.resume?.().catch(() => {});
+          if (document.visibilityState === 'visible') {
+            this.ctx?.resume?.().catch(() => {});
+            this._streamEl?.play().catch(() => {});
+          }
         });
       }
       if (this.ctx.state !== 'running') this.ctx.resume?.().catch(() => {});
+      // el <audio> del iPhone arranca dentro del gesto; si no puede, el sonido sale directo
+      const se = this._streamEl;
+      if (se && se.paused) {
+        se.play().catch((err) => { this.lastError = String(err?.name || err); this._route(false); });
+      }
       // un sonido vacío dentro del gesto termina de "abrir" el audio en Safari
       const b = this.ctx.createBuffer(1, 1, 22050);
       const src = this.ctx.createBufferSource();
       src.buffer = b;
       src.connect(this.ctx.destination);
       src.start(0);
-      this._silentTrack();
+      if (!this._streamOk) this._silentTrack();
     } catch (e) {
+      this.lastError = String(e?.name || e);
       console.warn('[imperium] audio', e);
     }
+  }
+
+  /** Salida: por el <audio> (iPhone, si arrancó) o directo a los parlantes. */
+  _route(stream) {
+    if (!this._outNode) return;
+    this._streamOk = !!stream;
+    try { this._outNode.disconnect(); } catch (e) { /* nada conectado */ }
+    this._outNode.connect(stream && this._sd ? this._sd : this.ctx.destination);
+    if (stream && this._el) { this._el.pause(); this._el = null; }
+  }
+
+  /** Estado para el panel de diagnóstico (?audio). */
+  info() {
+    return {
+      ctx: this.ctx ? this.ctx.state : 'sin crear',
+      rate: this.ctx?.sampleRate,
+      salida: this._streamOk ? '<audio> (stream)' : 'directa',
+      streamEl: this._streamEl ? (this._streamEl.paused ? 'pausado' : 'sonando') : 'no',
+      silencioso: this._el ? (this._el.paused ? 'pausado' : 'sonando') : 'no',
+      sesion: navigator.audioSession ? navigator.audioSession.type : 'no existe',
+      muted: this.muted,
+      error: this.lastError || '—',
+      ios: IOS,
+    };
   }
 
   /** iPhone viejo: un <audio> silencioso en loop pasa la sesión a "reproducción"
@@ -295,6 +348,15 @@ export class AudioController {
     this._noise1({ dur: 0.22, type: 'highpass', freq: 1800, gain: 0.32, attack: 0.001, wet: true });
     this._crackle(0.02, 0.5, 170, { freq: 3800, gain: 0.12 });
     for (let i = 0; i < 7; i++) this._anvil(0.12 + i * 0.07 + Math.random() * 0.05, 1500 + Math.random() * 900, 0.018);
+  }
+
+  /** La hoja corta el botón: un zumbido de aire, el filo que raspa y la madera que se raja. */
+  _slash() {
+    this._noise1({ dur: 0.2, type: 'bandpass', freq: 900, freqEnd: 4200, q: 1.4, gain: 0.2, attack: 0.02, wet: true });
+    this._noise1({ t: 0.03, dur: 0.16, type: 'highpass', freq: 5000, gain: 0.07, attack: 0.01, wet: false });
+    this._anvil(0.05, 1960, 0.05);
+    this._crackle(0.06, 0.22, 140, { freq: 3000, gain: 0.1 });
+    this._wood(0.07, 0.3, 300);
   }
 
   /** Censura: el pitido de la tele tapando la mala palabra. */

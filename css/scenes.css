@@ -114,15 +114,6 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 .scene--ready.is-ready .ready__cta { opacity: 1; transform: none; pointer-events: auto; }
 .scene--ready.is-fast .ready__name span { transition-delay: calc(var(--i) * 0.05s); }
 .scene--ready.is-fast .ready__q { transition-delay: 0.2s; }
-.ready__cta.is-sealed { cursor: not-allowed; }
-.ready__cta.is-sealed::after { /* dos barras de hierro cruzadas sellan el botón */
-  content: ''; position: absolute; inset: -2px; pointer-events: none;
-  background:
-    linear-gradient(13deg, transparent 47%, #3a3836 47.3%, #b9b6b0 48.6%, #f4f1ec 50%, #8d8a86 51.4%, #2a2826 52.7%, transparent 53%),
-    linear-gradient(-13deg, transparent 47%, #3a3836 47.3%, #b9b6b0 48.6%, #f4f1ec 50%, #8d8a86 51.4%, #2a2826 52.7%, transparent 53%);
-  opacity: 0.6; filter: drop-shadow(0 1px 1px #000);
-}
-.ready__cta.is-sealed:active { transform: none; }
 .scene--ready.is-nudge .ready__cta { animation: sealShake 0.4s; }
 .scene--ready.is-nudge .ready__swordhint { animation: hintPulse 0.6s; }
 @keyframes sealShake { 20% { translate: -5px 0; } 40% { translate: 5px 0; } 60% { translate: -3px 0; } 80% { translate: 2px 0; } }
@@ -139,7 +130,7 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 .ready__sword {
   position: relative; z-index: 2; display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none;
   aspect-ratio: 1100 / 286; touch-action: none; cursor: grab; pointer-events: auto; -webkit-tap-highlight-color: transparent;
-  transform-origin: 74% 50%; rotate: -4deg;
+  transform-origin: 80% 50%; rotate: -4deg;
   opacity: 0; translate: 0 14px; filter: blur(4px);
   transition: opacity 1.2s var(--ease), translate 1.2s var(--ease-out), filter 1.2s var(--ease), transform 0.25s var(--ease-out);
 }
@@ -158,7 +149,20 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 @keyframes swordImg { 50% { filter: drop-shadow(0 6px 6px #000c) drop-shadow(0 0 16px #ffe6b080) drop-shadow(0 0 40px #ff133a66); } }
 .scene--ready.is-sword .ready__sword { opacity: 1; translate: 0 0; filter: none; }
 .scene--ready.is-sword .ready__floor::before { opacity: 1; }
-.scene--ready.is-holding .ready__sword { cursor: grabbing; transition: opacity 1.2s, filter 1.2s, transform 0.08s linear; }
+.scene--ready.is-holding .ready__sword { cursor: grabbing; rotate: none; translate: none; z-index: 5; }
+/* estela y chispas, por encima de todo */
+.ready__fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+/* las rajaduras que deja cada corte */
+.ready__cracks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ready__crack, .ready__crack-glow { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: crackRun 0.28s cubic-bezier(.2,.7,.3,1) forwards; vector-effect: non-scaling-stroke; }
+.ready__crack { stroke: #0a0a0a; stroke-width: 2.2px; }
+.ready__crack--twig { stroke-width: 1.2px; animation-delay: 0.18s; }
+.ready__crack-glow { stroke: #ffd6b0; stroke-width: 4px; filter: drop-shadow(0 0 4px #ff133a); animation: crackRun 0.28s cubic-bezier(.2,.7,.3,1) forwards, crackCool 1.6s ease-out 0.2s forwards; }
+@keyframes crackRun { to { stroke-dashoffset: 0; } }
+@keyframes crackCool { to { stroke: #ff133a; stroke-width: 2.6px; opacity: 0.55; } }
+.ready__cta.is-hit { animation: btnHit 0.42s cubic-bezier(.3,1.5,.5,1); }
+@keyframes btnHit { 0% { translate: 0 0; } 25% { translate: 0 5px; rotate: -1.6deg; } 55% { translate: 0 -2px; rotate: 1deg; } 100% { translate: 0 0; rotate: 0deg; } }
+.ready__cta[data-cuts="2"] { box-shadow: 0 0 26px #ff133a55; }
 .scene--ready.is-holding .ready__sword img { filter: drop-shadow(0 22px 14px #000a) drop-shadow(0 0 18px #ffe6b099) drop-shadow(0 0 46px #ff133a80); }
 .scene--ready.is-holding .ready__floor::before, .scene--ready.is-striking .ready__floor::before { opacity: 0.2; }
 .scene--ready.is-striking .ready__sword { transition: none; }

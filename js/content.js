@@ -70,8 +70,9 @@ export const TEXT = {
     logo: 'Imperium',
     skip: 'tocá para saltar',
     sound: 'Subí el volumen',
-    sword: 'Tomá la espada y rompé el botón',
-    swordLabel: 'Tomar la espada y romper el botón «Estoy listo»',
+    sword: 'Agarrá la espada y cortá el botón',
+    swordMore: ['¡Eso! Cortalo otra vez', '¡Uno más y se parte!'],
+    swordLabel: 'Tomar la espada y cortar el botón «Estoy listo»',
   },
 
   statues: {

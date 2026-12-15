@@ -34,7 +34,7 @@ soundBtn.addEventListener('click', () => {
 paintSound();
 // Cada gesto (hasta que el audio corra) intenta habilitarlo. En iPhone sólo
 // touchend y click cuentan como gesto para el sonido, pointerdown no.
-const kick = () => { if (!audio.ctx || audio.ctx.state !== 'running') audio.unlock(); };
+const kick = () => { if (!audio.ctx || audio.ctx.state !== 'running' || audio._streamEl?.paused) audio.unlock(); };
 ['touchend', 'click', 'keydown', 'pointerup'].forEach((t) => window.addEventListener(t, kick, { capture: true, passive: true }));
 
 const folio = document.querySelector('.chrome__folio b');
@@ -103,3 +103,18 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 addEventListener('pageshow', (e) => { if (e.persisted) checkVersion(); });
 
 window.__imperium = { manager, audio };
+
+/* Diagnóstico de sonido: abrir con ?audio al final de la dirección. */
+if (new URLSearchParams(location.search).has('audio')) {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;z-index:9999;left:8px;right:8px;top:34px;padding:8px;background:#000d;color:#fff;font:10px/1.35 monospace;pointer-events:none;border:1px solid #ff133a;border-radius:8px;white-space:pre-wrap';
+  const pre = document.createElement('div');
+  const btn = document.createElement('button');
+  btn.textContent = 'PROBAR SONIDO';
+  btn.style.cssText = 'pointer-events:auto;margin-top:6px;padding:10px 14px;background:#ff133a;color:#fff;border:0;border-radius:6px;font:600 13px sans-serif';
+  btn.addEventListener('click', () => { audio.unlock(); audio.play('ready'); setTimeout(() => audio.play('chime'), 600); });
+  box.append(pre, btn);
+  document.body.append(box);
+  const paint = () => { pre.textContent = Object.entries(audio.info()).map(([k, v]) => `${k}: ${v}`).join('\n') + `\n${navigator.userAgent}`; };
+  setInterval(paint, 500); paint();
+}
