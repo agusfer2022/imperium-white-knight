@@ -663,6 +663,11 @@ export class KnightStage {
   }
 
   /** ¿El toque cayó sobre el Funko? (rayo contra la malla, con un margen generoso para el dedo) */
+  /** El teléfono se sacudió: sólo las bolas de Navidad saltan (el cofre queda quieto). */
+  shakeBalls(power = 1) {
+    this.ornaments?.shake(power);
+  }
+
   hitKnight(e) {
     if (this.mode !== 'chest' || !this.chestOpen || !this.model) return false;
     const knight = this.model.userData.knight;

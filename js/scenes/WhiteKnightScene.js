@@ -5,7 +5,8 @@
 import { TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
 import { el, wait, reducedMotion, haptic } from '../core/utils.js';
-import { iso } from '../core/icons.js';
+import { iso, hint } from '../core/icons.js';
+import { Smoke2D } from '../core/smoke2d.js';
 
 const T = TEXT.knight;
 
@@ -17,10 +18,6 @@ const bucket = (c) => `<svg class="bucket__svg" viewBox="0 0 44 48" aria-hidden=
   <ellipse cx="18" cy="16.2" rx="5" ry="1.2" fill="#ffffff" opacity=".28"/>
   <path d="M10.5 18.5c0 5 2.6 6 2.6 10a1.7 1.7 0 0 0 3.4 0c0-3.2 1.2-4.4 1.2-8.6" fill="${c}"/>
 </svg>`;
-
-const dragIcon = `<svg class="knight__dragicon" viewBox="0 0 64 20" aria-hidden="true">
-  <path d="M6 10h52" stroke-dasharray="2 4"/><path d="M12 5l-6 5 6 5M52 5l6 5-6 5"/>
-  <circle cx="32" cy="10" r="4.2"/></svg>`;
 
 export class WhiteKnightScene {
   constructor() {
@@ -40,12 +37,14 @@ export class WhiteKnightScene {
     const root = el(`
       <section class="knight" aria-labelledby="knight-title">
         <div class="knight__vitrine">
+          <canvas class="knight__smoke" aria-hidden="true"></canvas>
           <div class="knight__beam" aria-hidden="true"></div>
           <div class="knight__gl"></div>
+          <div class="knight__shade" aria-hidden="true"></div>
           <p class="knight__loading annot" aria-live="polite">${T.loading}</p>
         </div>
 
-        <div class="knight__hint" aria-hidden="true">${dragIcon}<span>${T.hint}</span></div>
+        ${hint('rotate', T.hint, 'knight__hint', { tag: 'div' })}
 
         <div class="knight__plaque">
           <div class="knight__tag"><span class="knight__tagnum">${T.tag}</span>${iso('knight__iso')}</div>
@@ -72,11 +71,8 @@ export class WhiteKnightScene {
             </button>
           </div>
         </div>
-        <p class="annot knight__tapnote" aria-hidden="true">${T.openNote}</p>
-        <button class="annot knight__lift" type="button" tabindex="-1" aria-label="${T.liftLabel}">
-          <span>${T.liftNote}</span>
-          <svg viewBox="0 0 12 18" aria-hidden="true"><path d="M6 17V2M1.5 6.5 6 2l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+        ${hint('tap', T.openNote, 'knight__tapnote')}
+        ${hint('tap', T.liftNote, 'knight__lift', { tag: 'button', attrs: `type="button" tabindex="-1" aria-label="${T.liftLabel}"` })}
         <p class="sr-only knight__status" aria-live="polite"></p>
       </section>`);
     this.root = root;
@@ -96,6 +92,17 @@ export class WhiteKnightScene {
   async enter() {
     const reduced = reducedMotion();
     const root = this.root;
+    // humo de fondo, detrás del cofre (el lienzo 3D es transparente)
+    this.smoke = new Smoke2D(root.querySelector('.knight__smoke'), {
+      reduced,
+      rate: 4.4,
+      intensity: 1.9,
+      glow: 0.12,
+      tints: { ash: '#8a8380', deep: '#45302f', glow: '#ff3a55' },
+      source: (w, h) => ({ x: w * (0.02 + Math.random() * 0.96), y: h * (0.3 + Math.random() * 0.42) }),
+    });
+    this.smoke.prime(14);
+    this.smoke.start();
     await wait(60);
     root.classList.add('is-in');
 
@@ -132,6 +139,7 @@ export class WhiteKnightScene {
         },
       });
       this.stage = stage;
+      this._bindShake();
       stage.showPrimer();
       await stage.load();
       if (!this.root) { stage.dispose(); return; } // la escena ya se fue
@@ -262,12 +270,41 @@ export class WhiteKnightScene {
     this.manager.next();
   }
 
+  /** Sacudir el teléfono hace saltar las bolas de Navidad. */
+  _bindShake() {
+    let lp = null, last = 0;
+    const onMotion = (ev) => {
+      const a = ev.accelerationIncludingGravity;
+      if (!a || a.x == null) return;
+      // filtro pasa-altos: queda el sacudón, sin la gravedad
+      if (!lp) lp = { x: a.x, y: a.y, z: a.z };
+      lp.x += (a.x - lp.x) * 0.12; lp.y += (a.y - lp.y) * 0.12; lp.z += (a.z - lp.z) * 0.12;
+      const mag = Math.hypot(a.x - lp.x, a.y - lp.y, a.z - lp.z);
+      const now = performance.now();
+      if (mag > 10 && now - last > 260) {
+        last = now;
+        this.shake(Math.min(mag / 18, 1.5));
+      }
+    };
+    addEventListener('devicemotion', onMotion);
+    this._unbindShake = () => removeEventListener('devicemotion', onMotion);
+  }
+
+  shake(power = 1) {
+    if (!this.stage) return;
+    this.stage.shakeBalls(power);
+    haptic(14);
+  }
+
   async leave() {
     this.root.classList.add('is-out');
     await wait(1100);
   }
 
   destroy() {
+    this._unbindShake?.();
+    this.smoke?.dispose();
+    this.smoke = null;
     clearInterval(this._knock);
     this._opened?.();
     this.stage?.dispose();

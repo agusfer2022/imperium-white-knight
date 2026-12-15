@@ -8,7 +8,7 @@
 import { TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
 import { el, wait, haptic, reducedMotion, escapeHTML as e } from '../core/utils.js';
-import { handArrow } from '../core/icons.js';
+import { hint } from '../core/icons.js';
 
 // absoluta: un url() relativo dentro de una custom property se resuelve contra la hoja de estilos (css/)
 const IMG = new URL('assets/letter/envelope.webp', document.baseURI).href;
@@ -43,13 +43,8 @@ export class Envelope {
           <img class="env__handimg env__handimg--full" src="${HAND}" alt="" decoding="async">
         </div>
         <button class="env__take" type="button" tabindex="-1" aria-label="${e(t.handLabel)}"></button>
-        <p class="annot env__hint env__hint--take" aria-hidden="true">${e(t.handHint)}
-          <svg viewBox="0 0 12 18"><path d="M6 17V2M1 7l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-        </p>
-        <p class="annot env__hint env__hint--pull" aria-hidden="true">
-          <svg viewBox="0 0 12 18"><path d="M6 17V2M1 7l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-          ${e(t.pullHint)}
-        </p>
+        ${hint('up', e(t.handHint), 'env__hint env__hint--take')}
+        ${hint('up', e(t.pullHint), 'env__hint env__hint--pull')}
         <div class="env__stage">
           <div class="env__back" aria-hidden="true"></div>
 
@@ -76,7 +71,7 @@ export class Envelope {
 
           <button class="env__seal" type="button" aria-label="${e(t.sealLabel)}"></button>
         </div>
-        <p class="annot env__hint env__hint--seal" aria-hidden="true">${e(t.sealHint)} ${handArrow('env__harrow')}</p>
+        ${hint('tap', e(t.sealHint), 'env__hint env__hint--seal')}
 
       </div>`);
     this.root = root;

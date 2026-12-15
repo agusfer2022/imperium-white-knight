@@ -331,7 +331,7 @@ export class Ornaments {
     this.balls = [];
     this.ray = new THREE.Raycaster();
     this.drag = null;
-    this.R = 2.55;
+    this.R = 2.3;
   }
 
   async build() {
@@ -357,7 +357,7 @@ export class Ornaments {
       // apoyadas de costado, como quedan en el piso
       g.quaternion.setFromEuler(new THREE.Euler(Math.PI / 2 * (0.6 + 0.3 * i), i * 1.3, 0.3 * i));
       this.parent.add(g);
-      this.balls.push({ g, sphere, r: b.r, vel: new THREE.Vector2(), spin: 0, held: false });
+      this.balls.push({ g, sphere, r: b.r, vel: new THREE.Vector2(), spin: 0, held: false, y: 0, vy: 0 });
     });
     return this;
   }
@@ -411,13 +411,38 @@ export class Ornaments {
     if (!d) return false;
     this.drag = null;
     d.b.held = false;
-    if (d.moved < 8) {
-      // un toque: la bola gira sobre sí misma y da un saltito
-      d.b.spin += 11 + Math.random() * 5;
-      d.b.vel.set((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6);
-      this.o.onBump?.(0.5);
-    }
+    if (d.moved < 8) this.kick(d.b);
     return true;
+  }
+
+  /** Un toque: la bola sale rodando por el piso, lejos del cofre y hacia un costado. */
+  kick(b, power = 1) {
+    const p = b.g.position;
+    const out = new THREE.Vector2(p.x, p.z);
+    if (out.lengthSq() < 1e-4) out.set(1, 0);
+    out.normalize();
+    // de costado (tangente) más un poco hacia afuera: recorre el piso alrededor del cofre
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const dir = new THREE.Vector2(-out.y * side, out.x * side).multiplyScalar(0.85).add(out.clone().multiplyScalar(0.45)).normalize();
+    b.vel.copy(dir.multiplyScalar((2.4 + Math.random() * 0.9) * power));
+    b.spin += (Math.random() - 0.5) * 6;
+    b.vy = Math.max(b.vy, 0.9 * power);
+    this.o.onBump?.(0.5);
+  }
+
+  /** El teléfono se sacude: todas las bolas saltan y salen rodando (el cofre no se mueve). */
+  shake(power = 1) {
+    if (this.o.reduced) power *= 0.5;
+    for (const b of this.balls) {
+      if (b.held) continue;
+      const a = Math.random() * Math.PI * 2;
+      const k = (1.4 + Math.random() * 1.6) * power;
+      b.vel.x += Math.cos(a) * k; b.vel.y += Math.sin(a) * k;
+      if (b.vel.length() > 6) b.vel.setLength(6);
+      b.vy = Math.max(b.vy, (1.3 + Math.random() * 1.1) * power);
+      b.spin += (Math.random() - 0.5) * 14 * power;
+    }
+    this.o.onBump?.(Math.min(1, 0.6 * power), 'glass');
   }
 
   update(dt) {
@@ -435,7 +460,7 @@ export class Ornaments {
       } else {
         p.x += b.vel.x * dt;
         p.z += b.vel.y * dt;
-        b.vel.multiplyScalar(Math.exp(-dt * 0.9));
+        b.vel.multiplyScalar(Math.exp(-dt * (b.y > 0.001 ? 0.15 : 0.62)));
         if (b.vel.length() < 0.01) b.vel.set(0, 0);
       }
       // rodar: gira alrededor del eje perpendicular al movimiento
@@ -449,12 +474,22 @@ export class Ornaments {
         b.g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(up, b.spin * dt));
         b.spin *= Math.exp(-dt * 0.7);
       }
-      p.y = b.r + (Math.abs(b.spin) > 1 && !this.o.reduced ? Math.abs(Math.sin(performance.now() / 70)) * 0.006 * Math.min(1, Math.abs(b.spin) / 8) : 0);
+      // saltitos (cuando se sacude el teléfono): gravedad y rebote contra el piso
+      if (b.vy !== 0 || b.y > 0) {
+        b.vy -= 9.8 * dt;
+        b.y += b.vy * dt;
+        if (b.y <= 0) {
+          b.y = 0;
+          if (b.vy < -0.9) { this.o.onBump?.(Math.min(1, -b.vy / 4), 'glass'); b.vy = -b.vy * 0.38; }
+          else b.vy = 0;
+        }
+      }
+      p.y = b.r + b.y + (Math.abs(b.spin) > 1 && !this.o.reduced ? Math.abs(Math.sin(performance.now() / 70)) * 0.006 * Math.min(1, Math.abs(b.spin) / 8) : 0);
 
       // el cofre es una caja: la bola rebota contra sus lados
       if (box) {
         const minX = box.min.x - b.r, maxX = box.max.x + b.r, minZ = box.min.z - b.r, maxZ = box.max.z + b.r;
-        if (p.x > minX && p.x < maxX && p.z > minZ && p.z < maxZ) {
+        if (p.x > minX && p.x < maxX && p.z > minZ && p.z < maxZ && b.y < box.max.y) {
           const pen = [p.x - minX, maxX - p.x, p.z - minZ, maxZ - p.z];
           const k = pen.indexOf(Math.min(...pen));
           const hit = k < 2 ? Math.abs(b.vel.x) : Math.abs(b.vel.y);

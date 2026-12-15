@@ -6,6 +6,7 @@
 import { TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
 import { el, wait, haptic, reducedMotion, escapeHTML as e, askMotionPermission } from '../core/utils.js';
+import { hint } from '../core/icons.js';
 import { Smoke2D } from '../core/smoke2d.js';
 
 const T = TEXT.statues;
@@ -41,7 +42,7 @@ export class StatuesScene {
             <p class="statues__loading annot" aria-live="polite">${e(T.loading)}</p>
           </div>
           <footer class="statues__foot">
-            <p class="annot statues__hint" aria-hidden="true">${e(T.hint)}</p>
+            ${hint('drag', e(T.hint), 'statues__hint')}
             <p class="annot annot--red statues__done" aria-hidden="true">${e(T.done)}</p>
             <ol class="statues__frags" aria-label="${e(T.fragments)}">${chips}</ol>
           </footer>
@@ -103,12 +104,15 @@ export class StatuesScene {
         onDrop: () => {},
         onLand: (_, impact) => audio.play(impact > 1.4 ? 'thud' : 'scrape'),
         onPlace: (name, n, total) => this._placed(name, n, total),
+        onTour: (on) => this.root?.classList.toggle('is-touring', on),
       });
       this.stage = stage;
       await stage.load();
       if (!this.root) { stage.dispose(); return; }
       stage.start();
       root.classList.add('is-loaded');
+      // la cámara presenta a los otros dos guardianes antes de volver al caído
+      setTimeout(() => { if (this.stage && !this._done) { audio.play('whisper'); this.stage.tour(); } }, 700);
       this.chips.forEach((b) => { b.disabled = false; });
     } catch (err) {
       console.warn('[imperium] el panteón 3D no está disponible:', err);

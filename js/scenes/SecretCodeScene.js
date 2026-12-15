@@ -8,6 +8,7 @@
 import { TEXT, SECRET_CODES } from '../content.js';
 import { audio } from '../core/AudioController.js';
 import { el, wait, haptic, reducedMotion, askMotionPermission, escapeHTML as e } from '../core/utils.js';
+import { hint } from '../core/icons.js';
 
 const WORD = SECRET_CODES[0].toUpperCase();
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
@@ -100,8 +101,8 @@ export class SecretCodeScene {
             <span class="stamp lock__granted" aria-hidden="true">${e(t.granted)}</span>
           </div>
           <p class="annot annot--red lock__msg" role="status" aria-live="polite"></p>
-          <p class="annot lock__hint" aria-hidden="true">${e(t.hint)}</p>
-          <p class="lock__motion" aria-hidden="true">${e(t.motion)}</p>
+          ${hint('drag', e(t.hint), 'lock__hint')}
+          ${hint('tilt', e(t.motion), 'lock__motion')}
         </div>
         <div class="lock__field"></div>
         <p class="sr-only" id="code-kbd">${e(t.kbd)}</p>

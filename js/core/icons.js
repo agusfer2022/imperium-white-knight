@@ -21,3 +21,20 @@ export const paperclip = (cls = '') =>
 /** Lockup Imperium (isotipo + palabra) como imagen. */
 export const lockup = (cls = '') =>
   `<img class="${cls}" src="assets/brand/imperium-combinado.svg" alt="Imperium" width="539" height="354">`;
+
+/* ------------------------------------------------------------------ pistas de interacción
+   Todas las indicaciones ("arrastrá", "tocá", "deslizá"…) comparten la misma pieza:
+   una píldora oscura con un ícono carmesí a la izquierda. */
+const HINT_GLYPH = {
+  drag: '<circle cx="7.5" cy="16.5" r="3.2"/><path d="M10.5 13.5 18 6M13 6h5v5"/>',
+  tap: '<circle class="hint__ring" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/>',
+  up: '<path d="M12 20V4.5M6 10.5l6-6 6 6"/>',
+  down: '<path d="M12 4v15.5M6 13.5l6 6 6-6"/>',
+  rotate: '<path d="M4.5 12a7.5 7.5 0 0 1 13-5.1M19.5 12a7.5 7.5 0 0 1-13 5.1"/><path d="M17.8 3v4.2h-4.2M6.2 21v-4.2h4.2"/>',
+  tilt: '<rect x="7.5" y="3.5" width="9" height="17" rx="2.2"/><path class="hint__wave" d="M3 8.5c-1.2 2.3-1.2 4.7 0 7M21 8.5c1.2 2.3 1.2 4.7 0 7"/>',
+  sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="hint__wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>',
+};
+
+/** Píldora de indicación. kind: drag | tap | up | down | rotate | tilt | sound. */
+export const hint = (kind, text, cls = '', { tag = 'p', attrs = 'aria-hidden="true"' } = {}) =>
+  `<${tag} class="hint hint--${kind} ${cls}" ${attrs}><svg class="hint__ico" viewBox="0 0 24 24" aria-hidden="true">${HINT_GLYPH[kind] || HINT_GLYPH.tap}</svg><span class="hint__tx">${text}</span></${tag}>`;

@@ -9,8 +9,7 @@
 @font-face { font-family: 'EB Garamond'; src: url(../assets/fonts/eb-garamond-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: 'EB Garamond'; src: url(../assets/fonts/eb-garamond-latin-500-normal.woff2) format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
 @font-face { font-family: 'EB Garamond'; src: url(../assets/fonts/eb-garamond-latin-400-italic.woff2) format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: 'Caveat'; src: url(../assets/fonts/caveat-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Caveat'; src: url(../assets/fonts/caveat-latin-600-normal.woff2) format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Pinyon Script'; src: url(../assets/fonts/pinyon-script-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
 
 :root {
   color-scheme: dark;
@@ -38,7 +37,7 @@
   --text: 'EB Garamond', Garamond, Georgia, serif;             /* lectura de la carta */
   --sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; /* instrucciones */
   --mono: 'DM Mono', ui-monospace, Menlo, monospace;          /* archivo, numeraciones */
-  --hand: 'Caveat', 'Segoe Print', cursive;                   /* anotaciones */
+  --hand: 'Pinyon Script', 'Snell Roundhand', cursive;       /* firmas */
 
   --ease: cubic-bezier(0.645, 0.045, 0.355, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

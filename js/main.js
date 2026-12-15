@@ -32,10 +32,10 @@ soundBtn.addEventListener('click', () => {
   audio.play('tap');
 });
 paintSound();
-// Cualquier primer gesto habilita el contexto de audio.
-const firstGesture = () => audio.unlock();
-window.addEventListener('pointerdown', firstGesture, { once: true, capture: true });
-window.addEventListener('keydown', firstGesture, { once: true, capture: true });
+// Cada gesto (hasta que el audio corra) intenta habilitarlo. En iPhone sólo
+// touchend y click cuentan como gesto para el sonido, pointerdown no.
+const kick = () => { if (!audio.ctx || audio.ctx.state !== 'running') audio.unlock(); };
+['touchend', 'click', 'keydown', 'pointerup'].forEach((t) => window.addEventListener(t, kick, { capture: true, passive: true }));
 
 const folio = document.querySelector('.chrome__folio b');
 const announcer = document.getElementById('announcer');

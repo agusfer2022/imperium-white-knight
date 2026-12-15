@@ -14,10 +14,11 @@ const PIECES = ['maskL', 'maskR', 'crownL', 'crownR'];
 
 /* Dónde quedó cada fragmento (marco del busto central: y = 0 es la tapa del pedestal). */
 const SCATTER = {
-  maskL: { pos: [-0.44, -PLINTH_H, 0.55], rot: [-1.35, 0.5, 0.25] },
-  maskR: { pos: [0.45, -PLINTH_H, 0.62], rot: [-1.45, -0.7, -0.2] },
-  crownL: { pos: [-0.12, -PLINTH_H, 0.78], rot: [0.25, 0.9, 1.25] },
-  crownR: { pos: [0.24, -PLINTH_H, 0.92], rot: [-0.3, -1.8, -1.2] },
+  // en el piso, a los costados del pedestal (nunca delante de la piedra)
+  maskL: { pos: [-0.64, -PLINTH_H, 0.5], rot: [-1.35, 0.5, 0.25] },
+  maskR: { pos: [0.66, -PLINTH_H, 0.56], rot: [-1.45, -0.7, -0.2] },
+  crownL: { pos: [-0.6, -PLINTH_H, 0.96], rot: [0.25, 0.9, 1.25] },
+  crownR: { pos: [0.62, -PLINTH_H, 0.98], rot: [-0.3, -1.8, -1.2] },
 };
 
 /* Los otros dos guardianes. */
@@ -270,6 +271,8 @@ export class StatueStage {
       pivot.quaternion.setFromEuler(new THREE.Euler(...sc.rot));
       pivot.position.set(sc.pos[0], 0, sc.pos[2]);
       pivot.position.y = sc.pos[1] + this._restLift(piece);
+      piece.home = pivot.position.clone();
+      piece.homeQ = pivot.quaternion.clone();
       this.pieces.push(piece);
     }
     // La base rota del centro (lo que quedó en pie).
@@ -307,8 +310,8 @@ export class StatueStage {
     // Lo que tiene que entrar: el busto con su corona, los fragmentos del piso y algo de los costados.
     const portrait = w / h < 0.9;
     const pts = [];
-    const xs = portrait ? [-0.66, 0.66] : [-1.32, 1.32];
-    for (const x of xs) for (const y of [0, PLINTH_H + 1.04]) for (const z of [-0.2, 1.05]) pts.push(new THREE.Vector3(x, y, z));
+    const xs = portrait ? [-0.86, 0.86] : [-1.32, 1.32];
+    for (const x of xs) for (const y of [0, PLINTH_H + 1.04]) for (const z of [-0.2, 1.12]) pts.push(new THREE.Vector3(x, y, z));
     const look = new THREE.Vector3(0, PLINTH_H + 0.36, 0.3);
     const dir = new THREE.Vector3(0, 0.36, 1).normalize();
     this.base = { look, dir };
@@ -327,13 +330,89 @@ export class StatueStage {
     // Si sobra alto (pantalla angosta), centrar lo encuadrado en vertical.
     let y0 = 1, y1 = -1;
     pts.forEach((p) => { v.copy(p).project(cam); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); });
-    cam.setViewOffset(w, h, 0, -((y0 + y1) / 2) * h / 2, w, h);
+    this.viewOff = -((y0 + y1) / 2) * h / 2;
+    cam.setViewOffset(w, h, 0, this.viewOff, w, h);
     cam.updateProjectionMatrix();
+  }
+
+  /* ---------------------------------------------------------------- recorrido por los otros guardianes */
+  /** Encuadre que muestra entero a uno de los bustos de los costados. */
+  _flankView(f) {
+    const cam = this.camera;
+    const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    const half = Math.max(0.62, 0.5 / cam.aspect);
+    return { look: new THREE.Vector3(f.x, PLINTH_H * 0.96 + 0.5, f.z), dist: half / tan, yaw: f.yaw * 0.7, off: 0 };
+  }
+
+  _defaultView() {
+    const look = this.base.look.clone();
+    look.y += this.lookUp * 0.3;
+    return { look, dist: this.dist * this.zoom, yaw: 0, off: this.viewOff || 0 };
+  }
+
+  /** Mueve la cámara hacia una vista (null = el encuadre de siempre). */
+  _flyTo(view, ms) {
+    const from = this.view ? { ...this.view, look: this.view.look.clone() } : this._defaultView();
+    return new Promise((resolve) => {
+      // de un costado al otro, la cámara se aleja en el medio (no pasa pegada al busto central)
+      const arc = view && this.view ? view.dist * 1.1 : 0;
+      this.fly = { from, to: view, t0: performance.now(), ms, resolve, arc };
+    });
+  }
+
+  /** Al llegar: la cámara se acerca al guardián de bronce, después al de acero, y vuelve al caído. */
+  async tour() {
+    if (this.reduced || !this.base) return;
+    this.touring = true;
+    this.opts.onTour?.(true);
+    for (const f of FLANKS) {
+      await this._flyTo(this._flankView(f), this.view ? 2000 : 1500);
+      if (!this.touring) return;
+      await new Promise((r) => setTimeout(r, 900));
+      if (!this.touring) return;
+    }
+    await this._flyTo(null, 1500);
+    this.touring = false;
+    this.opts.onTour?.(false);
+  }
+
+  /** Se corta el recorrido (Juan ya quiere jugar): vuelve rápido al encuadre. */
+  endTour() {
+    if (!this.touring) return;
+    this.touring = false;
+    this._flyTo(null, 380).then(() => this.opts.onTour?.(false));
   }
 
   _placeCamera(sway) {
     const { look, dir } = this.base;
     const cam = this.camera;
+    if (this.fly) {
+      const f = this.fly;
+      const t = clamp((performance.now() - f.t0) / f.ms, 0, 1);
+      const k = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const to = f.to || this._defaultView();
+      this.view = {
+        look: f.from.look.clone().lerp(to.look, k),
+        dist: f.from.dist + (to.dist - f.from.dist) * k + Math.sin(Math.PI * k) * f.arc,
+        yaw: f.from.yaw + (to.yaw - f.from.yaw) * k,
+        off: f.from.off + (to.off - f.from.off) * k,
+      };
+      if (t >= 1) {
+        this.fly = null;
+        if (!f.to) this.view = null;
+        f.resolve();
+      }
+      cam.setViewOffset(cam.view?.fullWidth || 1, cam.view?.fullHeight || 1, 0, this.view ? this.view.off : (this.viewOff || 0), cam.view?.fullWidth || 1, cam.view?.fullHeight || 1);
+      cam.updateProjectionMatrix();
+    }
+    if (this.view) {
+      const v = this.view;
+      const d = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), v.yaw + sway);
+      cam.position.copy(v.look).addScaledVector(d, v.dist);
+      cam.lookAt(v.look);
+      cam.updateMatrixWorld(true);
+      return;
+    }
     const d = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), sway);
     const at = look.clone();
     at.y += this.lookUp * 0.3;
@@ -390,6 +469,8 @@ export class StatueStage {
   }
 
   _pointerDown(e) {
+    // durante el recorrido, el primer toque sólo trae la cámara de vuelta
+    if (this.touring || this.fly) { this.endTour(); return; }
     if (this.locked || this.drag) return;
     const p = this._pick(e);
     if (!p) return;
@@ -461,8 +542,9 @@ export class StatueStage {
     if (this._isNear(p)) {
       this.place(p.name);
     } else {
-      p.state = 'fall';
-      p.vy = 0;
+      // lejos de su lugar: vuelve en un arco a donde estaba, al costado del pedestal
+      p.state = 'home';
+      p.ret = { t: 0, from: p.pivot.position.clone(), fromQ: p.pivot.quaternion.clone() };
       p.ghost.material.opacity = 0;
       this.opts.onDrop?.(p.name);
     }
@@ -479,6 +561,7 @@ export class StatueStage {
   place(name) {
     const p = this.pieces.find((q) => q.name === name);
     if (!p || p.placed || p.state === 'snap') return false;
+    if (this.touring) this.endTour();
     if (this.drag?.p === p) { this.drag = null; this.canvas.classList.remove('is-grabbing'); }
     p.state = 'snap';
     const fromP = p.pivot.position.clone();
@@ -631,6 +714,18 @@ export class StatueStage {
         p.ghost.material.opacity += (goal - p.ghost.material.opacity) * Math.min(1, dt * 12);
         p.glowK += ((near ? 0.32 + Math.sin(time * 11) * 0.1 : 0.08) - p.glowK) * Math.min(1, dt * 10);
         p.pivot.scale.setScalar(1 + (near ? 0.04 : 0.02));
+      } else if (p.state === 'home') {
+        const r = p.ret;
+        r.t = Math.min(1, r.t + dt / (this.reduced ? 0.2 : 0.62));
+        const k = 1 - Math.pow(1 - r.t, 3);
+        pos.lerpVectors(r.from, p.home, k);
+        pos.y += Math.sin(Math.PI * r.t) * Math.min(0.32, 0.12 + r.from.distanceTo(p.home) * 0.25);
+        p.pivot.quaternion.slerpQuaternions(r.fromQ, p.homeQ, k);
+        if (r.t >= 1) {
+          pos.copy(p.home);
+          p.state = 'rest';
+          this.opts.onLand?.(p.name, 1.2);
+        }
       } else if (p.state === 'fall') {
         const floor = -PLINTH_H + this._restLift(p);
         p.vy -= 7.5 * dt;

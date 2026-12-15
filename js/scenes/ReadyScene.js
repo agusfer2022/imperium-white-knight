@@ -6,6 +6,7 @@
 import { TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
 import { el, wait, haptic, reducedMotion, escapeHTML as e, askMotionPermission } from '../core/utils.js';
+import { hint } from '../core/icons.js';
 import { Smoke2D } from '../core/smoke2d.js';
 
 const T = TEXT.ready;
@@ -27,6 +28,7 @@ export class ReadyScene {
             <button class="ready__cta" type="button" disabled>
               <span>${e(T.cta)}</span>
             </button>
+            ${hint('sound', e(T.sound), 'ready__sound')}
           </div>
         </div>
       </section>`);

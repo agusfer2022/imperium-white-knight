@@ -3,6 +3,8 @@
    y no suena nada hasta que la persona toca algo (unlock() se llama desde
    el primer gesto). Sin música de fondo: sólo efectos breves. */
 
+const MASTER = 0.9;
+
 export class AudioController {
   constructor() {
     this.ctx = null;
@@ -12,33 +14,75 @@ export class AudioController {
     this._noise = null;
   }
 
-  /** Crear/reanudar el contexto. Debe llamarse dentro de un gesto del usuario. */
+  /** Crear/reanudar el contexto. Debe llamarse dentro de un gesto del usuario
+      (en iPhone sólo cuentan touchend y click: por eso se reintenta en cada gesto). */
   unlock() {
     try {
+      // iPhone: que el sonido salga aunque el teléfono esté en silencio (iOS 17+).
+      try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* opcional */ }
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
-        this.ctx = new AC();
+        this.ctx = new AC({ latencyHint: 'interactive' });
         this.master = this.ctx.createGain();
-        this.master.gain.value = this.muted ? 0 : 0.7;
+        this.master.gain.value = this.muted ? 0 : MASTER;
+        // compresor + ganancia final: los parlantes del teléfono son chicos, todo sale más presente
         const comp = this.ctx.createDynamicsCompressor();
-        comp.threshold.value = -14;
-        comp.ratio.value = 3;
-        this.master.connect(comp).connect(this.ctx.destination);
+        comp.threshold.value = -22;
+        comp.knee.value = 8;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.003;
+        comp.release.value = 0.18;
+        const out = this.ctx.createGain();
+        out.gain.value = 1.9;
+        this.master.connect(comp).connect(out).connect(this.ctx.destination);
         this.reverb = this._makeReverb(2.4);
         this.reverbSend = this.ctx.createGain();
         this.reverbSend.gain.value = 0.28;
         this.reverbSend.connect(this.reverb).connect(this.master);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') this.ctx?.resume?.().catch(() => {});
+        });
       }
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx.state !== 'running') this.ctx.resume?.().catch(() => {});
+      // un sonido vacío dentro del gesto termina de "abrir" el audio en Safari
+      const b = this.ctx.createBuffer(1, 1, 22050);
+      const src = this.ctx.createBufferSource();
+      src.buffer = b;
+      src.connect(this.ctx.destination);
+      src.start(0);
+      this._silentTrack();
     } catch (e) {
-      this.ctx = null;
+      console.warn('[imperium] audio', e);
     }
+  }
+
+  /** iPhone viejo: un <audio> silencioso en loop pasa la sesión a "reproducción"
+      y así Web Audio no queda muda con el interruptor de silencio. */
+  _silentTrack() {
+    if (this._el || !/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return;
+    const rate = 8000, n = rate / 2;
+    const buf = new ArrayBuffer(44 + n);
+    const v = new DataView(buf);
+    const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+    w(36, 'data'); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    const a = document.createElement('audio');
+    a.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    a.loop = true;
+    a.setAttribute('playsinline', '');
+    a.setAttribute('x-webkit-airplay', 'deny');
+    a.preload = 'auto';
+    this._el = a;
+    a.play().catch(() => { this._el = null; });
   }
 
   setMuted(m) {
     this.muted = m;
-    if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.7, this.ctx.currentTime, 0.05);
+    if (this.master) this.master.gain.setTargetAtTime(m ? 0 : MASTER, this.ctx.currentTime, 0.05);
   }
 
   get ready() { return !!this.ctx && !this.muted; }

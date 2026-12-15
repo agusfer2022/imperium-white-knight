@@ -5,7 +5,7 @@
 import { TEXT, LETTER_TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
 import { el, wait, haptic, deckleEdge, reducedMotion, escapeHTML as e } from '../core/utils.js';
-import { iso, arrow } from '../core/icons.js';
+import { iso, arrow, hint } from '../core/icons.js';
 import { DisintegrationTransition } from './DisintegrationTransition.js';
 import { Envelope } from './Envelope.js';
 
@@ -80,7 +80,6 @@ export class LetterScene {
               </footer>
             </article>
             <span class="wax wax--sm letter__seal" aria-hidden="true">${iso()}</span>
-            <span class="annot letter__margin" aria-hidden="true">${e(t.margin)}</span>
           </div>
 
           <div class="letter__end">
@@ -89,9 +88,7 @@ export class LetterScene {
             </button>
           </div>
         </div>
-        <p class="annot letter__hint" aria-hidden="true">${e(t.scrollHint)}
-          <svg viewBox="0 0 12 18"><path d="M6 1v15M1 11l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-        </p>
+        ${hint('down', e(t.scrollHint), 'letter__hint')}
       </section>`);
 
     this.paper = root.querySelector('.letter__paper');
