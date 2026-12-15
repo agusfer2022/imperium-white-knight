@@ -213,7 +213,7 @@ export class SecretCodeScene {
     const s0 = this.slotRects[0];
     this.B = s0.h * 1.02; // alto base de una letra suelta
     this.slotScale = (s0.h * 0.84) / this.B;
-    this.avoid = [rel(this.root.querySelector('.lock__head')), rel(this.plate), rel(this.msg), rel(this.root.querySelector('.lock__hint'))]
+    this.avoid = [rel(this.root.querySelector('.lock__head')), rel(this.plate), rel(this.msg), rel(this.root.querySelector('.lock__hint')), rel(this.root.querySelector('.lock__motion'))]
       .filter((a) => a.w > 0 && a.h > 0);
     this.pieces.forEach((p) => {
       p.w = this.B * p.aspect;
