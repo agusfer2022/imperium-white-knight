@@ -108,6 +108,9 @@ export class StatueStage {
     this.zoom = 1;      // < 1 acerca la cámara (al final, cuando el guardián está entero)
     this.lookUp = 0;    // sube la mirada hacia la cara del busto
     this.kick = 0;      // sacudón breve al encajar un pedazo
+    this.orbit = 0;     // giro de la cámara alrededor del guardián (radianes; 360° = 2π)
+    this.orbitV = 0;    // inercia del giro al soltar
+    this.spin = null;   // arrastre sobre el vacío: gira la vista
     this.t0 = performance.now();
     this._buildSparks();
 
@@ -162,7 +165,11 @@ export class StatueStage {
     const stone = new THREE.MeshStandardMaterial({ color: '#100f0e', roughness: 0.9, metalness: 0.05 });
     const trim = new THREE.MeshStandardMaterial({ color: '#a8835a', roughness: 0.38, metalness: 0.9 });
     this.plinthMats = [stone, trim];
-    const plinth = (x, z, yaw, sc) => {
+    this.flankFade = FLANKS.map(() => ({ mats: [], k: 0 }));
+    const plinth = (x, z, yaw, sc, fi) => {
+      // los pedestales de los costados llevan materiales propios: se desvanecen si tapan al caído
+      const [stone, trim] = fi === undefined ? this.plinthMats : this.plinthMats.map((m) => m.clone());
+      if (fi !== undefined) this.flankFade[fi].mats.push(stone, trim);
       const g = new THREE.Group();
       const body = new THREE.Mesh(new THREE.BoxGeometry(0.74, PLINTH_H - 0.04, 0.62), stone);
       body.position.y = (PLINTH_H - 0.04) / 2;
@@ -184,7 +191,7 @@ export class StatueStage {
       return g;
     };
     plinth(0, 0, 0, 1);
-    FLANKS.forEach((f) => plinth(f.x, f.z, f.yaw, 0.96));
+    FLANKS.forEach((f, i) => plinth(f.x, f.z, f.yaw, 0.96, i));
   }
 
   /* ---------------------------------------------------------------- modelo */
@@ -209,6 +216,7 @@ export class StatueStage {
       mat.envMapIntensity = f.env;
       mat.emissive = new THREE.Color('#000000');
       this.flankMats.push(mat);
+      this.flankFade[this.flankMats.length - 1].mats.push(mat);
       const g = src.clone(true);
       g.traverse((o) => { if (o.isMesh) o.material = mat; });
       g.position.set(f.x, PLINTH_H * 0.96, f.z);
@@ -405,17 +413,20 @@ export class StatueStage {
       cam.setViewOffset(cam.view?.fullWidth || 1, cam.view?.fullHeight || 1, 0, this.view ? this.view.off : (this.viewOff || 0), cam.view?.fullWidth || 1, cam.view?.fullHeight || 1);
       cam.updateProjectionMatrix();
     }
+    const orbit = this.orbit;
     if (this.view) {
       const v = this.view;
-      const d = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), v.yaw + sway);
+      const d = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), v.yaw + sway + orbit);
       cam.position.copy(v.look).addScaledVector(d, v.dist);
       cam.lookAt(v.look);
       cam.updateMatrixWorld(true);
       return;
     }
-    const d = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), sway);
+    const d = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), sway + orbit);
     const at = look.clone();
     at.y += this.lookUp * 0.3;
+    // de frente se mira un poco por delante (los pedazos del piso); al girar, el eje pasa por el busto
+    at.z *= (1 + Math.cos(orbit)) / 2;
     cam.position.copy(at).addScaledVector(d, this.dist * this.zoom);
     if (this.kick > 0.001) {
       const k = this.kick * 0.012;
@@ -437,6 +448,15 @@ export class StatueStage {
     canvas.addEventListener('pointerup', this._up);
     canvas.addEventListener('pointercancel', this._up);
     canvas.addEventListener('lostpointercapture', this._up);
+    // con teclado: las flechas giran la vista
+    canvas.tabIndex = 0;
+    this._key = (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      this.showcase = false;
+      this.orbitV = (e.key === 'ArrowLeft' ? 1 : -1) * 2.6;
+    };
+    canvas.addEventListener('keydown', this._key);
   }
 
   _ndc(e) {
@@ -471,9 +491,18 @@ export class StatueStage {
   _pointerDown(e) {
     // durante el recorrido, el primer toque sólo trae la cámara de vuelta
     if (this.touring || this.fly) { this.endTour(); return; }
-    if (this.locked || this.drag) return;
-    const p = this._pick(e);
-    if (!p) return;
+    if (this.drag || this.spin) return;
+    const p = this.locked ? null : this._pick(e);
+    if (!p) {
+      // sobre el vacío: girar al guardián (360°)
+      e.preventDefault();
+      this.canvas.setPointerCapture?.(e.pointerId);
+      this.showcase = false;
+      this.spin = { id: e.pointerId, x: e.clientX, t: performance.now(), o0: this.orbit, moved: 0 };
+      this.orbitV = 0;
+      this.canvas.classList.add('is-grabbing');
+      return;
+    }
     e.preventDefault();
     this.canvas.setPointerCapture?.(e.pointerId);
     // El fragmento se arrastra en un plano frente a la cámara a la profundidad de su lugar:
@@ -508,10 +537,11 @@ export class StatueStage {
     const local = this.bust.worldToLocal(hit.clone());
     // Si baja por debajo de la tapa del pedestal, que pase por delante (no dentro de la piedra).
     if (local.y < 0.02 + d.p.size.y * 0.3) {
-      // plano z = 0.45 en el marco del busto (el busto sólo está desplazado, no rotado)
+      // plano vertical a 0,45 del eje del busto, del lado de la cámara (el busto sólo está desplazado, no rotado)
       const rayL = this.raycaster.ray.clone();
       rayL.origin.copy(this.bust.worldToLocal(rayL.origin.clone()));
-      const h2 = rayL.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.45), new THREE.Vector3());
+      const toCam = new THREE.Vector3(Math.sin(this.orbit), 0, Math.cos(this.orbit));
+      const h2 = rayL.intersectPlane(new THREE.Plane(toCam, -0.45), new THREE.Vector3());
       if (h2) local.copy(h2);
     }
     local.y = Math.max(local.y, -PLINTH_H + d.p.size.y * 0.32);
@@ -519,6 +549,20 @@ export class StatueStage {
   }
 
   _pointerMove(e) {
+    const sp = this.spin;
+    if (sp && e.pointerId === sp.id) {
+      const w = this.canvas.getBoundingClientRect().width || 1;
+      const now = performance.now();
+      const dx = e.clientX - sp.x;
+      // arrastrar el ancho de la pantalla = una vuelta entera
+      const da = -(dx / w) * Math.PI * 2;
+      this.orbit += da;
+      const dt = Math.max(1, now - sp.t) / 1000;
+      this.orbitV = this.orbitV * 0.4 + (da / dt) * 0.6;
+      sp.x = e.clientX; sp.t = now; sp.moved += Math.abs(dx);
+      this.opts.onSpin?.(this.orbit);
+      return;
+    }
     if (!this.drag) {
       if (e.pointerType === 'mouse' && !this.locked) {
         const now = performance.now();
@@ -534,6 +578,15 @@ export class StatueStage {
   }
 
   _pointerUp(e) {
+    const sp = this.spin;
+    if (sp && (e.pointerId === undefined || e.pointerId === sp.id)) {
+      this.spin = null;
+      this.canvas.classList.remove('is-grabbing');
+      // soltado quieto: sin inercia
+      if (performance.now() - sp.t > 90) this.orbitV = 0;
+      this.orbitV = clamp(this.orbitV, -9, 9);
+      return;
+    }
     const d = this.drag;
     if (!d || (e.pointerId !== undefined && e.pointerId !== d.id)) return;
     this.drag = null;
@@ -661,6 +714,24 @@ export class StatueStage {
     if (!this.reduced) this._burst(this.bust.localToWorld(new THREE.Vector3(0, 0.55, 0.1)), 50, 1.6);
   }
 
+  /** Una vuelta entera alrededor del guardián ya entero (termina de frente). */
+  async showcaseTurn(ms = 4200) {
+    if (this.reduced) return;
+    const TAU = Math.PI * 2;
+    const o0 = this.orbit;
+    // sigue para el lado que venía girando; termina de frente después de al menos una vuelta
+    const dirn = this.orbitV < -0.2 ? -1 : 1;
+    const o1 = dirn > 0 ? Math.ceil(o0 / TAU + 1 - 1e-3) * TAU : Math.floor(o0 / TAU - 1 + 1e-3) * TAU;
+    this.orbitV = 0;
+    this.showcase = true;
+    await this.tween(ms, (k) => {
+      if (!this.showcase) return;
+      const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      this.orbit = o0 + (o1 - o0) * e;
+    });
+    this.showcase = false;
+  }
+
   tween(ms, fn) {
     return new Promise((resolve) => {
       const t = { start: performance.now(), ms: Math.max(1, ms), fn, resolve };
@@ -692,7 +763,12 @@ export class StatueStage {
     this.kick = Math.max(0, this.kick - dt * 3.2);
     if (this.placeLight) this.placeLight.intensity = Math.max(0, this.placeLight.intensity - dt * 4.5);
     this._stepSparks(dt);
-    if (!this.reduced || this.zoom < 1) this._placeCamera(this.reduced ? 0 : Math.sin(time * 0.35) * 0.05);
+    if (!this.spin && Math.abs(this.orbitV) > 1e-3) {
+      this.orbit += this.orbitV * dt;
+      this.orbitV *= Math.exp(-dt * (this.reduced ? 9 : 2.6));
+    }
+    this._placeCamera(this.reduced ? 0 : Math.sin(time * 0.35) * 0.05);
+    this._fadeFlanks(dt);
 
     for (const p of this.pieces) {
       const pos = p.pivot.position;
@@ -757,6 +833,25 @@ export class StatueStage {
     }
   }
 
+  /** Al girar, el guardián de un costado que queda entre la cámara y el caído se vuelve casi transparente. */
+  _fadeFlanks(dt) {
+    const cx = Math.sin(this.orbit), cz = Math.cos(this.orbit);
+    FLANKS.forEach((f, i) => {
+      const fd = this.flankFade[i];
+      const n = Math.hypot(f.x, f.z);
+      const dot = (f.x / n) * cx + (f.z / n) * cz;
+      const goal = clamp((dot - 0.2) / 0.4, 0, 1);
+      fd.k += (goal - fd.k) * Math.min(1, dt * 8);
+      const op = 1 - 0.92 * fd.k;
+      for (const m of fd.mats) {
+        const t = op < 0.995;
+        if (m.transparent !== t) { m.transparent = t; m.needsUpdate = true; }
+        m.opacity = op;
+        m.depthWrite = !t;
+      }
+    });
+  }
+
   render() {
     if (this.renderer && this.base) this.renderer.render(this.scene, this.camera);
   }
@@ -770,6 +865,7 @@ export class StatueStage {
     c.removeEventListener('pointerup', this._up);
     c.removeEventListener('pointercancel', this._up);
     c.removeEventListener('lostpointercapture', this._up);
+    c.removeEventListener('keydown', this._key);
     this.scene.traverse((o) => {
       if (o.isMesh) {
         o.geometry?.dispose?.();

@@ -117,7 +117,7 @@ export class StatuesScene {
       if (this.revisit) {
         ['maskL', 'maskR', 'crownL', 'crownR'].forEach((n) => stage.place(n));
       } else {
-        // la cámara presenta a los otros dos guardianes antes de volver al caído
+        // la cámara presenta a los otros dos guardianes antes de volver al caído; después se gira deslizando el fondo
         setTimeout(() => { if (this.stage && !this._done) { audio.play('whisper'); this.stage.tour(); } }, 700);
       }
     } catch (err) {
@@ -155,7 +155,9 @@ export class StatuesScene {
     this.smoke?.burst(22, (w, h) => ({ x: w * (0.3 + Math.random() * 0.4), y: h * (0.45 + Math.random() * 0.2) }));
     await this.stage?.restore();
     if (this.revisit) return; // las flechas llevan a donde quiera
-    await wait(900);
+    // una vuelta de 360° para verlo entero antes de seguir
+    await this.stage?.showcaseTurn();
+    await wait(500);
     if (this.root) this.manager.next();
   }
 

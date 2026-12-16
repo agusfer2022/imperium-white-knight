@@ -219,7 +219,8 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 .is-in .statues__gl { opacity: 1; }
 .statues__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; -webkit-mask-image: linear-gradient(180deg, transparent, #000 7%, #000 86%, transparent); mask-image: linear-gradient(180deg, transparent, #000 7%, #000 86%, transparent); opacity: 0; transition: opacity 1.4s var(--ease); }
 .is-loaded .statues__canvas { opacity: 1; }
-.statues__canvas.is-grab { cursor: grab; }
+.statues__canvas { cursor: grab; }
+.statues__canvas.is-grab { cursor: pointer; }
 .statues__canvas.is-grabbing { cursor: grabbing; }
 .statues__loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #d9d0bf; opacity: 0.9; animation: breathe 2.4s ease-in-out infinite; transition: opacity 0.6s; }
 .is-loaded .statues__loading { opacity: 0; animation: none; pointer-events: none; }
