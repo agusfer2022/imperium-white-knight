@@ -14,15 +14,20 @@ export function haptic(pattern = 12) {
 }
 
 /** iPhone pide permiso para leer la inclinación y los sacudones, y sólo dentro de un toque.
-    En Android y en escritorio no hace falta: se resuelve sola. Se pide una sola vez. */
+    En Android y en escritorio no hace falta: se resuelve sola. Si el pedido falla (por
+    ejemplo, porque no venía de un toque), se vuelve a intentar en el próximo toque. */
 let motionAsked = null;
 export function askMotionPermission() {
   if (motionAsked) return motionAsked;
   const reqs = [globalThis.DeviceOrientationEvent, globalThis.DeviceMotionEvent]
-    .filter((E) => typeof E?.requestPermission === 'function')
-    .map((E) => E.requestPermission().catch(() => 'denied'));
-  motionAsked = Promise.all(reqs);
-  return motionAsked;
+    .filter((E) => typeof E?.requestPermission === 'function');
+  if (!reqs.length) return (motionAsked = Promise.resolve(['granted']));
+  // fuera de un toque iPhone lo rechaza sin preguntar: no gastar el pedido
+  if (navigator.userActivation && !navigator.userActivation.isActive) return Promise.resolve(['pending']);
+  const p = Promise.all(reqs.map((E) => E.requestPermission().catch(() => 'error')));
+  motionAsked = p;
+  p.then((r) => { if (r.some((x) => x !== 'granted')) motionAsked = null; });
+  return p;
 }
 
 /** Crear un elemento a partir de HTML. */

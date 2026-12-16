@@ -245,8 +245,7 @@ export class ReadyScene {
       if (!drag || ev.pointerId !== drag.id) return;
       drag = null;
       // en iPhone el sonido y el permiso de movimiento sólo se habilitan al levantar el dedo
-      audio.unlock();
-      askMotionPermission();
+      if (ev.type === 'pointerup') { audio.unlock(); askMotionPermission(); }
       if (this._went) return;
       this._endStroke();
       if (this._went) return;
