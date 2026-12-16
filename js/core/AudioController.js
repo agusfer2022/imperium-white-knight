@@ -17,15 +17,15 @@ const SFX = {
   hover: { f: ['wc_ui4'], g: 0.4 },
   page: { f: ['bookFlip1', 'bookFlip2', 'bookFlip3'], g: 0.85 },
   tick: { f: ['wc_ui6'], g: 0.5 },
-  // «Estoy listo»: cuerno de guerra, tambores y grito de batalla
-  ready: { f: ['mk_horn'], g: 1, l: [{ f: ['mk_drums'], g: 0.85 }, { f: ['mk_battlecry'], g: 0.75, d: 1.1 }] },
+  // «Estoy listo»: cuerno de guerra y tambores
+  ready: { f: ['mk_horn'], g: 1, l: [{ f: ['mk_drums'], g: 0.85 }] },
   enter: { f: ['mk_churchdoor'], g: 0.9, l: [{ f: ['mk_drums2'], g: 0.45 }] },
   // la espada
   unsheathe: { f: ['mk_unsheathe1', 'mk_unsheathe2', 'mk_unsheathe3'], g: 1 },
   scrape: { f: ['mk_swing1', 'mk_swing2', 'mk_swing3', 'mk_swing4'], g: 0.8 },
   whoosh: { f: ['mk_swing1', 'mk_swing2', 'mk_swing3', 'mk_swing4'], g: 0.75 },
   slash: { f: ['mk_slash1', 'mk_slash2', 'mk_slash3', 'mk_slash4'], g: 1,
-    l: [{ f: ['mk_woodhit', 'mk_branch'], g: 0.7, d: 0.04 }, { f: ['wc_grunt1', 'wc_grunt2', 'wc_grunt3'], g: 0.55 }] },
+    l: [{ f: ['mk_woodhit', 'mk_branch'], g: 0.7, d: 0.04 }] },
   shatter: { f: ['mk_smash'], g: 1, l: [{ f: ['mk_planks'], g: 0.9, d: 0.06 }, { f: ['wc_wood_breaking_01', 'wc_wood_breaking_02'], g: 0.7 }] },
   // estatuas
   grab: { f: ['item_stone_02', 'item_stone_04'], g: 0.8 },
@@ -33,12 +33,12 @@ const SFX = {
   stone: { f: ['stones_01', 'stones_02'], g: 1, l: [{ f: ['mk_forge'], g: 0.45 }] },
   restore: { f: ['mk_drums2'], g: 0.9, l: [{ f: ['mk_trumpet'], g: 0.6, d: 0.4 }, { f: ['stones_03'], g: 0.7 }] },
   // cerradura y letras de metal
-  error: { f: ['mk_armor1', 'mk_armor2', 'mk_armor3'], g: 0.95, synth: true },
-  lift: { f: ['mk_chainmail', 'mk_metalhit'], g: 0.5 },
-  clink: { f: ['mk_hammer1', 'mk_forge'], g: 0.85 },
+  error: { f: ['wc_clash2', 'wc_clash4', 'wc_clash5'], g: 0.9, synth: true },
+  lift: { f: ['wc_metal-small1', 'wc_armor-light'], g: 0.6 },
+  clink: { f: ['wc_anvil'], g: 0.9, l: [{ f: ['wc_metal-ringing'], g: 0.35 }] },
   knock: { f: ['wc_wood_hit_01', 'wc_wood_hit_02', 'wc_wood_hit_03', 'wc_wood_hit_04'], g: 0.55 },
-  unlock: { f: ['mk_doorlock'], g: 1, l: [{ f: ['mk_fanfare'], g: 0.8, d: 0.6 }] },
-  metal: { f: ['mk_metalhit', 'mk_axeplate'], g: 0.8 },
+  unlock: { f: ['wc_lock_open_01'], g: 1, l: [{ f: ['mk_fanfare'], g: 0.8, d: 0.25 }] },
+  metal: { f: ['wc_metal_hit_01', 'wc_metal_hit_02'], g: 0.8 },
   grit: { f: ['chain_01'], g: 0.6 },
   // sobre, carta, telegrama
   gauntlet: { f: ['mk_chainmail'], g: 0.9, l: [{ f: ['wc_chainmail1', 'wc_chainmail2'], g: 0.6 }] },
@@ -52,7 +52,6 @@ const SFX = {
   // el cofre y el Caballero
   creak: { f: ['creak1', 'creak2', 'creak3'], g: 0.9 },
   bang: { f: ['mk_knockdoor', 'mk_slam', 'wc_wood_slam_01', 'wc_wood_slam_02'], g: 1 },
-  shout: { f: ['mk_monster', 'mk_growl', 'wc_giant1', 'wc_giant2'], g: 0.7 },
   glass: { f: ['item_gem_01', 'item_gem_02', 'item_gem_03'], g: 0.7 },
   woodtap: { f: ['mk_woodhit', 'wc_wood_hit_01', 'wc_wood_hit_02'], g: 0.7 },
   reveal: { f: ['mk_treasure'], g: 0.8, l: [{ f: ['mk_trumpet'], g: 0.55, d: 0.3 }] },

@@ -265,7 +265,6 @@ export class WhiteKnightScene {
     void bub.offsetWidth;
     bub.classList.add('is-on');
     bub.style.setProperty('--tilt', `${(this._shoutN % 2 ? -1 : 1) * (2 + Math.random() * 3)}deg`);
-    setTimeout(() => audio.play('shout'), 380);
     if (bleep) setTimeout(() => audio.play('bleep'), 180);
     clearTimeout(this._shoutT);
     this._shoutT = setTimeout(() => bub.classList.remove('is-on'), bleep ? 3400 : 2600);

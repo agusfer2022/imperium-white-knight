@@ -4,20 +4,20 @@ MIXKIT (archivos mk_*): la mayoría de los sonidos
   https://mixkit.co/free-sound-effects/
   Licencia gratuita de efectos de sonido de Mixkit: uso libre en proyectos, sin atribución.
   No se permite redistribuirlos como archivos sueltos fuera de este proyecto.
-  Origen (número de Mixkit): horn 2289, horn2 3111, drums 2780, drums2 2784, battlecry 2175,
+  Origen (número de Mixkit): horn 2289, horn2 3111, drums 2780, drums2 2784,
   unsheathe 2766/2798/2799, swing 1476/2792/1506/1487, slash 2763/2764/2160/2158,
-  woodhit 2182, smash 2795, branch 2943, planks 3141, armor 2765/2775/2794, doorlock 187,
-  fanfare 226, trumpet 2293, hammer1 833, forge 836, hammerwood 830, churchdoor 193,
-  knockdoor 197, slam 194, monster 1977, growl 1966, churchbell 603,
-  xmasbell 939, bellpromise 930, bubbles 2999, treasure 2066, metalhit 2177, axeplate 2774,
+  woodhit 2182, smash 2795, branch 2943, planks 3141,
+  fanfare 226, trumpet 2293, forge 836, hammerwood 830, churchdoor 193,
+  knockdoor 197, slam 194, churchbell 603,
+  xmasbell 939, bellpromise 930, bubbles 2999, treasure 2066,
   chainmail 2776, coins 1993.
 
 OPENGAMEART.ORG
 
-- Gritos cortos (wc_grunt1-3): «Soldier voice acting», battlecries.ogg
-  https://opengameart.org/sites/default/files/battlecries.ogg
-  Licencia CC-BY 3.0: se usa con atribución a su autor en OpenGameArt.org. Recortado y normalizado.
-- Interfaz, cota de malla, tela, gigante (wc_ui*, wc_chainmail*, wc_cloth-heavy, wc_giant*):
+- Metales, cerradura y choques de espadas (wc_metal*, wc_armor-light, wc_anvil, wc_lock_open_01,
+  wc_clash*): «RPG Sound Pack» de artisticdude, «Blacksmith's hammer», «100 CC0 wood and metal SFX»
+  y «Sword clash» de StarNinjas, todos CC0
+- Interfaz, cota de malla, tela (wc_ui*, wc_chainmail*, wc_cloth-heavy):
   «RPG Sound Pack» de artisticdude, CC0
 - Madera: rotura, golpes, portazos (wc_wood_*): «100 CC0 wood and metal SFX», CC0
 - «50 RPG Sound Effects» de Kenney (www.kenney.nl), CC0
