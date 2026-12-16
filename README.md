@@ -64,7 +64,7 @@ tools/bump-version.py sube la versión de caché (?v=N) de CSS y de cada módulo
 
 ## Sonidos
 
-Los efectos tienen estilo de juego de estrategia medieval: cuerno de guerra, tambores de la horda y un grito de batalla al cortar el botón, espadazos y madera que se astilla en cada corte, choque de espadas al errar el código, yunque para las letras, campanas, fanfarria al abrir la cerradura y portazos de madera cuando el Caballero golpea el cofre. Son grabaciones gratuitas de OpenGameArt (casi todas CC0; el grito de batalla es CC-BY 3.0), en `assets/sfx/` con los créditos en `assets/sfx/CREDITOS.txt`. Qué sonido va en cada momento se define en la tabla `SFX` de `js/core/AudioController.js`: cada efecto elige una variante al azar y puede sumar capas (por ejemplo, espadazo + madera que cruje + grito). Lo que no tiene grabación (teletipo, humo, el pitido de la censura) se sintetiza.
+Los efectos tienen estilo de juego de estrategia medieval: cuerno de guerra, tambores de la horda y un grito de batalla al cortar el botón, espadazos y madera que se astilla en cada corte, choque de espadas al errar el código, yunque para las letras, campanas, fanfarria al abrir la cerradura y portazos de madera cuando el Caballero golpea el cofre. Son grabaciones gratuitas, casi todas de Mixkit (archivos `mk_*`) y el resto de OpenGameArt, en `assets/sfx/` con los créditos en `assets/sfx/CREDITOS.txt`. Qué sonido va en cada momento se define en la tabla `SFX` de `js/core/AudioController.js`: cada efecto elige una variante al azar y puede sumar capas (por ejemplo, espadazo + madera que cruje + grito). Lo que no tiene grabación (teletipo, humo, el pitido de la censura) se sintetiza.
 
 ## Sonido en iPhone
 

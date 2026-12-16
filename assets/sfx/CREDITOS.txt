@@ -1,34 +1,29 @@
-Efectos de sonido. Todos son libres; el único que pide atribución es el grito de batalla (CC-BY 3.0).
+Efectos de sonido, todos gratuitos.
 
-ESTILO ESTRATEGIA MEDIEVAL (archivos wc_*)
+MIXKIT (archivos mk_*): la mayoría de los sonidos
+  https://mixkit.co/free-sound-effects/
+  Licencia gratuita de efectos de sonido de Mixkit: uso libre en proyectos, sin atribución.
+  No se permite redistribuirlos como archivos sueltos fuera de este proyecto.
+  Origen (número de Mixkit): horn 2289, horn2 3111, drums 2780, drums2 2784, battlecry 2175,
+  unsheathe 2766/2798/2799, swing 1476/2792/1506/1487, slash 2763/2764/2160/2158,
+  woodhit 2182, smash 2795, branch 2943, planks 3141, armor 2765/2775/2794, doorlock 187,
+  fanfare 226, trumpet 2293, hammer1 833, forge 836, hammerwood 830, churchdoor 193,
+  knockdoor 197, slam 194, monster 1977, growl 1966, churchbell 603,
+  xmasbell 939, bellpromise 930, bubbles 2999, treasure 2066, metalhit 2177, axeplate 2774,
+  chainmail 2776, coins 1993.
 
-- Grito de batalla y gritos cortos (wc_battlecry, wc_grunt1-3)
-  «Soldier voice acting», archivo battlecries.ogg, de OpenGameArt.org
+OPENGAMEART.ORG
+
+- Gritos cortos (wc_grunt1-3): «Soldier voice acting», battlecries.ogg
   https://opengameart.org/sites/default/files/battlecries.ogg
   Licencia CC-BY 3.0: se usa con atribución a su autor en OpenGameArt.org. Recortado y normalizado.
-
-- Cuerno de guerra (wc_horn): «They're coming», theircoming_0.ogg, OpenGameArt.org, CC0
-- Tambores de guerra (wc_drums): «Horde war drums» de William Hector, OpenGameArt.org, CC0
-- Fanfarria (wc_fanfare): «Classic fanfare lick», fanfare_3.ogg, OpenGameArt.org, CC0
-- Yunque (wc_anvil): «Blacksmith's hammer», blacksmithhammer.wav, OpenGameArt.org, CC0
-- Campanas (wc_bell1-4): «Bell dings», bell_ding*.wav, OpenGameArt.org, CC0
-- Interfaz, espadas desenvainando, armadura, cota de malla, tela, gigante, puerta, monedas
-  (wc_ui*, wc_unsheathe*, wc_swing*, wc_armor-light, wc_chainmail*, wc_metal-small1,
-  wc_metal-ringing, wc_cloth-heavy, wc_bubble, wc_coin, wc_giant*, wc_door)
-  «RPG Sound Pack» de artisticdude, OpenGameArt.org, CC0
-- Espadazos y choques de espadas (wc_sword*, wc_clash*)
-  «Sword» y «Sword clash» de StarNinjas, OpenGameArt.org, CC0
-- Madera y metal: rotura, golpes, portazos, cerradura, martillo
-  (wc_wood_*, wc_lock_open_01, wc_metal_hit_*, wc_hammer_*)
-  «100 CC0 wood and metal SFX», OpenGameArt.org, CC0
-
-OTROS (CC0)
-
-- «50 RPG Sound Effects» de Kenney (www.kenney.nl)
+- Interfaz, cota de malla, tela, gigante (wc_ui*, wc_chainmail*, wc_cloth-heavy, wc_giant*):
+  «RPG Sound Pack» de artisticdude, CC0
+- Madera: rotura, golpes, portazos (wc_wood_*): «100 CC0 wood and metal SFX», CC0
+- «50 RPG Sound Effects» de Kenney (www.kenney.nl), CC0
   https://opengameart.org/content/50-rpg-sound-effects
   Archivos: bookFlip*, bookPlace*, bookOpen, cloth1-2, clothBelt, creak*
-
-- «80 CC0 RPG SFX» de rubberduck
+- «80 CC0 RPG SFX» de rubberduck, CC0
   https://opengameart.org/content/80-cc0-rpg-sfx
   Archivos: item_stone_*, item_gem_*, stones_*, book_02, book_03, chain_01
 
