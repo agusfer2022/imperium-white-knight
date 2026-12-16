@@ -172,8 +172,13 @@ export class WhiteKnightScene {
         if (this._opening || !this.root) return;
         this._escape();
       };
-      setTimeout(tryEscape, reduced ? 600 : 1600);
-      this._knock = setInterval(tryEscape, reduced ? 6000 : 4600);
+      setTimeout(tryEscape, reduced ? 600 : 1000);
+      // el insulto (segundo grito) llega enseguida: a los ~4 segundos
+      setTimeout(() => {
+        if (this._opening || !this.root) return;
+        tryEscape();
+        this._knock = setInterval(tryEscape, reduced ? 6000 : 4600);
+      }, 4000);
       await new Promise((r) => { this._opened = r; });
       if (!this.root) return;
     } else if (this.stage) {
@@ -261,7 +266,7 @@ export class WhiteKnightScene {
     bub.classList.add('is-on');
     bub.style.setProperty('--tilt', `${(this._shoutN % 2 ? -1 : 1) * (2 + Math.random() * 3)}deg`);
     setTimeout(() => audio.play('shout'), 380);
-    if (bleep) setTimeout(() => audio.play('bleep'), 300);
+    if (bleep) setTimeout(() => audio.play('bleep'), 180);
     clearTimeout(this._shoutT);
     this._shoutT = setTimeout(() => bub.classList.remove('is-on'), bleep ? 3400 : 2600);
   }

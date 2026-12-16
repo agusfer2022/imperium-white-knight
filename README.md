@@ -64,7 +64,7 @@ tools/bump-version.py sube la versión de caché (?v=N) de CSS y de cada módulo
 
 ## Sonidos
 
-Los efectos son grabaciones gratuitas de uso libre (CC0) de juegos de rol, en `assets/sfx/` (créditos en `assets/sfx/CREDITOS.txt`): el paquete «50 RPG Sound Effects» de Kenney y «80 CC0 RPG SFX» de rubberduck, ambos de OpenGameArt, convertidos a MP3 para iPhone. Qué sonido va en cada momento se define en la tabla `SFX` de `js/core/AudioController.js`. Los que no tienen grabación (cuerno de guerra, campanas, humo, teletipo) se siguen sintetizando, y algunos combinan las dos cosas.
+Los efectos tienen estilo de juego de estrategia medieval: cuerno de guerra, tambores de la horda y un grito de batalla al cortar el botón, espadazos y madera que se astilla en cada corte, choque de espadas al errar el código, yunque para las letras, campanas, fanfarria al abrir la cerradura y portazos de madera cuando el Caballero golpea el cofre. Son grabaciones gratuitas de OpenGameArt (casi todas CC0; el grito de batalla es CC-BY 3.0), en `assets/sfx/` con los créditos en `assets/sfx/CREDITOS.txt`. Qué sonido va en cada momento se define en la tabla `SFX` de `js/core/AudioController.js`: cada efecto elige una variante al azar y puede sumar capas (por ejemplo, espadazo + madera que cruje + grito). Lo que no tiene grabación (teletipo, humo, el pitido de la censura) se sintetiza.
 
 ## Sonido en iPhone
 
@@ -72,7 +72,7 @@ En iPhone/iPad el sonido sale por un `<audio>` alimentado por Web Audio (como si
 
 ## Detalles
 
-- **Audio:** no hay música, solo efectos breves generados con Web Audio, con timbres de juego de estrategia medieval (botones de madera, yunque, cuernos, tambores de guerra y campanas): piedra al levantar y encajar los pedazos de la estatua, metal de la mano, roce del terciopelo y del papel, las letras contra la cerradura, la bisagra del cofre, el Funko que sube y la pintura que se vuelca; también hay sonidos de movimiento (la piedra y el metal al arrastrarlos, el pergamino al hacer scroll, la pluma cuando aparece la tinta, el aire al girar la reliquia, las teclas del telegrama). Nada suena hasta el primer toque. Arriba a la derecha está el botón para silenciar.
+- **Audio:** no hay música, solo efectos breves (ver «Sonidos»): piedra al levantar y encajar los pedazos de la estatua, metal de la mano, roce del terciopelo y del papel, las letras contra la cerradura, la bisagra del cofre, el Funko que sube y la pintura que se vuelca; también hay sonidos de movimiento (la piedra y el metal al arrastrarlos, el pergamino al hacer scroll, la pluma cuando aparece la tinta, el aire al girar la reliquia, las teclas del telegrama). Nada suena hasta el primer toque. Arriba a la derecha está el botón para silenciar.
 - **Flechas ‹ ›:** abajo a los costados. Con ‹ se vuelve a una escena ya resuelta (aparece resuelta: el guardián armado, la llave puesta, la carta abierta) y con › se avanza hasta donde ya se llegó; nunca se saltea un acertijo sin resolver. El progreso queda guardado en el teléfono (`localStorage`, clave `imperium-reached`).
 - **Versión nueva:** `tools/bump-version.py` también escribe `version.json`; una pestaña vieja lo consulta al abrir o al volver a primer plano y, si está en la pantalla inicial, se recarga sola con la versión nueva.
 - **Pistas:** todas las indicaciones («Arrastrá…», «Tocá…», «Deslizá…») son la misma píldora oscura con un ícono carmesí animado (`hint()` en `js/core/icons.js`).

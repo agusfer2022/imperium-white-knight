@@ -1,14 +1,35 @@
-Efectos de sonido (todos CC0, dominio público — uso libre, sin atribución obligatoria):
+Efectos de sonido. Todos son libres; el único que pide atribución es el grito de batalla (CC-BY 3.0).
+
+ESTILO ESTRATEGIA MEDIEVAL (archivos wc_*)
+
+- Grito de batalla y gritos cortos (wc_battlecry, wc_grunt1-3)
+  «Soldier voice acting», archivo battlecries.ogg, de OpenGameArt.org
+  https://opengameart.org/sites/default/files/battlecries.ogg
+  Licencia CC-BY 3.0: se usa con atribución a su autor en OpenGameArt.org. Recortado y normalizado.
+
+- Cuerno de guerra (wc_horn): «They're coming», theircoming_0.ogg, OpenGameArt.org, CC0
+- Tambores de guerra (wc_drums): «Horde war drums» de William Hector, OpenGameArt.org, CC0
+- Fanfarria (wc_fanfare): «Classic fanfare lick», fanfare_3.ogg, OpenGameArt.org, CC0
+- Yunque (wc_anvil): «Blacksmith's hammer», blacksmithhammer.wav, OpenGameArt.org, CC0
+- Campanas (wc_bell1-4): «Bell dings», bell_ding*.wav, OpenGameArt.org, CC0
+- Interfaz, espadas desenvainando, armadura, cota de malla, tela, gigante, puerta, monedas
+  (wc_ui*, wc_unsheathe*, wc_swing*, wc_armor-light, wc_chainmail*, wc_metal-small1,
+  wc_metal-ringing, wc_cloth-heavy, wc_bubble, wc_coin, wc_giant*, wc_door)
+  «RPG Sound Pack» de artisticdude, OpenGameArt.org, CC0
+- Espadazos y choques de espadas (wc_sword*, wc_clash*)
+  «Sword» y «Sword clash» de StarNinjas, OpenGameArt.org, CC0
+- Madera y metal: rotura, golpes, portazos, cerradura, martillo
+  (wc_wood_*, wc_lock_open_01, wc_metal_hit_*, wc_hammer_*)
+  «100 CC0 wood and metal SFX», OpenGameArt.org, CC0
+
+OTROS (CC0)
 
 - «50 RPG Sound Effects» de Kenney (www.kenney.nl)
   https://opengameart.org/content/50-rpg-sound-effects
-  Archivos: bookFlip*, bookPlace*, bookClose, bookOpen, beltHandle*, cloth*, clothBelt, creak*,
-  doorClose_*, drawKnife*, handleSmallLeather*, handleCoins, knifeSlice*, metalClick, metalLatch,
-  metalPot1, chop
+  Archivos: bookFlip*, bookPlace*, bookOpen, cloth1-2, clothBelt, creak*
 
 - «80 CC0 RPG SFX» de rubberduck
   https://opengameart.org/content/80-cc0-rpg-sfx
-  Archivos: wood_*, lock_*, metal_*, item_wood_*, item_stone_*, item_gem_*, stones_*, blade_*,
-  book_02, book_03, chain_01
+  Archivos: item_stone_*, item_gem_*, stones_*, book_02, book_03, chain_01
 
-Convertidos de OGG a MP3 mono (44,1 kHz) para que suenen en iPhone.
+Todos convertidos a MP3 mono (44,1 kHz) para que suenen en iPhone.

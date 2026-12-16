@@ -158,7 +158,7 @@ export const TEXT = {
     openNote: 'Tocá el cofre',
     // lo que grita el Caballero desde adentro del cofre (se repiten en orden).
     // Lo que va entre [[ ]] sale tapado con una barra negra y un pitido de censura.
-    shouts: ['¡Juan, abrime!', '¡Dale, nene!', '¡La p[[uta]] madre! ¡Abrí la caja ya, nene!', '¡Sacame de acá!', '¡Está oscuro acá adentro!'],
+    shouts: ['¡Juan, abrime!', '¡La p[[uta]] madre! ¡Abrí la caja ya, nene!', '¡Dale, nene!', '¡Sacame de acá!', '¡Está oscuro acá adentro!'],
     liftNote: 'Tocá al caballero',
     liftLabel: 'Sacar al Caballero Blanco de la caja',
     paintTitle: 'PINTÁ AL CABALLERO',
