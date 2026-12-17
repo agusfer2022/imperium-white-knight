@@ -34,59 +34,79 @@ body[data-scene="welcome"] .chrome__folio { opacity: 0; }
 .scene--welcome.is-in .welcome__smoke { opacity: 0.35; }
 .welcome {
   position: absolute; inset: 0; z-index: 1;
-  display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center;
-  padding: calc(30px + var(--safe-top)) 0 calc(22px + var(--safe-bottom));
+  --top: calc(26px + var(--safe-top)); --bot: calc(20px + var(--safe-bottom));
 }
-.welcome__gl { position: relative; width: 100%; min-height: 0; }
-/* oscuridad alrededor: sólo la mirada queda en luz */
-.welcome__gl::after {
-  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
-  background: radial-gradient(closest-side ellipse at 50% 42%, transparent 50%, rgba(0, 0, 0, 0.6) 80%, rgba(0, 0, 0, 0.92) 100%);
+/* el caballero ocupa toda la pantalla; los textos flotan encima */
+.welcome__gl { position: absolute; inset: 0; }
+/* oscuridad alrededor: sólo la mirada queda en luz; se corre con el caballero */
+.welcome__vig {
+  position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; z-index: 1; pointer-events: none;
+  background: radial-gradient(closest-side ellipse at 50% 46%, transparent 24%, rgba(0, 0, 0, 0.55) 40%, rgba(0, 0, 0, 0.94) 52%, #000 70%);
+  transition: transform 1.6s var(--ease);
 }
-.welcome__canvas, .welcome__poster {
-  position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 10%, #000 80%, transparent); mask-image: linear-gradient(180deg, transparent, #000 10%, #000 80%, transparent);
-}
+.welcome__canvas, .welcome__poster { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
 .welcome__canvas { opacity: 0; transition: opacity 1.6s var(--ease); }
 .is-loaded .welcome__canvas { opacity: 1; }
-.welcome__poster { object-fit: contain; object-position: 50% 60%; opacity: 0; transition: opacity 1.2s var(--ease); }
+.welcome__poster { object-fit: cover; object-position: 50% 40%; opacity: 0; transition: opacity 1.2s var(--ease); }
 .is-in .welcome__poster { opacity: 0.9; }
 .is-loaded .welcome__poster { opacity: 0; }
 .is-fallback .welcome__poster { opacity: 1; }
 
-.welcome__talk { position: relative; z-index: 2; width: 100%; max-width: 460px; padding: 0 26px; text-align: center; display: grid; justify-items: center; gap: 14px; }
 .welcome__from {
-  margin: 0; display: inline-flex; align-items: center; gap: 8px;
-  font: 600 0.66rem/1 var(--sans); letter-spacing: 0.2em; color: #e3d6bb;
+  position: absolute; z-index: 2; top: var(--top); left: 0; right: 0; margin: 0;
+  display: flex; justify-content: center; align-items: center; gap: 8px;
+  font: 600 0.62rem/1 var(--sans); letter-spacing: 0.22em; color: #e3d6bb;
   opacity: 0; transition: opacity 1s var(--ease) 0.4s;
 }
 .welcome__from .ember { width: 5px; height: 5px; }
-.is-in .welcome__from { opacity: 1; }
-.welcome__lines { display: grid; gap: 6px; }
-.welcome__line { margin: 0; font: 400 1.05rem/1.38 var(--sans); color: #ddd3c0; text-wrap: balance; }
-.welcome__line--0 { font: 400 clamp(1.75rem, 8.2vw, 2.3rem)/1 var(--serif); color: var(--bone); margin-bottom: 4px; }
-.welcome__line .w { display: inline-block; opacity: 0; transform: translateY(6px); filter: blur(4px); transition: opacity 0.5s var(--ease), transform 0.6s var(--ease-out), filter 0.6s var(--ease); transition-delay: calc(0.9s + var(--i) * 95ms); }
-.is-in .welcome__line .w { opacity: 1; transform: none; filter: none; }
-.is-said .welcome__line .w { transition-delay: 0s; }
+.is-in .welcome__from { opacity: 0.85; }
+.scene--welcome[data-beat] .welcome__from { opacity: 0; transition-delay: 0s; }
+
+/* las frases: cada una en su lugar de la pantalla */
+.welcome__lines { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.welcome__line {
+  position: absolute; margin: 0; font: 400 1.2rem/1.38 var(--sans); color: #e6dcc8; text-wrap: balance;
+  text-shadow: 0 2px 14px #000, 0 0 30px #000;
+}
+.welcome__line--top { top: calc(var(--top) + 6vh); left: 24px; right: 24px; text-align: center; font: 400 clamp(2.1rem, 10vw, 3rem)/1.05 var(--serif); color: var(--bone); }
+.welcome__line--side { left: 22px; width: min(44%, 280px); top: 30%; text-align: left; font-size: clamp(1.25rem, 5.6vw, 1.6rem); }
+.welcome__line--bottom { left: 24px; right: 24px; bottom: calc(var(--bot) + 150px); text-align: center; font-size: clamp(1.2rem, 5.4vw, 1.5rem); }
+.welcome__line .w {
+  display: inline-block; opacity: 0; transform: translateY(8px); filter: blur(6px);
+  transition: opacity 0.55s var(--ease), transform 0.7s var(--ease-out), filter 0.7s var(--ease);
+  transition-delay: calc(var(--i) * 90ms);
+}
+.welcome__line.is-on .w { opacity: 1; transform: none; filter: none; }
+.welcome__line.is-gone .w { opacity: 0; transform: translateY(-10px); filter: blur(8px); transition-duration: 0.45s; transition-delay: calc(var(--i) * 25ms); }
 .welcome__line .w--hot {
-  font: 400 1.22em/1 var(--serif); letter-spacing: 0.06em; color: var(--red);
+  font: 400 1.3em/1 var(--serif); letter-spacing: 0.06em; color: var(--red);
   text-shadow: 0 0 12px #ff133a99, 0 0 30px #ff133a55;
   animation: emberText 2.6s ease-in-out infinite;
 }
-@keyframes emberText { 50% { text-shadow: 0 0 18px #ff133acc, 0 0 44px #ff133a77; } }
-.welcome__cta { margin-top: 4px; opacity: 0; transform: translateY(8px); transition: opacity 0.8s var(--ease), transform 0.8s var(--ease-out); pointer-events: none; }
+
+.welcome__talk {
+  position: absolute; z-index: 3; left: 0; right: 0; bottom: var(--bot);
+  display: grid; justify-items: center; gap: 12px; padding: 0 24px;
+}
+.welcome__talk .hint { grid-area: 2 / 1; }
+.welcome__next, .welcome__tilt { opacity: 0; transition: opacity 0.8s var(--ease); }
+.is-nudge .welcome__next { opacity: 1; }
+.welcome__cta { grid-area: 1 / 1; opacity: 0; transform: translateY(8px); transition: opacity 0.8s var(--ease), transform 0.8s var(--ease-out); pointer-events: none; }
 .is-said .welcome__cta { opacity: 1; transform: none; pointer-events: auto; }
 .welcome__cta:disabled { opacity: 0; }
 .is-said .welcome__cta:disabled { opacity: 0.35; }
-.welcome__tilt { opacity: 0; transition: opacity 1s var(--ease) 0.5s; }
-.is-said .welcome__tilt { opacity: 1; }
+.is-said .welcome__next { opacity: 0; }
+.is-said .welcome__tilt { opacity: 1; transition-delay: 0.6s; }
 
-.scene--welcome.is-go .welcome__talk { opacity: 0; transform: translateY(14px); transition: opacity 0.8s var(--ease), transform 0.9s var(--ease); }
+.scene--welcome.is-go .welcome__talk, .scene--welcome.is-go .welcome__lines { opacity: 0; transform: translateY(14px); transition: opacity 0.8s var(--ease), transform 0.9s var(--ease); }
 .scene--welcome.is-out .welcome__gl { opacity: 0; transform: scale(1.08); filter: blur(6px); transition: opacity 0.9s var(--ease), transform 1s var(--ease), filter 0.9s var(--ease); }
 @media (max-height: 700px) {
-  .welcome__line { font-size: 0.95rem; }
-  .welcome__line--0 { font-size: 1.6rem; }
-  .welcome__talk { gap: 10px; }
+  .welcome__line--bottom { bottom: calc(var(--bot) + 130px); }
+  .welcome__line--side { top: 24%; width: 40%; font-size: 1.15rem; }
+}
+@media (min-width: 760px) {
+  .welcome__line--side { left: max(6vw, calc(50% - 520px)); width: 30vw; font-size: 2rem; }
+  .welcome__line--bottom { font-size: 1.7rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .welcome__line .w { transition-delay: 0s; filter: none; }

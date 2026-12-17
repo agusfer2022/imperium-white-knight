@@ -72,6 +72,8 @@ export const TEXT = {
       'Lo que hay del otro lado se gana resolviendo este **ENIGMA**.',
     ],
     cta: 'ACEPTO EL ENIGMA',
+    tap: 'Tocá la pantalla',
+    tapDesk: 'Hacé clic para seguir',
     tilt: 'Mové el teléfono: te sigo con la mirada',
     tiltTouch: 'Tocá la pantalla y mové el teléfono',
     tiltDesk: 'Mové el mouse: te sigo con la mirada',

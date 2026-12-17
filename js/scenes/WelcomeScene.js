@@ -1,8 +1,11 @@
 /* ESCENA DE BIENVENIDA — EL CABALLERO NEGRO
    Lo primero al escanear el código: el Caballero Negro (Agus) en primer plano,
    con humo que sale del casco y ojos de humo rojo brillante. Al inclinar el
-   teléfono (o con el dedo, o el mouse) te sigue con la mirada. Habla, y Juan
-   acepta el enigma: ese toque también habilita el sonido y el permiso de movimiento. */
+   teléfono (o con el dedo, o el mouse) te sigue con la mirada. Habla de a una
+   frase: cada toque de Juan revela la siguiente, y la cámara gira alrededor del
+   caballero (se aleja y vuelve a entrar) para dejar la frase arriba, al costado
+   o abajo. Al final Juan acepta el enigma: ese toque también habilita el sonido
+   y el permiso de movimiento. */
 import { TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
 import { el, wait, haptic, reducedMotion, escapeHTML as e, askMotionPermission } from '../core/utils.js';
@@ -12,6 +15,16 @@ import { Smoke2D } from '../core/smoke2d.js';
 const T = TEXT.welcome;
 const POSTER = 'assets/welcome/caballero-negro.webp';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* Los planos: uno de entrada y uno por frase. yaw/pitch = desde dónde lo ves, zoom = qué tan
+   cerca (menos = más cerca), sx/sy = hacia dónde se corre el caballero en la pantalla.
+   «at» = dónde aparece la frase (arriba, al costado, abajo). */
+const SHOTS = [
+  { yaw: 0, pitch: 0.04, zoom: 1.25, sx: 0, sy: 0.12 },
+  { yaw: -0.55, pitch: -0.12, zoom: 0.95, sx: 0, sy: -0.3, at: 'top' },
+  { yaw: 0.75, pitch: 0.05, zoom: 1.0, sx: 0.55, sy: 0.06, at: 'side' },
+  { yaw: -0.1, pitch: 0.02, zoom: 0.62, sx: 0, sy: 0.24, at: 'bottom' },
+];
 
 /** Una línea con cada palabra en su span (aparecen de a una); **x** queda destacada. */
 const words = (line, i0) => {
@@ -40,10 +53,11 @@ export class WelcomeScene {
     let n = 0;
     const lines = T.lines.map((l, k) => {
       const w = words(l, n);
-      n = w.next + 2; // una pausa entre frases
-      return `<p class="welcome__line welcome__line--${k}">${w.html}</p>`;
+      n = 0;
+      const at = SHOTS[k + 1]?.at || 'bottom';
+      return `<p class="welcome__line welcome__line--${k} welcome__line--${at}">${w.html}</p>`;
     }).join('');
-    this._words = n;
+    this.beat = 0;
     // iPhone/iPad: la inclinación recién funciona después de un toque (permiso de movimiento)
     const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const touch = matchMedia('(pointer: coarse)').matches;
@@ -55,15 +69,19 @@ export class WelcomeScene {
           <div class="welcome__gl">
             <img class="welcome__poster" src="${POSTER}" alt="" decoding="async">
           </div>
+          <div class="welcome__vig" aria-hidden="true"></div>
+          <p class="welcome__from" id="welcome-from"><i class="ember" aria-hidden="true"></i>${e(T.from)}</p>
+          <div class="welcome__lines" aria-live="polite">${lines}</div>
           <div class="welcome__talk">
-            <p class="welcome__from" id="welcome-from"><i class="ember" aria-hidden="true"></i>${e(T.from)}</p>
-            <div class="welcome__lines">${lines}</div>
             <button class="stamp-btn welcome__cta" type="button" disabled><span class="stamp-btn__ink">${e(T.cta)}</span></button>
+            ${hint('tap', e(touch ? T.tap : T.tapDesk), 'welcome__next')}
             ${hint('tilt', e(tilt), 'welcome__tilt')}
           </div>
         </div>
       </section>`);
     this.gl = root.querySelector('.welcome__gl');
+    this.vig = root.querySelector('.welcome__vig');
+    this.lineEls = [...root.querySelectorAll('.welcome__line')];
     this.cta = root.querySelector('.welcome__cta');
     this.cta.addEventListener('click', () => this._accept());
     // En iPhone el permiso de movimiento sólo se pide dentro de un toque: el primero sirve.
@@ -71,9 +89,13 @@ export class WelcomeScene {
     root.addEventListener('touchend', ask, { passive: true });
     root.addEventListener('click', (ev) => {
       ask();
-      // un toque fuera del botón adelanta el texto
-      if (!ev.target.closest('.welcome__cta') && !this.root?.classList.contains('is-said')) this._sayAll();
+      // cada toque fuera del botón revela la frase siguiente
+      if (!ev.target.closest('.welcome__cta')) this._advance();
     });
+    root.addEventListener('keydown', (ev) => {
+      if ((ev.key === 'Enter' || ev.key === ' ' || ev.key === 'ArrowRight') && !ev.target.closest('button')) { ev.preventDefault(); this._advance(); }
+    });
+    root.tabIndex = -1;
     return root;
   }
 
@@ -92,13 +114,16 @@ export class WelcomeScene {
     this._bindLook();
     await wait(40);
     root.classList.add('is-in');
-    this._say();
+    this._frame(SHOTS[0]);
+    // si no toca, a los pocos segundos aparece «tocá la pantalla»
+    this._nudgeT = setTimeout(() => root.classList.add('is-nudge'), this.reduced ? 0 : 2200);
     try {
       const mod = await this.preload();
       if (!mod || !mod.webglAvailable()) throw new Error('WebGL no disponible');
       const stage = new mod.BlackKnightStage(this.gl, { reduced, label: T.label });
       this.stage = stage;
       await stage.load();
+      stage.setShot(SHOTS[Math.min(this.beat, SHOTS.length - 1)], { instant: true });
       if (!this.root) { stage.dispose(); return; }
       stage.start();
       root.classList.add('is-loaded');
@@ -110,14 +135,42 @@ export class WelcomeScene {
     }
   }
 
-  /** El texto aparece palabra por palabra; después, el botón. */
-  async _say() {
-    const ms = this.reduced ? 0 : 95 * this._words + 900;
-    this._sayT = setTimeout(() => this._sayAll(), ms);
+  /** El viñeteado sigue al caballero cuando se corre a un costado de la pantalla. */
+  _frame(shot) {
+    if (this.vig) this.vig.style.transform = `translate(${(shot.sx * 25).toFixed(1)}%, ${(-shot.sy * 25).toFixed(1)}%)`;
+  }
+
+  /** Un toque: la frase anterior se va, la cámara gira a otro plano y aparece la siguiente. */
+  _advance() {
+    const r = this.root;
+    if (!r || this._went || this.beat >= this.lineEls.length) return;
+    const now = performance.now();
+    if (now - (this._lastTap || 0) < 450) return; // dos toques seguidos no se saltean una frase
+    this._lastTap = now;
+    clearTimeout(this._nudgeT);
+    r.classList.remove('is-nudge');
+    const prev = this.lineEls[this.beat - 1];
+    if (prev) { prev.classList.remove('is-on'); prev.classList.add('is-gone'); }
+    this.beat++;
+    const shot = SHOTS[this.beat];
+    this.stage?.setShot(shot);
+    this.stage?.pulse(0.35);
+    this._frame(shot);
+    audio.play('tap');
+    haptic(12);
+    r.dataset.beat = this.beat;
+    // la frase aparece cuando la cámara ya está llegando
+    clearTimeout(this._lineT);
+    const line = this.lineEls[this.beat - 1];
+    this._lineT = setTimeout(() => line.classList.add('is-on'), this.reduced ? 0 : 550);
+    if (this.beat >= this.lineEls.length) {
+      this._saidT = setTimeout(() => this._sayAll(), this.reduced ? 0 : 1800);
+    } else {
+      this._nudgeT = setTimeout(() => this.root?.classList.add('is-nudge'), this.reduced ? 1500 : 4200);
+    }
   }
 
   _sayAll() {
-    clearTimeout(this._sayT);
     const r = this.root;
     if (!r || r.classList.contains('is-said')) return;
     r.classList.add('is-said');
@@ -167,6 +220,7 @@ export class WelcomeScene {
     this.cta.disabled = true;
     this.stage?.ignite();
     this.root?.classList.add('is-go');
+    this.stage?.setShot({ yaw: 0, pitch: 0, zoom: 0.42, sx: 0, sy: 0 }, { speed: 2.4 });
     this.smoke?.burst(18, (w, h) => ({ x: w * (0.3 + Math.random() * 0.4), y: h * (0.25 + Math.random() * 0.2) }));
     await wait(this.reduced ? 200 : 1300);
     if (this.root) this.manager.next();
@@ -178,7 +232,9 @@ export class WelcomeScene {
   }
 
   destroy() {
-    clearTimeout(this._sayT);
+    clearTimeout(this._nudgeT);
+    clearTimeout(this._lineT);
+    clearTimeout(this._saidT);
     this._unbindLook?.();
     this.smoke?.dispose();
     this.smoke = null;

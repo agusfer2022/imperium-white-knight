@@ -162,6 +162,10 @@ export class BlackKnightStage {
 
     // la mirada: hacia dónde está el que mira (−1..1), suavizada
     this.look = { x: 0, y: 0, tx: 0, ty: 0, lastInput: 0 };
+    // el plano: de qué lado lo ves, qué tan cerca y dónde queda en la pantalla (para dejar lugar al texto)
+    this.shot = { yaw: 0, pitch: 0, zoom: 1, sx: 0, sy: 0 };
+    this.shotT = { ...this.shot };
+    this.shotK = 1.6;
     this.flare = 0;      // los ojos se encienden (al aceptar el desafío)
     this.t0 = performance.now();
     this._acc = { eye: 0, helm: 0 };
@@ -225,7 +229,8 @@ export class BlackKnightStage {
     // Encuadre: cabeza y hombros (con lugar arriba para el humo), y que entren los hombros a lo ancho.
     const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     // de cerca: el casco y el arranque de los hombros, como si te mirara a la cara
-    const halfH = 0.13, halfW = 0.105;
+    // (en pantallas apaisadas, un poco más lejos: si no, el casco tapa los textos)
+    const halfH = cam.aspect > 1 ? 0.19 : 0.13, halfW = 0.105;
     this.dist = Math.max(halfH / tan, halfW / (tan * cam.aspect));
     this.lookAt = LOOK.clone();
     this.render();
@@ -236,6 +241,25 @@ export class BlackKnightStage {
     this.look.tx = clamp(x, -1, 1);
     this.look.ty = clamp(y, -1, 1);
     this.look.lastInput = performance.now();
+  }
+
+  /**
+   * Cambia de plano: yaw/pitch (radianes, alrededor del caballero), zoom (1 = cabeza y hombros;
+   * menos = más cerca) y sx/sy (corre la imagen en la pantalla, −1..1). Llega suave, en ~1,5 s.
+   * Entre medio el plano «respira»: se aleja un poco y vuelve a entrar.
+   */
+  setShot(shot, { speed = 1.6, instant = false } = {}) {
+    Object.assign(this.shotT, shot);
+    this.shotK = speed;
+    this._shotAt = performance.now();
+    if (instant || this.reduced) Object.assign(this.shot, this.shotT);
+  }
+
+  /** Un golpe de brillo en los ojos (más chico que ignite). */
+  pulse(v = 0.5) {
+    this.flare = Math.max(this.flare, v);
+    if (this.reduced || !this.model) return;
+    for (let i = 0; i < 10; i++) this._puffEye(this.eyes[i % 2], true);
   }
 
   /** Los ojos se encienden y sale una bocanada de humo. */
@@ -317,13 +341,27 @@ export class BlackKnightStage {
     this.head.y += (L.y - this.head.y) * kh;
 
     if (this.model) {
+      // el plano va llegando (con una «respiración»: se aleja y vuelve a entrar mientras gira)
+      const S = this.shot, ST = this.shotT;
+      const ks = 1 - Math.exp(-dt * (this.reduced ? 30 : this.shotK));
+      for (const key of ['yaw', 'pitch', 'zoom', 'sx', 'sy']) S[key] += (ST[key] - S[key]) * ks;
+      const since = (now - (this._shotAt || -1e5)) / 1000;
+      const swell = this.reduced ? 0 : Math.sin(Math.min(1, since / 1.6) * Math.PI) * 0.35 * Math.min(1, Math.abs(ST.yaw - S.yaw) * 2 + 0.4);
+      const drift = this.reduced ? 0 : Math.sin(time * 0.37) * 0.035;
       // el caballero gira hacia el que mira; la cámara se corre un poco hacia ese lado
-      const yaw = L.x * 0.42, pitch = L.y * 0.14;
-      this.pivot.rotation.y = this.head.x * 0.42 * 0.95;
-      this.pivot.rotation.x = -this.head.y * 0.14 * 0.85;
+      const yaw = S.yaw + L.x * 0.42 + drift, pitch = S.pitch + L.y * 0.14;
+      // y la cabeza busca a la cámara: aunque lo veas de costado, te termina mirando
+      this.head.s = (this.head.s ?? 0) + (S.yaw * 0.7 - (this.head.s ?? 0)) * kh;
+      this.pivot.rotation.y = this.head.x * 0.42 * 0.95 + this.head.s;
+      this.pivot.rotation.x = -this.head.y * 0.14 * 0.85 - S.pitch * 0.4;
       const cam = this.camera;
-      cam.position.set(this.lookAt.x + Math.sin(yaw) * this.dist, this.lookAt.y + Math.sin(pitch) * this.dist + 0.01, this.lookAt.z + Math.cos(yaw) * this.dist);
+      const dist = this.dist * S.zoom * (1 + swell);
+      cam.position.set(this.lookAt.x + Math.sin(yaw) * Math.cos(pitch) * dist, this.lookAt.y + Math.sin(pitch) * dist + 0.01, this.lookAt.z + Math.cos(yaw) * Math.cos(pitch) * dist);
       cam.lookAt(this.lookAt);
+      // corrimiento de lente: el caballero se va a un costado de la pantalla y deja lugar al texto
+      const pe = cam.projectionMatrix.elements;
+      pe[8] = -S.sx; pe[9] = -S.sy;
+      cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
 
       this.flare = Math.max(0, this.flare - dt * 0.35);
       const breath = 0.5 + 0.5 * Math.sin(time * 1.6);
