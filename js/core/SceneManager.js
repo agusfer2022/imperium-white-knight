@@ -8,6 +8,9 @@
    El orden de la historia está en ORDER. `reached` es la escena más lejana a la que se llegó:
    las anteriores ya se resolvieron y se pueden volver a visitar (con las flechas) en modo «revisit». */
 
+// Índice del primer acertijo (las estatuas): antes están la bienvenida y «¿estás listo?», que no se navegan.
+const FIRST_PUZZLE = 2;
+
 export class SceneManager {
   constructor({ stage, order, onChange, onBusy }) {
     this.onBusy = onBusy;
@@ -19,12 +22,17 @@ export class SceneManager {
     this.busy = false;
     this.onChange = onChange;
     this.reached = 0;
-    try { this.reached = Math.max(0, Math.min(order.length - 1, parseInt(localStorage.getItem('imperium-reached'), 10) || 0)); } catch (e) { /* sin almacenamiento */ }
+    try {
+      // v2: se sumó la bienvenida al principio (los índices viejos se corren uno)
+      let r = localStorage.getItem('imperium-reached-v2');
+      if (r == null && localStorage.getItem('imperium-reached') != null) r = (parseInt(localStorage.getItem('imperium-reached'), 10) || 0) + 1;
+      this.reached = Math.max(0, Math.min(order.length - 1, parseInt(r, 10) || 0));
+    } catch (e) { /* sin almacenamiento */ }
   }
 
   /** ¿Se puede ir a la escena anterior / siguiente con las flechas? */
-  get canBack() { return !this.busy && this.index > 1; }
-  get canForward() { return !this.busy && this.index >= 1 && this.index < this.reached; }
+  get canBack() { return !this.busy && this.index > FIRST_PUZZLE; }
+  get canForward() { return !this.busy && this.index >= FIRST_PUZZLE && this.index < this.reached; }
 
   back() { if (this.canBack) return this.go(this.order[this.index - 1], { revisit: true, dir: -1 }); }
   forward() {
@@ -90,7 +98,7 @@ export class SceneManager {
       this.currentName = name;
       if (this.index > this.reached) {
         this.reached = this.index;
-        try { localStorage.setItem('imperium-reached', String(this.reached)); } catch (e) { /* sin almacenamiento */ }
+        try { localStorage.setItem('imperium-reached-v2', String(this.reached)); } catch (e) { /* sin almacenamiento */ }
       }
       document.body.dataset.scene = name;
       this.onChange?.(name, this.index, next);

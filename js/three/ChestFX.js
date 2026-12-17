@@ -57,7 +57,7 @@ export function makeGlow() {
 }
 
 /* ------------------------------------------------------------------------ humo */
-function smokeTexture(seed = 7) {
+export function smokeTexture(seed = 7) {
   // Una voluta: ruido fractal recortado por un degradé radial, con contraste para que tenga hebras.
   const S = 128;
   const cv = document.createElement('canvas');

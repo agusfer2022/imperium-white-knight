@@ -1,6 +1,7 @@
 import { TEXT } from './content.js';
 import { SceneManager } from './core/SceneManager.js';
 import { audio } from './core/AudioController.js';
+import { WelcomeScene } from './scenes/WelcomeScene.js';
 import { ReadyScene } from './scenes/ReadyScene.js';
 import { StatuesScene } from './scenes/StatuesScene.js';
 import { SecretCodeScene } from './scenes/SecretCodeScene.js';
@@ -8,10 +9,10 @@ import { LetterScene } from './scenes/LetterScene.js';
 import { WhiteKnightScene } from './scenes/WhiteKnightScene.js';
 import { FinalScene } from './scenes/FinalScene.js';
 
-/* Orden del relato. La 00 es la pregunta inicial ("¿estás listo?"). La escena 04 (desintegración) es la transición
+/* Orden del relato. Primero la bienvenida del Caballero Negro; la 00 es la pregunta inicial ("¿estás listo?"). La escena 04 (desintegración) es la transición
    entre la carta y la figura: la ejecuta LetterScene al salir. */
-const ORDER = ['ready', 'statues', 'code', 'letter', 'knight', 'final'];
-const FOLIO = { ready: '00', statues: '01', code: '02', letter: '03', knight: '05', final: '06' };
+const ORDER = ['welcome', 'ready', 'statues', 'code', 'letter', 'knight', 'final'];
+const FOLIO = { welcome: '00', ready: '00', statues: '01', code: '02', letter: '03', knight: '05', final: '06' };
 
 // Textos fijos del cromo
 document.title = TEXT.meta.title;
@@ -62,6 +63,7 @@ navBack.addEventListener('click', () => { audio.unlock(); audio.play('page'); ma
 navNext.addEventListener('click', () => { audio.unlock(); audio.play('page'); manager.forward(); });
 
 manager
+  .register('welcome', new WelcomeScene())
   .register('ready', new ReadyScene())
   .register('statues', new StatuesScene())
   .register('code', new SecretCodeScene())
@@ -71,7 +73,7 @@ manager
 
 // Acceso directo para revisar una escena: index.html?dev#knight
 const params = new URLSearchParams(location.search);
-const start = params.has('dev') && ORDER.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ready';
+const start = params.has('dev') && ORDER.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'welcome';
 
 const begin = () => manager.go(start);
 // Esperar a las tipografías principales evita saltos de layout en la entrada.

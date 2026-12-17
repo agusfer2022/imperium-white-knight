@@ -14,3 +14,7 @@ export const KNIGHT_HEIGHT = 2.6;
 /* La estatua de Imperium de la escena 01, ya partida en fragmentos
    (nodos base · maskL · maskR · crownL · crownR; ver assets/models/README.md). */
 export const STATUE_MODEL_URL = 'assets/models/statue.glb';
+
+/* El Caballero Negro de la bienvenida (render de Agus, reducido y comprimido con meshopt).
+   Mide 1 de alto; los ojos están en EYES (coordenadas del modelo). */
+export const BLACK_KNIGHT_MODEL_URL = 'assets/models/black-knight.glb';

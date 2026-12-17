@@ -63,6 +63,22 @@ export const TEXT = {
     soundOff: 'SONIDO · NO',
   },
 
+  welcome: {
+    from: 'TRANSMISIÓN DEL CABALLERO NEGRO',
+    // ** marca la palabra destacada
+    lines: [
+      'Bueno… se ve que me escaneaste.',
+      'Bienvenido a esta experiencia, Juan.',
+      'Vas a tener que interactuar un poquitooo para resolver este **ENIGMA**.',
+    ],
+    cta: 'ACEPTO EL ENIGMA',
+    tilt: 'Mové el teléfono: te sigo con la mirada',
+    tiltTouch: 'Tocá la pantalla y mové el teléfono',
+    tiltDesk: 'Mové el mouse: te sigo con la mirada',
+    label: 'El Caballero Negro, con ojos de humo rojo, te mira.',
+    loading: 'Llega el Caballero Negro…',
+  },
+
   ready: {
     name: 'Juan…',
     question: '¿Estás listo?',
