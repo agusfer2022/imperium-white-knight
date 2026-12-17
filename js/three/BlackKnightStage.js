@@ -247,7 +247,8 @@ export class BlackKnightStage {
     // gestos: los ojos (abiertos 1 … cerrados 0), parpadeos, despertar, sonrisa y risa
     this.eyeBase = 1;
     this.eyeOpen = 1;
-    this._g = { wake: -1, smirk: -1, laugh: -1, blink: -1, nextBlink: 0, side: 1 };
+    this._g = { wake: -1, smirk: -1, laugh: -1, blink: -1, nextBlink: 0, side: 1, tilt: -1, turn: -1, nod: -1, nextIdle: 0, idleSide: 1 };
+    this.onGesture = null; // (nombre) => …: para que la escena le ponga sonido
     this.t0 = performance.now();
     this._acc = { eye: 0, helm: 0, fog: 0, gust: 0 };
 
@@ -409,6 +410,47 @@ export class BlackKnightStage {
       out.rx += -0.07 * la + shake * 0.016;
       out.rz += (0.045 * g.side + shake * 0.006) * la;
       out.ry += shake * 0.006;
+    }
+    // gestos sueltos, cada tanto: ladea la cabeza, gira el torso hacia un costado y vuelve,
+    // o baja la cabeza despacio, amenazante (sólo con los ojos abiertos y sin otro gesto en curso)
+    const busy = sm > 0 || la > 0 || g.wake >= 0 || [g.tilt, g.turn, g.nod].some((t0) => t0 >= 0 && now < t0 + 4.6);
+    if (this.eyeBase > 0.5 && !this.reduced && this.idleGestures !== false) {
+      if (!g.nextIdle) g.nextIdle = now + 4 + Math.random() * 3;
+      if (now > g.nextIdle && !busy) {
+        const pick = ['tilt', 'turn', 'nod', 'turn', 'tilt'][(Math.random() * 5) | 0];
+        g.idleSide = Math.random() < 0.5 ? -1 : 1;
+        g[pick] = now;
+        g.nextIdle = now + 6 + Math.random() * 6;
+        this.onGesture?.(pick);
+      } else if (busy && now > g.nextIdle) g.nextIdle = now + 2;
+    }
+    const sd = g.idleSide;
+    // ladear la cabeza (curioso, burlón): se inclina y vuelve
+    const ti = env(g.tilt, 2.8);
+    if (ti > 0) {
+      const e2 = ti * ti * (3 - 2 * ti);
+      out.rz += 0.085 * sd * e2;
+      out.ry += 0.05 * sd * e2;
+      out.rx += -0.015 * e2;
+      out.open = Math.min(out.open, 1 - 0.18 * e2);
+    }
+    // girar el torso: mira hacia un costado, se queda un momento y vuelve a buscarte
+    if (g.turn >= 0) {
+      const u = (now - g.turn) / 4.4;
+      if (u >= 1) g.turn = -1;
+      else {
+        const k = u < 0.35 ? u / 0.35 : u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4;
+        const e3 = k * k * (3 - 2 * k);
+        out.ry += 0.2 * sd * e3;
+        out.rz += -0.02 * sd * e3;
+      }
+    }
+    // bajar la cabeza despacio y volver a levantarla, mirándote
+    const no = env(g.nod, 2.6);
+    if (no > 0) {
+      const e4 = no * no * (3 - 2 * no);
+      out.rx += 0.07 * e4;
+      out.open = Math.min(out.open, 1 - 0.25 * e4);
     }
     // parpadeo cada tanto (rápido: se cierra y se abre en ~0,18 s)
     if (this.eyeBase > 0.5 && g.wake < 0 && !this.reduced) {

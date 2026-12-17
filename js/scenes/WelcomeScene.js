@@ -152,6 +152,8 @@ export class WelcomeScene {
       await stage.load();
       stage.setShot(SHOTS[Math.min(this.beat, SHOTS.length - 1)], { instant: true });
       stage.idle = this.beat ? 1 : 0.12;
+      // cada gesto suelto (ladear la cabeza, girar el torso) hace crujir la armadura
+      stage.onGesture = () => audio.play('armor');
       // gestos: hasta que Juan entra, los ojos están cerrados
       if (this._gated) stage.gesture('sleep');
       else if (!this.beat) this._wakeUp();
@@ -301,6 +303,7 @@ export class WelcomeScene {
     audio.play('enter');
     haptic([20, 40, 30]);
     this.cta.disabled = true;
+    if (this.stage) this.stage.idleGestures = false;
     this.stage?.ignite();
     this.root?.classList.add('is-go');
     this.stage?.setShot({ yaw: 0, pitch: 0, zoom: 0.42, sx: 0, sy: 0 }, { duration: 1.6 });
