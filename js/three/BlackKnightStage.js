@@ -38,6 +38,7 @@ const ART_VERT = /* glsl */`
 const ART_FRAG = /* glsl */`
   uniform sampler2D art; uniform sampler2D base;
   uniform vec3 pu; uniform vec3 pv; uniform vec3 keyDir; uniform float glow;
+  uniform vec2 eyeL; uniform vec2 eyeR; uniform float eyeOpen;
   varying vec3 vRoot; varying vec3 vNRoot; varying vec3 vN; varying vec3 vV; varying vec2 vUv;
   void main() {
     vec2 auv = vec2(dot(pu, vec3(vRoot.xy, 1.0)), dot(pv, vec3(vRoot.xy, 1.0)));
@@ -55,6 +56,18 @@ const ART_FRAG = /* glsl */`
     // las grietas rojas laten
     float red = smoothstep(0.08, 0.35, a.r - max(a.g, a.b) * 1.2) * facing;
     col += a * vec3(1.0, 0.25, 0.3) * red * glow;
+    // los párpados: el brillo rojo de cada ojo se cierra hacia una línea (eyeOpen 1 = abierto, 0 = cerrado)
+    float lids = 0.0;
+    for (int i = 0; i < 2; i++) {
+      vec2 d = (vRoot.xy - (i == 0 ? eyeL : eyeR) - vec2(0.0, 0.004)) / vec2(0.032, 0.02);
+      float region = 1.0 - smoothstep(0.75, 1.25, length(d));
+      float slit = 1.0 - smoothstep(eyeOpen * 0.7, eyeOpen * 0.7 + 0.18, abs(d.y));
+      lids = max(lids, region * (1.0 - slit));
+    }
+    // (también donde se usa la textura del render: el hueco del visor mira para otro lado)
+    vec3 src = mix(b, a, facing);
+    float hot = smoothstep(0.0, 0.2, src.r - max(src.g, src.b) * 0.8) + smoothstep(0.55, 0.9, dot(src, vec3(0.33)));
+    col = mix(col, vec3(0.03, 0.012, 0.014), lids * mix(0.75, 1.0, clamp(hot, 0.0, 1.0)));
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
   }`;
@@ -214,6 +227,10 @@ export class BlackKnightStage {
     this.shotDur = 1;
     this._shotAt = -1e9;
     this.flare = 0;      // los ojos se encienden (al aceptar el desafío)
+    // gestos: los ojos (abiertos 1 … cerrados 0), parpadeos, despertar, sonrisa y risa
+    this.eyeBase = 1;
+    this.eyeOpen = 1;
+    this._g = { wake: -1, smirk: -1, laugh: -1, blink: -1, nextBlink: 0, side: 1 };
     this.t0 = performance.now();
     this._acc = { eye: 0, helm: 0 };
 
@@ -247,6 +264,8 @@ export class BlackKnightStage {
           pu: { value: PROJ_U }, pv: { value: PROJ_V },
           toRoot: { value: rootInv.clone().multiply(o.matrixWorld) },
           keyDir: { value: new THREE.Vector3(0, 0, 1) }, glow: { value: 0 },
+          eyeL: { value: new THREE.Vector2(EYES[0][0], EYES[0][1]) }, eyeR: { value: new THREE.Vector2(EYES[1][0], EYES[1][1]) },
+          eyeOpen: { value: 1 },
         },
         toneMapped: false,
       });
@@ -319,6 +338,66 @@ export class BlackKnightStage {
     this.shotDur = duration;
     this._shotAt = performance.now();
     if (instant || this.reduced) { Object.assign(this.shot, this.shotT); this._shotAt = -1e9; }
+  }
+
+  /**
+   * Gestos del caballero:
+   *  - 'sleep': los ojos quedan cerrados (antes de que Juan entre)
+   *  - 'wake': los abre de a poco, con un parpadeo
+   *  - 'smirk': entrecierra los ojos y ladea la cabeza, con una risita contenida
+   *  - 'laugh': se ríe: la cabeza va para atrás, los hombros se sacuden y los ojos se achinan
+   */
+  gesture(name) {
+    const now = performance.now() / 1000;
+    const g = this._g;
+    if (name === 'sleep') { this.eyeBase = 0; this.eyeOpen = 0; return; }
+    if (name === 'wake') { g.wake = now; g.nextBlink = now + 3.5; return; }
+    g.side = Math.random() < 0.5 ? -1 : 1;
+    g[name] = now;
+  }
+
+  /** Cuánto abre los ojos y cuánto se mueve, según los gestos en curso. */
+  _gestures(now, dt) {
+    const g = this._g, out = { open: this.eyeBase, rx: 0, rz: 0, ry: 0 };
+    const env = (t0, dur) => (t0 < 0 || now < t0 || now > t0 + dur ? 0 : Math.sin(Math.PI * (now - t0) / dur));
+    // despertar: abre de a poco (con un temblor), y a mitad parpadea
+    if (g.wake >= 0) {
+      const u = (now - g.wake) / 1.8;
+      if (u >= 1) { this.eyeBase = 1; g.wake = -1; } else {
+        let o = u < 0.45 ? (u / 0.45) * 0.55 : u < 0.55 ? 0.08 : 0.55 + ((u - 0.55) / 0.45) * 0.45;
+        o *= 0.92 + 0.08 * Math.sin(now * 40);
+        out.open = Math.max(0, o);
+      }
+    }
+    // sonrisa: entrecierra los ojos y ladea la cabeza, con una risita contenida
+    const sm = env(g.smirk, 2.6);
+    if (sm > 0) {
+      out.open = Math.min(out.open, 1 - 0.6 * Math.min(1, sm * 1.6));
+      out.rz += 0.05 * g.side * sm;
+      out.ry += 0.04 * g.side * sm;
+      out.rx += -0.012 * sm + Math.sin((now - g.smirk) * 2 * Math.PI * 4.5) * 0.006 * sm;
+    }
+    // risa: la cabeza va para atrás, se sacude y los ojos se achinan
+    const la = env(g.laugh, 2.4);
+    if (la > 0) {
+      const t = now - g.laugh;
+      const shake = Math.sin(t * 2 * Math.PI * 6.2) * Math.min(1, la * 1.8);
+      out.open = Math.min(out.open, 1 - 0.72 * Math.min(1, la * 2));
+      out.rx += -0.07 * la + shake * 0.016;
+      out.rz += (0.045 * g.side + shake * 0.006) * la;
+      out.ry += shake * 0.006;
+    }
+    // parpadeo cada tanto (rápido: se cierra y se abre en ~0,18 s)
+    if (this.eyeBase > 0.5 && g.wake < 0 && !this.reduced) {
+      if (now > g.nextBlink && g.blink < 0) { g.blink = now; g.nextBlink = now + 3.5 + Math.random() * 4; }
+      if (g.blink >= 0) {
+        const u = (now - g.blink) / 0.18;
+        if (u >= 1) g.blink = -1; else out.open *= Math.abs(1 - 2 * u) ** 0.7;
+      }
+    }
+    // los ojos se mueven suave (salvo el parpadeo, que es seco)
+    this.eyeOpen += (out.open - this.eyeOpen) * (g.blink >= 0 ? 1 : 1 - Math.exp(-dt * 14));
+    return out;
   }
 
   /** Un golpe de brillo en los ojos (más chico que ignite). */
@@ -420,8 +499,10 @@ export class BlackKnightStage {
       const yaw = S.yaw + L.x * 0.24 + drift, pitch = S.pitch + L.y * 0.12;
       // y la cabeza busca a la cámara: aunque lo veas de costado, te termina mirando
       this.head.s = (this.head.s ?? 0) + (S.yaw * 0.7 - (this.head.s ?? 0)) * (1 - Math.exp(-dt * (this.reduced ? 20 : 1.1)));
-      this.pivot.rotation.y = this.head.x * 0.24 * 0.95 + this.head.s;
-      this.pivot.rotation.x = -this.head.y * 0.14 * 0.85 - S.pitch * 0.4;
+      const G = this._gestures(now / 1000, dt);
+      this.pivot.rotation.y = this.head.x * 0.24 * 0.95 + this.head.s + G.ry;
+      this.pivot.rotation.x = -this.head.y * 0.14 * 0.85 - S.pitch * 0.4 + G.rx;
+      this.pivot.rotation.z = G.rz;
       const cam = this.camera;
       const dist = this.dist * S.zoom * (1 + swell);
       cam.position.set(this.lookAt.x + Math.sin(yaw) * Math.cos(pitch) * dist, this.lookAt.y + Math.sin(pitch) * dist + 0.01, this.lookAt.z + Math.cos(yaw) * Math.cos(pitch) * dist);
@@ -435,20 +516,23 @@ export class BlackKnightStage {
       const breath = 0.5 + 0.5 * Math.sin(time * 1.6);
       for (const e of this.eyes) {
         const flick = 0.85 + 0.15 * Math.sin(time * 13 + e.seed) * Math.sin(time * 7.3 + e.seed * 2);
-        e.halo.material.opacity = (0.45 + 0.25 * breath) * flick + this.flare * 0.5;
+        const eo = this.eyeOpen;
+        e.halo.material.opacity = ((0.45 + 0.25 * breath) * flick + this.flare * 0.5) * (0.12 + 0.88 * eo);
         e.halo.scale.setScalar(0.026 + 0.006 * breath + this.flare * 0.03);
-        e.core.material.opacity = 0.9 * flick;
+        e.core.material.opacity = 0.9 * flick * Math.min(1, eo * 1.6);
+        e.core.scale.y = 0.007 * Math.max(0.15, eo);
       }
-      this.eyeLight.intensity = 0.12 + 0.08 * breath + this.flare * 0.8;
+      this.eyeLight.intensity = (0.12 + 0.08 * breath + this.flare * 0.8) * (0.2 + 0.8 * this.eyeOpen);
       if (this.mat) {
         const u = this.mat.uniforms;
         u.glow.value = 0.25 + 0.35 * breath + this.flare * 1.4;
+        u.eyeOpen.value = this.eyeOpen;
         // la luz llave, en el espacio de la cámara
         u.keyDir.value.copy(this._keyPos).sub(this.lookAt).normalize().transformDirection(cam.matrixWorldInverse);
       }
 
       if (!this.reduced || warm) {
-        this._acc.eye += dt * (60 + this.flare * 60);
+        this._acc.eye += dt * (60 + this.flare * 60) * (0.15 + 0.85 * this.eyeOpen);
         while (this._acc.eye > 1) { this._acc.eye -= 1; this._puffEye(this.eyes[Math.random() < 0.5 ? 0 : 1]); }
         this._acc.helm += dt * 7;
         while (this._acc.helm > 1) { this._acc.helm -= 1; this._puffHelm(); }

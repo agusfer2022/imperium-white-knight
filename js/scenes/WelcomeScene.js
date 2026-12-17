@@ -152,6 +152,9 @@ export class WelcomeScene {
       await stage.load();
       stage.setShot(SHOTS[Math.min(this.beat, SHOTS.length - 1)], { instant: true });
       stage.idle = this.beat ? 1 : 0.12;
+      // gestos: hasta que Juan entra, los ojos están cerrados
+      if (this._gated) stage.gesture('sleep');
+      else if (!this.beat) this._wakeUp();
       if (!this.root) { stage.dispose(); return; }
       stage.start();
       root.classList.add('is-loaded');
@@ -179,9 +182,22 @@ export class WelcomeScene {
     audio.play('chime');
     haptic([14, 30, 14]);
     r.classList.add('is-entered');
+    this._wakeUp();
     this._lastTap = performance.now();
     // si no toca, a los pocos segundos aparece «tocá la pantalla»
     this._nudgeT = setTimeout(() => this.root?.classList.add('is-nudge'), this.reduced ? 0 : 3200);
+  }
+
+  /** Abre los ojos despacio y, al rato, sonríe (entrecierra los ojos y ladea la cabeza). */
+  _wakeUp() {
+    const st = this.stage;
+    if (!st || this._woke) return;
+    this._woke = true;
+    clearTimeout(this._gestT);
+    this._gestT = setTimeout(() => {
+      this.stage?.gesture('wake');
+      this._gestT = setTimeout(() => { if (!this.beat) this.stage?.gesture('smirk'); }, 2600);
+    }, this.reduced ? 0 : 900);
   }
 
   /** Un toque: la frase anterior se va, la cámara gira a otro plano y aparece la siguiente. */
@@ -200,6 +216,11 @@ export class WelcomeScene {
     this.stage?.setShot(shot, { duration: shot.dur || 3.4 });
     if (this.stage) this.stage.idle = 1;
     this.stage?.pulse(0.35);
+    // «¿Sorprendido?»: se ríe mientras se aleja
+    if (this.beat === 1) {
+      clearTimeout(this._gestT);
+      this._gestT = setTimeout(() => this.stage?.gesture('laugh'), this.reduced ? 0 : 1500);
+    }
     this._frame(shot);
     audio.play('tap');
     haptic(12);
@@ -278,6 +299,7 @@ export class WelcomeScene {
 
   destroy() {
     clearTimeout(this._nudgeT);
+    clearTimeout(this._gestT);
     clearTimeout(this._lineT);
     clearTimeout(this._saidT);
     this._unbindLook?.();
