@@ -9,11 +9,14 @@ import { BLACK_KNIGHT_MODEL_URL } from '../config.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // Centro de cada ojo, en coordenadas del modelo (alto 1, de frente hacia +z).
-const EYES = [[-0.031, 0.858, 0.057], [0.030, 0.859, 0.057]];
+// (el modelo es el caballero de cuerpo entero, recortado del pecho para arriba)
+const EYES = [[-0.040, 0.903, 0.166], [0.011, 0.902, 0.162]];
 // Casco: centro y radio aproximados, para soltar humo desde su superficie.
-const HELM = { c: new THREE.Vector3(0, 0.885, -0.005), r: 0.085 };
-// Pivote del giro (el pecho): así gira el torso y la cabeza acompaña.
-const PIVOT_Y = 0.55;
+const HELM = { c: new THREE.Vector3(-0.015, 0.93, 0.09), r: 0.08 };
+// Pivote del giro (el cuello): la cabeza y los hombros giran para seguirte.
+const PIVOT = new THREE.Vector3(-0.015, 0.8, 0.08);
+// Adónde mira la cámara: apenas debajo de los ojos (quedan en el tercio de arriba).
+const LOOK = new THREE.Vector3(-0.015, 0.885, 0.1);
 
 export function webglAvailable() {
   try {
@@ -52,7 +55,7 @@ class Puffs {
     this.pool = [];
   }
 
-  spawn({ at, vel, s0, s1, life, peak, color, spin = 0.5 }) {
+  spawn({ at, vel, s0, s1, life, peak, color, spin = 0.5, curl = 0 }) {
     if (this.parts.length >= this.max) return;
     const sp = this.pool.pop() || new THREE.Sprite(new THREE.SpriteMaterial({
       transparent: true, depthWrite: false, blending: this.blending, toneMapped: false,
@@ -65,7 +68,7 @@ class Puffs {
     sp.position.copy(at);
     sp.scale.setScalar(s0);
     this.scene.add(sp);
-    this.parts.push({ sp, vel: vel.clone(), s0, s1, life, peak, age: 0, spin: (Math.random() - 0.5) * spin * 2 });
+    this.parts.push({ sp, vel: vel.clone(), s0, s1, life, peak, age: 0, spin: (Math.random() - 0.5) * spin * 2, curl, ph: Math.random() * 6.28 });
   }
 
   update(dt, time) {
@@ -80,7 +83,14 @@ class Puffs {
         continue;
       }
       // sube y se arremolina
-      p.vel.x += Math.sin(time * 1.7 + p.s0 * 97 + p.age * 2.3) * dt * 0.012;
+      p.vel.x += Math.sin(time * 1.7 + p.ph + p.age * 2.3) * dt * 0.012;
+      if (p.curl) {
+        // se enrosca: gira alrededor de su trayectoria mientras sube
+        const q = p.age * 3.2 + p.ph;
+        p.vel.x += Math.cos(q) * dt * 0.03 * p.curl;
+        p.vel.z += Math.sin(q) * dt * 0.02 * p.curl;
+        p.vel.y += dt * 0.012 * p.curl;
+      }
       p.vel.multiplyScalar(Math.exp(-dt * 0.6));
       p.vel.y += dt * 0.018;
       p.sp.position.addScaledVector(p.vel, dt);
@@ -126,27 +136,28 @@ export class BlackKnightStage {
     this.envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
     pmrem.dispose();
     this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = 0.45;
+    this.scene.environmentIntensity = 0.3;
 
     // Luces: una llave tibia y baja, contraluces carmesí, casi nada de relleno.
-    const key = new THREE.SpotLight('#ffe6cc', 13, 6, 0.5, 0.8, 1.2);
-    key.position.set(-0.9, 1.6, 1.3);
-    key.target.position.set(0, 0.8, 0);
-    const rimL = new THREE.SpotLight('#ff133a', 7, 5, 0.6, 0.9, 1.2);
-    rimL.position.set(-1.1, 1.2, -1.0);
-    rimL.target.position.set(0, 0.8, 0);
+    const key = new THREE.SpotLight('#ffe8d6', 6, 3, 0.2, 0.9, 1.4);
+    key.position.set(-0.45, 1.35, 0.9);
+    key.target.position.copy(LOOK);
+    const rimL = new THREE.SpotLight('#ff1a3a', 2.2, 3, 0.35, 0.9, 1.3);
+    rimL.position.set(-0.7, 1.1, -0.5);
+    rimL.target.position.copy(LOOK);
     const rimR = rimL.clone();
-    rimR.position.set(1.1, 1.25, -0.9);
+    rimR.position.set(0.7, 1.15, -0.45);
     rimR.target = rimL.target;
-    this.scene.add(key, key.target, rimL, rimR, rimL.target, new THREE.HemisphereLight('#3a3436', '#050304', 0.7));
+    this.scene.add(key, key.target, rimL, rimR, rimL.target, new THREE.HemisphereLight('#2a2426', '#030203', 0.35));
 
     this.pivot = new THREE.Group();
-    this.pivot.position.y = PIVOT_Y;
+    this.pivot.position.copy(PIVOT);
     this.scene.add(this.pivot);
 
     this.glowTex = glowTexture();
     this.smokeTexs = [smokeTexture(11), smokeTexture(23), smokeTexture(57)];
-    this.eyeSmoke = new Puffs(this.scene, { texs: this.smokeTexs, blending: THREE.AdditiveBlending, max: this.reduced ? 40 : 150 });
+    this.eyeSmoke = new Puffs(this.scene, { texs: this.smokeTexs, blending: THREE.AdditiveBlending, max: this.reduced ? 60 : 320 });
+    this.embers = new Puffs(this.scene, { texs: [glowTexture()], blending: THREE.AdditiveBlending, max: this.reduced ? 0 : 60 });
     this.helmSmoke = new Puffs(this.scene, { texs: this.smokeTexs, blending: THREE.NormalBlending, max: this.reduced ? 20 : 90 });
 
     // la mirada: hacia dónde está el que mira (−1..1), suavizada
@@ -176,7 +187,7 @@ export class BlackKnightStage {
       m.envMapIntensity = 1;
       this.mat = m;
     });
-    model.position.y = -PIVOT_Y;
+    model.position.copy(PIVOT).negate();
     this.pivot.add(model);
     this.model = model;
 
@@ -186,16 +197,16 @@ export class BlackKnightStage {
       a.position.set(x, y, z);
       model.add(a);
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: '#ff1a36', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-      halo.scale.setScalar(0.07);
+      halo.scale.setScalar(0.03);
       halo.renderOrder = 10;
       const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: '#ffb3b8', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-      core.scale.set(0.03, 0.016, 1);
+      core.scale.set(0.026, 0.007, 1);
       core.renderOrder = 11;
       a.add(halo, core);
       return { a, halo, core, seed: Math.random() * 10 };
     });
-    this.eyeLight = new THREE.PointLight('#ff1a36', 0.35, 0.5, 2);
-    this.eyeLight.position.set(0, 0.86, 0.09);
+    this.eyeLight = new THREE.PointLight('#ff1a36', 0.35, 0.18, 2);
+    this.eyeLight.position.set(-0.015, 0.905, 0.2);
     model.add(this.eyeLight);
 
     this.resize();
@@ -213,9 +224,10 @@ export class BlackKnightStage {
     cam.updateProjectionMatrix();
     // Encuadre: cabeza y hombros (con lugar arriba para el humo), y que entren los hombros a lo ancho.
     const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const halfH = 0.3, halfW = 0.27;
+    // de cerca: el casco y el arranque de los hombros, como si te mirara a la cara
+    const halfH = 0.13, halfW = 0.105;
     this.dist = Math.max(halfH / tan, halfW / (tan * cam.aspect));
-    this.lookAt = new THREE.Vector3(0, 0.84, 0);
+    this.lookAt = LOOK.clone();
     this.render();
   }
 
@@ -236,24 +248,35 @@ export class BlackKnightStage {
 
   _puffEye(eye, burst = false) {
     const at = eye.a.getWorldPosition(new THREE.Vector3());
-    at.x += (Math.random() - 0.5) * 0.012;
-    at.y += (Math.random() - 0.5) * 0.006;
-    // hacia adelante (adonde mira) y hacia arriba, abriéndose hacia afuera
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(this.pivot.quaternion);
-    const side = Math.sign(eye.a.position.x);
-    const vel = fwd.multiplyScalar(0.012 + Math.random() * 0.02)
-      .add(new THREE.Vector3(side * (0.01 + Math.random() * 0.025), 0.03 + Math.random() * 0.04, 0));
-    if (burst) vel.multiplyScalar(2.2);
-    const hot = Math.random() < 0.35;
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.pivot.quaternion);
+    // sale de la ranura (un poco por delante del visor), más hacia el lado de afuera de cada ojo
+    const side = eye.a.position.x < EYES[0][0] / 2 + EYES[1][0] / 2 ? -1 : 1;
+    at.addScaledVector(right, side * Math.random() * 0.014 + (Math.random() - 0.5) * 0.008);
+    at.y += (Math.random() - 0.5) * 0.004;
+    at.addScaledVector(fwd, 0.012);
+    const vel = fwd.clone().multiplyScalar(0.004 + Math.random() * 0.01)
+      .addScaledVector(right, side * (0.018 + Math.random() * 0.03))
+      .add(new THREE.Vector3(0, 0.012 + Math.random() * 0.02, 0));
+    if (burst) vel.multiplyScalar(2.4);
+    const hot = Math.random() < 0.4;
     this.eyeSmoke.spawn({
       at, vel,
-      s0: 0.01 + Math.random() * 0.01,
-      s1: (burst ? 0.16 : 0.08) + Math.random() * 0.07,
-      life: 1.5 + Math.random() * 1.4,
-      peak: (hot ? 0.75 : 0.42) * (1 + this.flare * 0.6),
-      color: hot ? '#ff3a4c' : '#e0001e',
-      spin: 1.4,
+      s0: 0.006 + Math.random() * 0.006,
+      s1: (burst ? 0.09 : 0.045) + Math.random() * 0.035,
+      life: 1.3 + Math.random() * 1.5,
+      peak: (hot ? 0.95 : 0.65) * (1 + this.flare * 0.6),
+      color: hot ? '#ff4636' : '#e3001c',
+      spin: 1.8,
+      curl: 1,
     });
+    // chispas: puntitos que se escapan del humo
+    if (Math.random() < 0.08 && this.embers.max) {
+      this.embers.spawn({
+        at: at.clone(), vel: vel.clone().multiplyScalar(1.6).add(new THREE.Vector3(0, 0.015, 0)),
+        s0: 0.004, s1: 0.002, life: 1 + Math.random(), peak: 0.9, color: '#ff6a4a', spin: 0,
+      });
+    }
   }
 
   _puffHelm(burst = false) {
@@ -261,13 +284,13 @@ export class BlackKnightStage {
     const d = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 0.9 + 0.1, Math.random() * 2 - 1.2).normalize();
     const at = HELM.c.clone().addScaledVector(d, HELM.r * (0.85 + Math.random() * 0.2));
     this.model.localToWorld(at);
-    const vel = new THREE.Vector3(d.x * 0.02, 0.035 + Math.random() * 0.04, d.z * 0.02);
+    const vel = new THREE.Vector3(d.x * 0.012, 0.02 + Math.random() * 0.025, d.z * 0.012);
     if (burst) vel.multiplyScalar(2.5);
     const red = Math.random() < 0.22;
     this.helmSmoke.spawn({
       at, vel,
-      s0: 0.04 + Math.random() * 0.03,
-      s1: 0.2 + Math.random() * 0.16,
+      s0: 0.025 + Math.random() * 0.02,
+      s1: 0.11 + Math.random() * 0.09,
       life: 2.6 + Math.random() * 2,
       peak: red ? 0.3 : 0.42,
       color: red ? '#5a1820' : new THREE.Color().setHSL(0.98, 0.08, 0.2 + Math.random() * 0.1),
@@ -295,26 +318,26 @@ export class BlackKnightStage {
 
     if (this.model) {
       // el caballero gira hacia el que mira; la cámara se corre un poco hacia ese lado
-      const yaw = L.x * 0.55, pitch = L.y * 0.16;
-      this.pivot.rotation.y = this.head.x * 0.55 * 0.92;
-      this.pivot.rotation.x = -this.head.y * 0.16 * 0.8;
+      const yaw = L.x * 0.42, pitch = L.y * 0.14;
+      this.pivot.rotation.y = this.head.x * 0.42 * 0.95;
+      this.pivot.rotation.x = -this.head.y * 0.14 * 0.85;
       const cam = this.camera;
-      cam.position.set(Math.sin(yaw) * this.dist, this.lookAt.y + Math.sin(pitch) * this.dist + 0.02, Math.cos(yaw) * this.dist);
+      cam.position.set(this.lookAt.x + Math.sin(yaw) * this.dist, this.lookAt.y + Math.sin(pitch) * this.dist + 0.01, this.lookAt.z + Math.cos(yaw) * this.dist);
       cam.lookAt(this.lookAt);
 
       this.flare = Math.max(0, this.flare - dt * 0.35);
       const breath = 0.5 + 0.5 * Math.sin(time * 1.6);
       for (const e of this.eyes) {
         const flick = 0.85 + 0.15 * Math.sin(time * 13 + e.seed) * Math.sin(time * 7.3 + e.seed * 2);
-        e.halo.material.opacity = (0.55 + 0.3 * breath) * flick + this.flare * 0.5;
-        e.halo.scale.setScalar(0.055 + 0.015 * breath + this.flare * 0.035);
+        e.halo.material.opacity = (0.45 + 0.25 * breath) * flick + this.flare * 0.5;
+        e.halo.scale.setScalar(0.026 + 0.006 * breath + this.flare * 0.03);
         e.core.material.opacity = 0.9 * flick;
       }
-      this.eyeLight.intensity = 0.3 + 0.2 * breath + this.flare * 1.2;
+      this.eyeLight.intensity = 0.12 + 0.08 * breath + this.flare * 0.8;
       if (this.mat) this.mat.emissiveIntensity = this.flare * 0.35;
 
       if (!this.reduced || warm) {
-        this._acc.eye += dt * (30 + this.flare * 40);
+        this._acc.eye += dt * (60 + this.flare * 60);
         while (this._acc.eye > 1) { this._acc.eye -= 1; this._puffEye(this.eyes[Math.random() < 0.5 ? 0 : 1]); }
         this._acc.helm += dt * 7;
         while (this._acc.helm > 1) { this._acc.helm -= 1; this._puffHelm(); }
@@ -322,6 +345,7 @@ export class BlackKnightStage {
       this.model.updateMatrixWorld(true);
     }
     this.eyeSmoke.update(dt, time);
+    this.embers.update(dt, time);
     this.helmSmoke.update(dt, time);
   }
 
@@ -347,6 +371,7 @@ export class BlackKnightStage {
     this._raf = null;
     this._ro?.disconnect();
     this.eyeSmoke.dispose();
+    this.embers.dispose();
     this.helmSmoke.dispose();
     this.smokeTexs.forEach((t) => t.dispose());
     this.glowTex.dispose();
