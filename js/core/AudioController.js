@@ -13,51 +13,54 @@ const MASTER = 0.9;
    `synth: true` suma además la versión sintetizada. Lo que no está acá se sintetiza. */
 const SFX = {
   // interfaz
-  tap: { f: ['wc_ui1', 'wc_ui2', 'wc_ui3'], g: 0.75 },
-  hover: { f: ['wc_ui4'], g: 0.4 },
-  page: { f: ['bookFlip1', 'bookFlip2', 'bookFlip3'], g: 0.85 },
-  tick: { f: ['wc_ui6'], g: 0.5 },
+  tap: { f: ['wc_ui1', 'wc_ui2', 'wc_ui3'], g: 0.32 },
+  hover: { f: ['wc_ui4'], g: 0.21 },
+  page: { f: ['bookFlip1', 'bookFlip2', 'bookFlip3'], g: 0.93 },
+  tick: { f: ['wc_ui6'], g: 0.23 },
   // «Estoy listo»: cuerno de guerra y tambores
-  ready: { f: ['mk_horn'], g: 1, l: [{ f: ['mk_drums'], g: 0.85 }] },
-  enter: { f: ['mk_churchdoor'], g: 0.9, l: [{ f: ['mk_drums2'], g: 0.45 }] },
+  ready: { f: ['mk_horn'], g: 0.68, l: [{ f: ['mk_drums'], g: 0.85 }] },
+  enter: { f: ['mk_churchdoor'], g: 0.94, l: [{ f: ['mk_drums2'], g: 0.45 }] },
   // la espada
-  unsheathe: { f: ['mk_unsheathe1', 'mk_unsheathe2', 'mk_unsheathe3'], g: 1 },
-  scrape: { f: ['mk_swing1', 'mk_swing2', 'mk_swing3', 'mk_swing4'], g: 0.8 },
-  whoosh: { f: ['mk_swing1', 'mk_swing2', 'mk_swing3', 'mk_swing4'], g: 0.75 },
-  slash: { f: ['mk_slash1', 'mk_slash2', 'mk_slash3', 'mk_slash4'], g: 1,
+  unsheathe: { f: ['mk_unsheathe1', 'mk_unsheathe2', 'mk_unsheathe3'], g: 1.23 },
+  scrape: { f: ['mk_swing1', 'mk_swing2', 'mk_swing3', 'mk_swing4'], g: 0.78 },
+  whoosh: { f: ['mk_swing1', 'mk_swing2', 'mk_swing3', 'mk_swing4'], g: 0.78 },
+  slash: { f: ['mk_slash1', 'mk_slash2', 'mk_slash3', 'mk_slash4'], g: 0.62,
     l: [{ f: ['mk_woodhit', 'mk_branch'], g: 0.7, d: 0.04 }] },
-  shatter: { f: ['mk_smash'], g: 1, l: [{ f: ['mk_planks'], g: 0.9, d: 0.06 }, { f: ['wc_wood_breaking_01', 'wc_wood_breaking_02'], g: 0.7 }] },
+  shatter: { f: ['mk_smash'], g: 0.61, l: [{ f: ['mk_planks'], g: 0.9, d: 0.06 }, { f: ['wc_wood_breaking_01', 'wc_wood_breaking_02'], g: 0.7 }] },
   // estatuas
-  grab: { f: ['item_stone_02', 'item_stone_04'], g: 0.8 },
+  grab: { f: ['item_stone_02', 'item_stone_04'], g: 0.67 },
   thud: { f: ['stones_04', 'item_stone_03'], g: 0.9 },
-  stone: { f: ['stones_01', 'stones_02'], g: 1, l: [{ f: ['mk_forge'], g: 0.45 }] },
-  restore: { f: ['mk_drums2'], g: 0.9, l: [{ f: ['mk_trumpet'], g: 0.6, d: 0.4 }, { f: ['stones_03'], g: 0.7 }] },
+  stone: { f: ['stones_01', 'stones_02'], g: 0.9, l: [{ f: ['mk_forge'], g: 0.45 }] },
+  restore: { f: ['mk_drums2'], g: 0.69, l: [{ f: ['mk_trumpet'], g: 0.6, d: 0.4 }, { f: ['stones_03'], g: 0.7 }] },
   // cerradura y letras de metal
   // la risa grave del Caballero Negro («¿Sorprendido?»): bajita, que no tape lo demás
-  laugh: { f: ['mk_laugh'], g: 0.42 },
-  error: { f: ['wc_clash2', 'wc_clash4', 'wc_clash5'], g: 0.9, synth: true },
-  lift: { f: ['wc_metal-small1', 'wc_armor-light'], g: 0.6 },
-  clink: { f: ['wc_anvil'], g: 0.9, l: [{ f: ['wc_metal-ringing'], g: 0.35 }] },
-  knock: { f: ['wc_wood_hit_01', 'wc_wood_hit_02', 'wc_wood_hit_03', 'wc_wood_hit_04'], g: 0.55 },
-  unlock: { f: ['wc_lock_open_01'], g: 1, l: [{ f: ['mk_fanfare'], g: 0.8, d: 0.25 }] },
-  metal: { f: ['wc_metal_hit_01', 'wc_metal_hit_02'], g: 0.8 },
-  grit: { f: ['chain_01'], g: 0.6 },
+  laugh: { f: ['mk_laugh'], g: 0.41 },
+  // el Caballero Negro se mueve: la armadura cruje y la cota de malla tintinea, bajito
+  armor: { f: ['wc_armor-light'], g: 0.42, l: [{ f: ['wc_chainmail1', 'wc_chainmail2'], g: 0.3, d: 0.07 }], synth: true },
+  rattle: { f: ['wc_chainmail1', 'wc_chainmail2'], g: 0.34, l: [{ f: ['wc_chainmail1', 'wc_chainmail2'], g: 0.26, d: 0.32 }, { f: ['wc_armor-light'], g: 0.22, d: 0.62 }] },
+  error: { f: ['wc_clash2', 'wc_clash4', 'wc_clash5'], g: 0.48, synth: true },
+  lift: { f: ['wc_metal-small1', 'wc_armor-light'], g: 0.98 },
+  clink: { f: ['wc_anvil'], g: 1.7, l: [{ f: ['wc_metal-ringing'], g: 0.35 }] },
+  knock: { f: ['wc_wood_hit_01', 'wc_wood_hit_02', 'wc_wood_hit_03', 'wc_wood_hit_04'], g: 0.89 },
+  unlock: { f: ['wc_lock_open_01'], g: 0.76, l: [{ f: ['mk_fanfare'], g: 0.8, d: 0.25 }] },
+  metal: { f: ['wc_metal_hit_01', 'wc_metal_hit_02'], g: 0.59 },
+  grit: { f: ['chain_01'], g: 0.66 },
   // sobre, carta, telegrama
   gauntlet: { f: ['mk_chainmail'], g: 0.9, l: [{ f: ['wc_chainmail1', 'wc_chainmail2'], g: 0.6 }] },
-  cloth: { f: ['wc_cloth-heavy', 'cloth1', 'cloth2'], g: 0.8 },
-  slide: { f: ['clothBelt'], g: 0.7 },
-  rustle: { f: ['book_02'], g: 0.7 },
-  unfold: { f: ['bookOpen', 'book_03'], g: 0.9 },
-  stamp: { f: ['mk_hammerwood'], g: 0.95, l: [{ f: ['bookPlace1', 'bookPlace2'], g: 0.7 }] },
-  chime: { f: ['mk_xmasbell', 'mk_bellpromise'], g: 0.7 },
-  close: { f: ['mk_churchbell'], g: 0.8, l: [{ f: ['mk_horn2'], g: 0.4, d: 0.4 }] },
+  cloth: { f: ['wc_cloth-heavy', 'cloth1', 'cloth2'], g: 0.66 },
+  slide: { f: ['clothBelt'], g: 1.11 },
+  rustle: { f: ['book_02'], g: 0.74 },
+  unfold: { f: ['bookOpen', 'book_03'], g: 0.59 },
+  stamp: { f: ['mk_hammerwood'], g: 1.09, l: [{ f: ['bookPlace1', 'bookPlace2'], g: 0.7 }] },
+  chime: { f: ['mk_xmasbell', 'mk_bellpromise'], g: 0.43 },
+  close: { f: ['mk_churchbell'], g: 0.66, l: [{ f: ['mk_horn2'], g: 0.4, d: 0.4 }] },
   // el cofre y el Caballero
-  creak: { f: ['creak1', 'creak2', 'creak3'], g: 0.9 },
-  bang: { f: ['mk_knockdoor', 'mk_slam', 'wc_wood_slam_01', 'wc_wood_slam_02'], g: 1 },
-  glass: { f: ['item_gem_01', 'item_gem_02', 'item_gem_03'], g: 0.7 },
-  woodtap: { f: ['mk_woodhit', 'wc_wood_hit_01', 'wc_wood_hit_02'], g: 0.7 },
-  reveal: { f: ['mk_treasure'], g: 0.8, l: [{ f: ['mk_trumpet'], g: 0.55, d: 0.3 }] },
-  paint: { f: ['mk_bubbles'], g: 0.6, l: [{ f: ['mk_coins'], g: 0.4 }] },
+  creak: { f: ['creak1', 'creak2', 'creak3'], g: 0.44 },
+  bang: { f: ['mk_knockdoor', 'mk_slam', 'wc_wood_slam_01', 'wc_wood_slam_02'], g: 0.81 },
+  glass: { f: ['item_gem_01', 'item_gem_02', 'item_gem_03'], g: 0.66 },
+  woodtap: { f: ['mk_woodhit', 'wc_wood_hit_01', 'wc_wood_hit_02'], g: 0.97 },
+  reveal: { f: ['mk_treasure'], g: 0.88, l: [{ f: ['mk_trumpet'], g: 0.55, d: 0.3 }] },
+  paint: { f: ['mk_bubbles'], g: 0.75, l: [{ f: ['mk_coins'], g: 0.4 }] },
 };
 const SFX_DIR = 'assets/sfx/';
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && 'ontouchend' in document);
@@ -351,12 +354,12 @@ export class AudioController {
   }
 
   /* ------------------------------------------------------------ cues */
-  play(name) {
+  play(name, opt) {
     if (!this.ready) return;
     try {
       const sx = SFX[name];
       const played = sx ? this._sample(sx) : false;
-      if (!played || sx.synth) this[`_${name}`]?.();
+      if (!played || sx.synth) this[`_${name}`]?.(opt);
     } catch (e) { /* el audio nunca debe romper la historia */ }
   }
 
@@ -493,7 +496,7 @@ export class AudioController {
   _glitch() {
     const ctx = this.ctx, t0 = ctx.currentTime + 0.005;
     const out = ctx.createGain();
-    out.gain.value = 0.26;
+    out.gain.value = 0.11;
     // bitcrusher: el sonido escalonado, como de señal rota
     const crush = ctx.createWaveShaper();
     const steps = 6, curve = new Float32Array(1024);
@@ -501,7 +504,10 @@ export class AudioController {
     crush.curve = curve;
     const hp = ctx.createBiquadFilter();
     hp.type = 'highpass'; hp.frequency.value = 220;
-    crush.connect(hp).connect(out).connect(this.master);
+    // y sin los agudos más filosos, para que no lastime con auriculares
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 4200; lp.Q.value = 0.5;
+    crush.connect(hp).connect(lp).connect(out).connect(this.master);
     const noise = this._noiseBuffer();
     let t = t0;
     const end = t0 + 0.44;
@@ -533,7 +539,7 @@ export class AudioController {
         o.frequency.setValueAtTime(f, t);
         o.frequency.setValueAtTime(f * (Math.random() < 0.5 ? 1.5 : 0.75), t + len * 0.5);
         const og = ctx.createGain();
-        og.gain.value = 0.8;
+        og.gain.value = 0.55;
         o.connect(og).connect(g);
         o.start(t); o.stop(t + len + 0.01);
       }
@@ -547,6 +553,60 @@ export class AudioController {
     click.connect(cg).connect(out);
     click.start(end + 0.02); click.stop(end + 0.07);
     setTimeout(() => out.disconnect(), 1200);
+  }
+
+  /** Debajo de la armadura: un roce grave, como si el caballero respirara al moverse. */
+  _armor() {
+    this._noise1({ dur: 0.9, type: 'lowpass', freq: 160, freqEnd: 420, q: 0.6, gain: 0.05, attack: 0.25 });
+  }
+
+  /**
+   * Viento: una ráfaga que cruza de un lado al otro (en estéreo, con el humo).
+   * dir: 1 = de izquierda a derecha, −1 = al revés.
+   */
+  _wind({ dir = 1, dur = 3.6, gain = 0.085 } = {}) {
+    const ctx = this.ctx, t0 = ctx.currentTime + 0.02;
+    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0.0001, t0);
+    out.gain.exponentialRampToValueAtTime(gain, t0 + dur * 0.35);
+    out.gain.setValueAtTime(gain, t0 + dur * 0.55);
+    out.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    if (pan) {
+      pan.pan.setValueAtTime(-0.75 * dir, t0);
+      pan.pan.linearRampToValueAtTime(0.75 * dir, t0 + dur);
+      out.connect(pan);
+      this._out(pan);
+    } else this._out(out);
+    const noise = this._noiseBuffer();
+    // el cuerpo del viento: ruido en una banda que sube y baja, como una ráfaga
+    const body = ctx.createBufferSource();
+    body.buffer = noise; body.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.Q.value = 0.9;
+    bp.frequency.setValueAtTime(260, t0);
+    bp.frequency.exponentialRampToValueAtTime(820, t0 + dur * 0.45);
+    bp.frequency.exponentialRampToValueAtTime(330, t0 + dur);
+    body.connect(bp).connect(out);
+    // un silbido fino y lejano por encima (un poco fantasmal)
+    const wh = ctx.createBufferSource();
+    wh.buffer = noise; wh.loop = true;
+    const bp2 = ctx.createBiquadFilter();
+    bp2.type = 'bandpass'; bp2.Q.value = 9;
+    bp2.frequency.setValueAtTime(700, t0);
+    bp2.frequency.linearRampToValueAtTime(1040, t0 + dur * 0.5);
+    bp2.frequency.linearRampToValueAtTime(820, t0 + dur);
+    const g2 = ctx.createGain(); g2.gain.value = 0.55;
+    wh.connect(bp2).connect(g2).connect(out);
+    // y un rumor grave abajo
+    const lo = ctx.createBufferSource();
+    lo.buffer = noise; lo.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 140;
+    const g3 = ctx.createGain(); g3.gain.value = 0.9;
+    lo.connect(lp).connect(g3).connect(out);
+    for (const src of [body, wh, lo]) { src.start(t0, Math.random() * 1.5); src.stop(t0 + dur + 0.05); }
+    setTimeout(() => { out.disconnect(); pan?.disconnect(); }, (dur + 0.5) * 1000);
   }
 
   /** Una letra de metal se levanta de la mesa. */

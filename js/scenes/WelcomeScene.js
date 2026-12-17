@@ -183,6 +183,8 @@ export class WelcomeScene {
     haptic([14, 30, 14]);
     r.classList.add('is-entered');
     this._wakeUp();
+    // entra una primera ráfaga de viento con humo
+    this._windT = setTimeout(() => this._gust(0.8), this.reduced ? 0 : 500);
     this._lastTap = performance.now();
     // si no toca, a los pocos segundos aparece «tocá la pantalla»
     this._nudgeT = setTimeout(() => this.root?.classList.add('is-nudge'), this.reduced ? 0 : 3200);
@@ -196,7 +198,8 @@ export class WelcomeScene {
     clearTimeout(this._gestT);
     this._gestT = setTimeout(() => {
       this.stage?.gesture('wake');
-      this._gestT = setTimeout(() => { if (!this.beat) this.stage?.gesture('smirk'); }, 2600);
+      audio.play('armor');
+      this._gestT = setTimeout(() => { if (!this.beat) { this.stage?.gesture('smirk'); audio.play('armor'); } }, 2600);
     }, this.reduced ? 0 : 900);
   }
 
@@ -219,8 +222,11 @@ export class WelcomeScene {
     // «¿Sorprendido?»: se ríe mientras se aleja
     if (this.beat === 1) {
       clearTimeout(this._gestT);
-      this._gestT = setTimeout(() => { this.stage?.gesture('laugh'); audio.play('laugh'); }, this.reduced ? 0 : 1500);
+      this._gestT = setTimeout(() => { this.stage?.gesture('laugh'); audio.play('laugh'); audio.play('rattle'); }, this.reduced ? 0 : 1500);
     }
+    // al moverse: cruje la armadura y pasa una ráfaga de viento con humo
+    audio.play('armor');
+    this._gust(1);
     this._frame(shot);
     audio.play('tap');
     haptic(12);
@@ -234,6 +240,16 @@ export class WelcomeScene {
     } else {
       this._nudgeT = setTimeout(() => this.root?.classList.add('is-nudge'), this.reduced ? 1500 : 4200);
     }
+  }
+
+  /** Una ráfaga: el humo cruza (adelante y atrás del caballero) y el viento suena del mismo lado. */
+  _gust(strength = 1) {
+    clearTimeout(this._windT);
+    if (!this.root || this._went) return;
+    const dir = this.stage?.gust(undefined, strength);
+    if (dir) audio.play('wind', { dir, gain: 0.085 * strength });
+    // y cada tanto, otra
+    this._windT = setTimeout(() => this._gust(0.7), this.reduced ? 1e9 : 11000 + Math.random() * 7000);
   }
 
   _sayAll() {
@@ -279,6 +295,7 @@ export class WelcomeScene {
   async _accept() {
     if (this._went) return;
     this._went = true;
+    clearTimeout(this._windT);
     audio.unlock();
     askMotionPermission();
     audio.play('enter');
@@ -298,6 +315,7 @@ export class WelcomeScene {
   }
 
   destroy() {
+    clearTimeout(this._windT);
     clearTimeout(this._nudgeT);
     clearTimeout(this._gestT);
     clearTimeout(this._lineT);

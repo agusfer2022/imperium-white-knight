@@ -20,6 +20,9 @@ const PIVOT = new THREE.Vector3(-0.015, 0.8, 0.08);
 // Así el 3D tiene la forma del render y la piel de la imagen. (Ajuste hecho contra una vista
 // ortográfica frontal del modelo, con OpenCV.)
 const ART_URL = 'assets/welcome/caballero-negro-arte.webp';
+// El casco, en el doble de resolución (escalado con una red neuronal, EDSR ×2, y enfocado):
+// el recorte x 560–1460, y 0–900 de la imagen, que es lo que se ve de cerca.
+const HEAD_URL = 'assets/welcome/caballero-negro-casco.webp';
 const PROJ_U = new THREE.Vector3(1.8182, 0.0100, 0.5288);
 const PROJ_V = new THREE.Vector3(-0.0029, 1.8643, -0.9101);
 
@@ -36,13 +39,23 @@ const ART_VERT = /* glsl */`
     gl_Position = projectionMatrix * mv;
   }`;
 const ART_FRAG = /* glsl */`
-  uniform sampler2D art; uniform sampler2D base;
+  uniform sampler2D art; uniform sampler2D head; uniform sampler2D base;
   uniform vec3 pu; uniform vec3 pv; uniform vec3 keyDir; uniform float glow;
   uniform vec2 eyeL; uniform vec2 eyeR; uniform float eyeOpen;
   varying vec3 vRoot; varying vec3 vNRoot; varying vec3 vN; varying vec3 vV; varying vec2 vUv;
   void main() {
     vec2 auv = vec2(dot(pu, vec3(vRoot.xy, 1.0)), dot(pv, vec3(vRoot.xy, 1.0)));
+    // las volutas de humo pintadas a los costados del casco (en el render son de «chapa»): fuera
+    vec2 P = vec2(auv.x, 1.0 - auv.y) * 2000.0;
+    if (P.y < 560.0) {
+      float k = clamp((330.0 - P.y) / 330.0, 0.0, 1.0);
+      if (abs(P.x - 1005.0) > 250.0 * sqrt(1.0 - k * k) + 6.0) discard;
+    }
     vec3 a = texture2D(art, auv).rgb;
+    // de cerca, el casco en alta resolución (con el borde fundido)
+    vec2 huv = vec2((P.x - 560.0) / 900.0, 1.0 - P.y / 900.0);
+    float hw = smoothstep(0.0, 0.04, huv.x) * smoothstep(1.0, 0.96, huv.x) * smoothstep(0.0, 0.05, huv.y) * step(huv.y, 1.0);
+    if (hw > 0.0) a = mix(a, texture2D(head, huv).rgb, hw);
     vec3 b = texture2D(base, vUv).rgb * 0.6;
     // de frente: la imagen; en los costados (donde la imagen se estiraría): la textura del render
     float inside = step(0.0, auv.x) * step(auv.x, 1.0) * step(0.0, auv.y) * step(auv.y, 1.0);
@@ -112,7 +125,7 @@ class Puffs {
     this.pool = [];
   }
 
-  spawn({ at, vel, s0, s1, life, peak, color, spin = 0.5, curl = 0 }) {
+  spawn({ at, vel, s0, s1, life, peak, color, spin = 0.5, curl = 0, drag = 0.6, rise = 0.018, wobble = 0.012 }) {
     if (this.parts.length >= this.max) return;
     const sp = this.pool.pop() || new THREE.Sprite(new THREE.SpriteMaterial({
       transparent: true, depthWrite: false, blending: this.blending, toneMapped: false,
@@ -125,7 +138,7 @@ class Puffs {
     sp.position.copy(at);
     sp.scale.setScalar(s0);
     this.scene.add(sp);
-    this.parts.push({ sp, vel: vel.clone(), s0, s1, life, peak, age: 0, spin: (Math.random() - 0.5) * spin * 2, curl, ph: Math.random() * 6.28 });
+    this.parts.push({ sp, vel: vel.clone(), s0, s1, life, peak, age: 0, spin: (Math.random() - 0.5) * spin * 2, curl, drag, rise, wobble, ph: Math.random() * 6.28 });
   }
 
   update(dt, time) {
@@ -140,7 +153,7 @@ class Puffs {
         continue;
       }
       // sube y se arremolina
-      p.vel.x += Math.sin(time * 1.7 + p.ph + p.age * 2.3) * dt * 0.012;
+      p.vel.x += Math.sin(time * 1.7 + p.ph + p.age * 2.3) * dt * p.wobble;
       if (p.curl) {
         // se enrosca: gira alrededor de su trayectoria mientras sube
         const q = p.age * 3.2 + p.ph;
@@ -148,8 +161,8 @@ class Puffs {
         p.vel.z += Math.sin(q) * dt * 0.02 * p.curl;
         p.vel.y += dt * 0.012 * p.curl;
       }
-      p.vel.multiplyScalar(Math.exp(-dt * 0.6));
-      p.vel.y += dt * 0.018;
+      p.vel.multiplyScalar(Math.exp(-dt * p.drag));
+      p.vel.y += dt * p.rise;
       p.sp.position.addScaledVector(p.vel, dt);
       p.sp.scale.setScalar(p.s0 + (p.s1 - p.s0) * Math.sqrt(u));
       p.sp.material.rotation += p.spin * dt;
@@ -174,7 +187,8 @@ export class BlackKnightStage {
     this.reduced = !!opts.reduced;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // (hasta 2,5: en iPhone, con pantalla ×3, se ve bastante más nítido sin pesar demasiado)
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -217,6 +231,9 @@ export class BlackKnightStage {
     this.eyeSmoke = new Puffs(this.scene, { texs: this.smokeTexs, blending: THREE.AdditiveBlending, max: this.reduced ? 60 : 320 });
     this.embers = new Puffs(this.scene, { texs: [glowTexture()], blending: THREE.AdditiveBlending, max: this.reduced ? 0 : 60 });
     this.helmSmoke = new Puffs(this.scene, { texs: this.smokeTexs, blending: THREE.NormalBlending, max: this.reduced ? 20 : 90 });
+    // humo que trae el viento: cruza la escena, por delante y por detrás del caballero
+    this.fog = new Puffs(this.scene, { texs: this.smokeTexs, blending: THREE.NormalBlending, max: this.reduced ? 0 : 70 });
+    this._gust = null;
 
     // la mirada: hacia dónde está el que mira (−1..1), suavizada
     this.look = { x: 0, y: 0, tx: 0, ty: 0, lastInput: 0 };
@@ -232,7 +249,7 @@ export class BlackKnightStage {
     this.eyeOpen = 1;
     this._g = { wake: -1, smirk: -1, laugh: -1, blink: -1, nextBlink: 0, side: 1 };
     this.t0 = performance.now();
-    this._acc = { eye: 0, helm: 0 };
+    this._acc = { eye: 0, helm: 0, fog: 0, gust: 0 };
 
     this._ro = new ResizeObserver(() => this.resize());
     this._ro.observe(host);
@@ -243,13 +260,19 @@ export class BlackKnightStage {
       import('three/addons/loaders/GLTFLoader.js'),
       import('three/addons/libs/meshopt_decoder.module.js'),
     ]);
-    const [gltf, art] = await Promise.all([
+    const [gltf, art, head] = await Promise.all([
       new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(BLACK_KNIGHT_MODEL_URL),
       new THREE.TextureLoader().loadAsync(ART_URL),
+      new THREE.TextureLoader().loadAsync(HEAD_URL).catch(() => null),
     ]);
-    art.colorSpace = THREE.SRGBColorSpace;
-    art.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    for (const t of [art, head]) {
+      if (!t) continue;
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    }
     this.art = art;
+    this.headTex = head;
     const model = gltf.scene;
     model.updateMatrixWorld(true);
     const rootInv = model.matrixWorld.clone().invert();
@@ -260,7 +283,7 @@ export class BlackKnightStage {
         vertexShader: ART_VERT,
         fragmentShader: ART_FRAG,
         uniforms: {
-          art: { value: art }, base: { value: old.map },
+          art: { value: art }, head: { value: head || art }, base: { value: old.map },
           pu: { value: PROJ_U }, pv: { value: PROJ_V },
           toRoot: { value: rootInv.clone().multiply(o.matrixWorld) },
           keyDir: { value: new THREE.Vector3(0, 0, 1) }, glow: { value: 0 },
@@ -415,29 +438,61 @@ export class BlackKnightStage {
     for (let i = 0; i < 30; i++) this._puffEye(this.eyes[i % 2], true);
   }
 
+  /**
+   * Una ráfaga de viento: una nube de humo cruza de un costado al otro, una parte por delante
+   * del caballero y otra por detrás. dir: 1 = hacia la derecha, −1 = hacia la izquierda.
+   */
+  gust(dir = Math.random() < 0.5 ? -1 : 1, strength = 1) {
+    if (this.reduced) return dir;
+    this._gust = { dir, t: 0, dur: 1.6, n: Math.round(22 * strength) };
+    this._acc.gust = 0;
+    return dir;
+  }
+
+  _puffFog(dir, { front = Math.random() < 0.45, gust = false } = {}) {
+    const c = this.lookAt || LOOK;
+    const x0 = c.x - dir * (gust ? 0.42 + Math.random() * 0.16 : 0.3 + Math.random() * 0.25);
+    const y = c.y + (Math.random() - 0.42) * (gust ? 0.32 : 0.4);
+    // por delante: entre la cámara y el casco (finito, para no tapar los ojos); por detrás: más denso
+    const z = front ? 0.27 + Math.random() * 0.08 : -0.04 - Math.random() * 0.16;
+    const speed = gust ? 0.3 + Math.random() * 0.16 : 0.035 + Math.random() * 0.03;
+    const l = 0.13 + Math.random() * 0.1;
+    this.fog.spawn({
+      at: new THREE.Vector3(x0, y, z),
+      vel: new THREE.Vector3(dir * speed, (Math.random() - 0.3) * 0.02, (Math.random() - 0.5) * 0.02),
+      s0: front ? 0.08 + Math.random() * 0.06 : 0.12 + Math.random() * 0.08,
+      s1: front ? 0.2 + Math.random() * 0.1 : 0.3 + Math.random() * 0.16,
+      life: gust ? 3.4 + Math.random() * 1.2 : 7 + Math.random() * 4,
+      peak: (front ? 0.22 : 0.4) * (gust ? 1 : 0.55),
+      color: new THREE.Color().setHSL(0.98, 0.08, front ? l + 0.1 : l),
+      spin: 0.25, drag: gust ? 0.14 : 0.02, rise: 0.003, wobble: 0.02,
+    });
+  }
+
   _puffEye(eye, burst = false) {
     const at = eye.a.getWorldPosition(new THREE.Vector3());
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(this.pivot.quaternion);
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.pivot.quaternion);
     // sale de la ranura (un poco por delante del visor), más hacia el lado de afuera de cada ojo
     const side = eye.a.position.x < EYES[0][0] / 2 + EYES[1][0] / 2 ? -1 : 1;
-    at.addScaledVector(right, side * Math.random() * 0.014 + (Math.random() - 0.5) * 0.008);
+    at.addScaledVector(right, side * Math.random() * 0.008 + (Math.random() - 0.5) * 0.008);
     at.y += (Math.random() - 0.5) * 0.004;
     at.addScaledVector(fwd, 0.012);
     const vel = fwd.clone().multiplyScalar(0.004 + Math.random() * 0.01)
-      .addScaledVector(right, side * (0.018 + Math.random() * 0.03))
-      .add(new THREE.Vector3(0, 0.012 + Math.random() * 0.02, 0));
+      .addScaledVector(right, side * (0.003 + Math.random() * 0.008))
+      .add(new THREE.Vector3(0, 0.014 + Math.random() * 0.02, 0));
     if (burst) vel.multiplyScalar(2.4);
     const hot = Math.random() < 0.4;
     this.eyeSmoke.spawn({
       at, vel,
       s0: 0.006 + Math.random() * 0.006,
       s1: (burst ? 0.09 : 0.045) + Math.random() * 0.035,
-      life: 1.3 + Math.random() * 1.5,
+      life: 1.1 + Math.random() * 1.1,
       peak: (hot ? 0.8 : 0.55) * (1 + this.flare * 0.6),
       color: hot ? '#ff4636' : '#e3001c',
       spin: 1.8,
-      curl: 1,
+      curl: 0.45,
+      wobble: 0.004,
     });
     // chispas: puntitos que se escapan del humo
     if (Math.random() < 0.08 && this.embers.max) {
@@ -536,12 +591,25 @@ export class BlackKnightStage {
         while (this._acc.eye > 1) { this._acc.eye -= 1; this._puffEye(this.eyes[Math.random() < 0.5 ? 0 : 1]); }
         this._acc.helm += dt * 7;
         while (this._acc.helm > 1) { this._acc.helm -= 1; this._puffHelm(); }
+        // una bruma lenta que siempre va pasando, y las ráfagas
+        if (this.fog.max) {
+          this._acc.fog += dt * 0.55;
+          while (this._acc.fog > 1) { this._acc.fog -= 1; this._puffFog(this._windDir ?? 1, { front: Math.random() < 0.25 }); }
+          const G2 = this._gust;
+          if (G2) {
+            G2.t += dt;
+            this._acc.gust += dt * G2.n / G2.dur;
+            while (this._acc.gust > 1) { this._acc.gust -= 1; this._puffFog(G2.dir, { gust: true }); }
+            if (G2.t > G2.dur) { this._windDir = G2.dir; this._gust = null; }
+          }
+        }
       }
       this.model.updateMatrixWorld(true);
     }
     this.eyeSmoke.update(dt, time);
     this.embers.update(dt, time);
     this.helmSmoke.update(dt, time);
+    this.fog.update(dt, time);
   }
 
   start() {
@@ -568,9 +636,11 @@ export class BlackKnightStage {
     this.eyeSmoke.dispose();
     this.embers.dispose();
     this.helmSmoke.dispose();
+    this.fog.dispose();
     this.smokeTexs.forEach((t) => t.dispose());
     this.glowTex.dispose();
     this.art?.dispose();
+    this.headTex?.dispose();
     (this._oldMats || []).forEach((m) => { m.map?.dispose(); m.normalMap?.dispose(); m.dispose(); });
     this.scene.traverse((o) => {
       o.geometry?.dispose?.();
