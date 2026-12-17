@@ -86,7 +86,7 @@ const ART_FRAG = /* glsl */`
   }`;
 
 // Adónde mira la cámara: apenas debajo de los ojos (quedan en el tercio de arriba).
-const LOOK = new THREE.Vector3(-0.015, 0.885, 0.1);
+const LOOK = new THREE.Vector3(-0.021, 0.885, 0.1);
 
 export function webglAvailable() {
   try {
@@ -247,7 +247,9 @@ export class BlackKnightStage {
     // gestos: los ojos (abiertos 1 … cerrados 0), parpadeos, despertar, sonrisa y risa
     this.eyeBase = 1;
     this.eyeOpen = 1;
-    this._g = { wake: -1, smirk: -1, laugh: -1, blink: -1, nextBlink: 0, side: 1, tilt: -1, turn: -1, nod: -1, nextIdle: 0, idleSide: 1 };
+    this._g = { wake: -1, smirk: -1, laugh: -1, blink: -1, nextBlink: 0, side: 1, tilt: -1, turn: -1, nod: -1, nextIdle: 0, idleSide: 1, nextLaugh: 0 };
+    // la mirada adentro del yelmo: las brasas de los ojos se mueven (miradas cortas, como vigilando)
+    this.gaze = { x: 0, y: 0, tx: 0, ty: 0, next: 0 };
     this.onGesture = null; // (nombre) => …: para que la escena le ponga sonido
     this.t0 = performance.now();
     this._acc = { eye: 0, helm: 0, fog: 0, gust: 0 };
@@ -378,6 +380,7 @@ export class BlackKnightStage {
     if (name === 'wake') { g.wake = now; g.nextBlink = now + 3.5; return; }
     g.side = Math.random() < 0.5 ? -1 : 1;
     g[name] = now;
+    if (name === 'laugh') g.nextLaugh = now + 34 + Math.random() * 22;
   }
 
   /** Cuánto abre los ojos y cuánto se mueve, según los gestos en curso. */
@@ -386,10 +389,10 @@ export class BlackKnightStage {
     const env = (t0, dur) => (t0 < 0 || now < t0 || now > t0 + dur ? 0 : Math.sin(Math.PI * (now - t0) / dur));
     // despertar: abre de a poco (con un temblor), y a mitad parpadea
     if (g.wake >= 0) {
-      const u = (now - g.wake) / 1.8;
+      const u = (now - g.wake) / 2.8;
       if (u >= 1) { this.eyeBase = 1; g.wake = -1; } else {
         let o = u < 0.45 ? (u / 0.45) * 0.55 : u < 0.55 ? 0.08 : 0.55 + ((u - 0.55) / 0.45) * 0.45;
-        o *= 0.92 + 0.08 * Math.sin(now * 40);
+        o *= 0.94 + 0.06 * Math.sin(now * 22);
         out.open = Math.max(0, o);
       }
     }
@@ -452,16 +455,32 @@ export class BlackKnightStage {
       out.rx += 0.07 * e4;
       out.open = Math.min(out.open, 1 - 0.25 * e4);
     }
-    // parpadeo cada tanto (rápido: se cierra y se abre en ~0,18 s)
+    // parpadeo cada tanto, lento y pesado: se cierra (~0,2 s), queda un instante y se abre (~0,3 s)
     if (this.eyeBase > 0.5 && g.wake < 0 && !this.reduced) {
-      if (now > g.nextBlink && g.blink < 0) { g.blink = now; g.nextBlink = now + 3.5 + Math.random() * 4; }
+      if (now > g.nextBlink && g.blink < 0) { g.blink = now; g.nextBlink = now + 4.5 + Math.random() * 5; }
       if (g.blink >= 0) {
-        const u = (now - g.blink) / 0.18;
-        if (u >= 1) g.blink = -1; else out.open *= Math.abs(1 - 2 * u) ** 0.7;
+        const u = (now - g.blink) / 0.6;
+        const ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+        if (u >= 1) g.blink = -1;
+        else out.open *= u < 0.35 ? 1 - ss(u / 0.35) : u < 0.47 ? 0 : ss((u - 0.47) / 0.53);
       }
     }
-    // los ojos se mueven suave (salvo el parpadeo, que es seco)
-    this.eyeOpen += (out.open - this.eyeOpen) * (g.blink >= 0 ? 1 : 1 - Math.exp(-dt * 14));
+    // risa suelta, cada tanto (no muy seguido): echa la cabeza atrás y se ríe
+    if (this.eyeBase > 0.5 && !this.reduced && this.idleGestures !== false) {
+      if (!g.nextLaugh) g.nextLaugh = now + 26 + Math.random() * 12;
+      if (now > g.nextLaugh) {
+        const free = sm <= 0 && la <= 0 && g.wake < 0 && [g.tilt, g.turn, g.nod].every((t0) => t0 < 0 || now > t0 + 4.6);
+        if (free) {
+          g.side = Math.random() < 0.5 ? -1 : 1;
+          g.laugh = now;
+          g.nextLaugh = now + 34 + Math.random() * 22;
+          g.nextIdle = Math.max(g.nextIdle, now + 6);
+          this.onGesture?.('laugh');
+        } else g.nextLaugh = now + 2;
+      }
+    }
+    // los ojos se mueven suave (también el parpadeo)
+    this.eyeOpen += (out.open - this.eyeOpen) * (1 - Math.exp(-dt * (g.blink >= 0 ? 30 : 10)));
     return out;
   }
 
@@ -611,7 +630,21 @@ export class BlackKnightStage {
 
       this.flare = Math.max(0, this.flare - dt * 0.35);
       const breath = 0.5 + 0.5 * Math.sin(time * 1.6);
+      // la mirada: cada tanto salta a otro punto (rápido, como un ojo) y sigue un poco al que mira
+      const Z = this.gaze, tnow = now / 1000;
+      if (!this.reduced && tnow > Z.next) {
+        const r0 = Math.random();
+        Z.tx = r0 < 0.35 ? 0 : (Math.random() * 2 - 1);
+        Z.ty = (Math.random() * 2 - 1) * 0.6;
+        Z.next = tnow + 1.1 + Math.random() * 2.6;
+      }
+      const kz = 1 - Math.exp(-dt * 16);
+      Z.x += (clamp(Z.tx + L.x * 0.6, -1, 1) - Z.x) * kz;
+      Z.y += (clamp(Z.ty + L.y * 0.4, -1, 1) - Z.y) * kz;
       for (const e of this.eyes) {
+        const gx = Z.x * 0.0055, gy = Z.y * 0.0016 * this.eyeOpen;
+        e.halo.position.set(gx * 0.6, gy * 0.6, 0);
+        e.core.position.set(gx, gy, 0.001);
         const flick = 0.85 + 0.15 * Math.sin(time * 13 + e.seed) * Math.sin(time * 7.3 + e.seed * 2);
         const eo = this.eyeOpen;
         e.halo.material.opacity = ((0.45 + 0.25 * breath) * flick + this.flare * 0.5) * (0.12 + 0.88 * eo);

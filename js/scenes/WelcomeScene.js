@@ -21,7 +21,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
    «at» = dónde aparece la frase (arriba, al costado, abajo). */
 const SHOTS = [
   // de entrada: casi sólo los ojos, todo lo demás negro
-  { yaw: 0, pitch: 0, zoom: 0.48, sx: 0, sy: -0.16 },
+  { yaw: 0, pitch: 0, zoom: 0.56, sx: 0, sy: -0.16 },
   // al primer toque se aleja despacio y pregunta
   { yaw: 0, pitch: 0.03, zoom: 1.2, sx: 0, sy: 0.14, at: 'say', dur: 6 },
   // siempre de frente (de costado el render se ve raro): sólo cambian la distancia y el encuadre
@@ -153,7 +153,9 @@ export class WelcomeScene {
       stage.setShot(SHOTS[Math.min(this.beat, SHOTS.length - 1)], { instant: true });
       stage.idle = this.beat ? 1 : 0.12;
       // cada gesto suelto (ladear la cabeza, girar el torso) hace crujir la armadura
-      stage.onGesture = () => audio.play('armor');
+      stage.onGesture = (n) => {
+        if (n === 'laugh') { audio.play('laugh'); audio.play('rattle'); } else audio.play('armor');
+      };
       // gestos: hasta que Juan entra, los ojos están cerrados
       if (this._gated) stage.gesture('sleep');
       else if (!this.beat) this._wakeUp();

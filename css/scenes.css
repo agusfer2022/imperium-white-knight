@@ -47,7 +47,8 @@ body[data-scene="welcome"] .chrome__folio { opacity: 0; }
 /* de entrada: todo negro menos una franja con los ojos; al primer toque se abre despacio */
 .welcome__eyesonly {
   position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: radial-gradient(ellipse 62% 15% at 50% 50%, transparent 0%, rgba(0, 0, 0, 0.45) 45%, rgba(0, 0, 0, 0.9) 78%, #000 100%);
+  /* una penumbra suave alrededor de los ojos (no un corte): se ve algo del yelmo y se pierde en negro */
+  background: radial-gradient(ellipse 80% 27% at 50% 50%, transparent 0%, rgba(0, 0, 0, 0.3) 32%, rgba(0, 0, 0, 0.75) 64%, rgba(0, 0, 0, 0.95) 88%, #000 100%);
   transition: opacity 5s cubic-bezier(0.45, 0, 0.25, 1);
 }
 .scene--welcome[data-beat] .welcome__eyesonly { opacity: 0; }
