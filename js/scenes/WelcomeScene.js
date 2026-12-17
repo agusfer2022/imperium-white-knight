@@ -26,7 +26,7 @@ const SHOTS = [
   { yaw: 0, pitch: 0.03, zoom: 1.2, sx: 0, sy: 0.14, at: 'say', dur: 6 },
   { yaw: -0.55, pitch: -0.12, zoom: 0.95, sx: 0, sy: -0.3, at: 'top' },
   { yaw: 0.75, pitch: 0.05, zoom: 1.0, sx: 0.55, sy: 0.06, at: 'side' },
-  { yaw: -0.1, pitch: 0.02, zoom: 0.62, sx: 0, sy: 0.24, at: 'bottom' },
+  { yaw: -0.1, pitch: 0.02, zoom: 0.78, sx: 0, sy: 0.3, at: 'bottom' },
 ];
 
 /** Una línea con cada palabra en su span (aparecen de a una); **x** queda destacada. */

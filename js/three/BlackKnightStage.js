@@ -292,7 +292,9 @@ export class BlackKnightStage {
     const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     // de cerca: el casco y el arranque de los hombros, como si te mirara a la cara
     // (en pantallas apaisadas, un poco más lejos: si no, el casco tapa los textos)
-    const halfH = cam.aspect > 1 ? 0.19 : 0.13, halfW = 0.105;
+    // (en vertical el alto mínimo es fijo: en pantallas menos altas, como Chrome en iPhone con sus
+    // barras, el caballero no se agranda y no tapa los textos)
+    const halfH = cam.aspect > 1 ? 0.19 : 0.23, halfW = 0.105;
     this.dist = Math.max(halfH / tan, halfW / (tan * cam.aspect));
     this.lookAt = LOOK.clone();
     this.render();
