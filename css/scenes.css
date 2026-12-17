@@ -203,12 +203,18 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 .ready__wordmark { margin: 0; font: 400 3rem/1 var(--serif); letter-spacing: 0.08em; color: var(--bone); text-align: center; }
 
 .ready__ask {
-  grid-area: 1 / 1; align-self: end; width: 100%; max-width: 420px;
+  /* tres zonas: arriba (bajo el logo) el aviso del volumen; en el medio la pregunta y el botón;
+     abajo, la espada. Los márgenes automáticos reparten el aire que sobra entre las tres. */
+  grid-area: 1 / 1; align-self: stretch; width: 100%; max-width: 420px;
   display: flex; flex-direction: column; align-items: center; text-align: center;
-  padding-bottom: clamp(18px, 6vh, 64px);
+  padding-top: calc(22vh + 96px);
+  padding-bottom: clamp(10px, 3vh, 36px);
   pointer-events: none;
 }
-.scene--ready.is-asking .ready__logo { transform: translateY(clamp(-27vh, -23vh, -120px)) scale(0.66); }
+.ready__ask > .ready__sound { order: -1; }
+.ready__name { margin-top: auto !important; }
+.ready__ask > .ready__floor { margin-top: auto; }
+.scene--ready.is-asking .ready__logo { transform: translateY(clamp(-31vh, -28vh, -120px)) scale(0.62); }
 .ready__name {
   margin: 0; font: 400 clamp(3.4rem, 17vw, 5rem)/0.9 var(--serif); text-transform: uppercase;
   letter-spacing: 0.02em; color: var(--bone);
@@ -245,7 +251,7 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
   transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out), filter 0.3s, letter-spacing 0.45s var(--ease-out);
   pointer-events: none;
 }
-.ready__sound { margin-top: 18px; opacity: 0; transform: translateY(8px); transition: opacity 0.9s var(--ease) 0.5s, transform 0.9s var(--ease-out) 0.5s; }
+.ready__sound { margin-top: 0; opacity: 0; transform: translateY(8px); transition: opacity 0.9s var(--ease) 0.5s, transform 0.9s var(--ease-out) 0.5s; }
 .scene--ready.is-ready .ready__sound { opacity: 0.92; transform: none; pointer-events: auto; }
 .ready__sound { cursor: pointer; }
 .ready__sound.is-on { border-color: #ff133a88; }
@@ -262,7 +268,7 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 @keyframes hintPulse { 40% { transform: scale(1.08); } }
 
 /* la espada, tirada en el piso: brilla y echa humo */
-.ready__floor { position: relative; width: min(82vw, 340px); margin-top: clamp(14px, 3.4vh, 30px); pointer-events: none; }
+.ready__floor { position: relative; width: min(82vw, 340px); padding-top: clamp(14px, 3.4vh, 30px); pointer-events: none; }
 .ready__floor::before { /* el resplandor sobre el piso */
   content: ''; position: absolute; left: -8%; right: -8%; top: 30%; height: 70%;
   background: radial-gradient(50% 50% at 52% 50%, #ff133a3d, #c9a25a14 55%, transparent 75%);
@@ -1164,12 +1170,11 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 /* 00 · pantallas bajas (iPhone SE y similares): todo entra con la espada */
 @media (max-height: 740px) {
   .ready { padding-bottom: calc(14px + var(--safe-bottom)); }
-  .ready__ask { padding-bottom: 4px; }
+  .ready__ask { padding-top: calc(19vh + 70px); padding-bottom: 4px; }
   .scene--ready.is-asking .ready__logo { transform: translateY(-31vh) scale(0.56); }
-  .ready__name { font-size: clamp(2.8rem, 14vw, 3.6rem); }
-  .ready__q { margin-top: 8px; font-size: clamp(1.6rem, 7.6vw, 2.1rem); }
-  .ready__cta { margin-top: 16px; min-height: 48px; }
-  .ready__sound { margin-top: 10px; }
-  .ready__floor { width: min(68vw, 300px); margin-top: 8px; }
-  .ready__swordhint { margin-top: 4px; }
+  .ready__name { font-size: clamp(3rem, 15vw, 3.8rem); }
+  .ready__q { margin-top: 10px; font-size: clamp(1.7rem, 8vw, 2.2rem); }
+  .ready__cta { margin-top: 22px; min-height: 50px; }
+  .ready__floor { width: min(70vw, 300px); padding-top: 10px; }
+  .ready__swordhint { margin-top: 6px; }
 }
