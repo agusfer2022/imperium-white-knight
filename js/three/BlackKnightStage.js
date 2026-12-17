@@ -401,7 +401,7 @@ export class BlackKnightStage {
       out.rx += -0.012 * sm + Math.sin((now - g.smirk) * 2 * Math.PI * 4.5) * 0.006 * sm;
     }
     // risa: la cabeza va para atrás, se sacude y los ojos se achinan
-    const la = env(g.laugh, 2.4);
+    const la = env(g.laugh, 3.8);
     if (la > 0) {
       const t = now - g.laugh;
       const shake = Math.sin(t * 2 * Math.PI * 6.2) * Math.min(1, la * 1.8);

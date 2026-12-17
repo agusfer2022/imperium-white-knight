@@ -103,7 +103,7 @@ export class FinalScene {
     haptic(12);
     const wa = root.querySelector('.final__wa');
     wa.tabIndex = 0;
-    wa.addEventListener('click', () => audio.play('tap'));
+    wa.addEventListener('click', () => audio.play('button'));
   }
 
   /** Escribe un renglón letra por letra, con una tecla de teletipo por letra. */

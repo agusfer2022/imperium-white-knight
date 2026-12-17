@@ -8,7 +8,7 @@ MIXKIT (archivos mk_*): la mayoría de los sonidos
   unsheathe 2766/2798/2799, swing 1476/2792/1506/1487, slash 2763/2764/2160/2158,
   woodhit 2182, smash 2795, branch 2943, planks 3141,
   fanfare 226, trumpet 2293, forge 836, hammerwood 830, churchdoor 193,
-  knockdoor 197, slam 194, churchbell 603, laugh 411 (risa masculina, bajada de tono, con una octava abajo, coro y eco de caverna),
+  knockdoor 197, slam 194, churchbell 603,
   xmasbell 939, bellpromise 930, bubbles 2999, treasure 2066,
   chainmail 2776, coins 1993.
 
@@ -28,3 +28,10 @@ OPENGAMEART.ORG
   Archivos: item_stone_*, item_gem_*, stones_*, book_02, book_03, chain_01
 
 Todos convertidos a MP3 mono (44,1 kHz) para que suenen en iPhone.
+
+PIXABAY (Licencia de contenido de Pixabay: uso libre, sin atribución obligatoria)
+
+- px_evillaugh: «Evil horror laugh sound effect» de nickpanek (risa malvada del Caballero Negro)
+- px_metalhit: «Metal hit» de soundreality (botones)
+- px_metalboom: «Metal boom» de soundreality (cambio de escena)
+  (recortados, con fundido y nivelados)

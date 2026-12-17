@@ -34,7 +34,11 @@ const SFX = {
   restore: { f: ['mk_drums2'], g: 0.69, l: [{ f: ['mk_trumpet'], g: 0.6, d: 0.4 }, { f: ['stones_03'], g: 0.7 }] },
   // cerradura y letras de metal
   // la risa grave del Caballero Negro («¿Sorprendido?»): bajita, que no tape lo demás
-  laugh: { f: ['mk_laugh'], g: 0.41 },
+  laugh: { f: ['px_evillaugh'], g: 0.47 },
+  // botones: un golpe de metal (Pixabay, soundreality)
+  button: { f: ['px_metalhit'], g: 0.4 },
+  // cambio de escena (de «sector»): un boom metálico grave
+  sector: { f: ['px_metalboom'], g: 0.43 },
   // el Caballero Negro se mueve: la armadura cruje y la cota de malla tintinea, bajito
   armor: { f: ['wc_armor-light'], g: 0.42, l: [{ f: ['wc_chainmail1', 'wc_chainmail2'], g: 0.3, d: 0.07 }], synth: true },
   rattle: { f: ['wc_chainmail1', 'wc_chainmail2'], g: 0.34, l: [{ f: ['wc_chainmail1', 'wc_chainmail2'], g: 0.26, d: 0.32 }, { f: ['wc_armor-light'], g: 0.22, d: 0.62 }] },

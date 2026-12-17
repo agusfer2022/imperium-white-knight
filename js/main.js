@@ -37,7 +37,7 @@ soundBtn.addEventListener('click', () => {
   audio.unlock();
   audio.setMuted(!audio.muted);
   paintSound();
-  audio.play('tap');
+  audio.play('button');
 });
 paintSound();
 // Cada gesto (hasta que el audio corra) intenta habilitarlo. En iPhone sólo
@@ -66,8 +66,8 @@ const manager = new SceneManager({
   },
   onBusy: () => paintNav(),
 });
-navBack.addEventListener('click', () => { audio.unlock(); audio.play('page'); manager.back(); });
-navNext.addEventListener('click', () => { audio.unlock(); audio.play('page'); manager.forward(); });
+navBack.addEventListener('click', () => { audio.unlock(); audio.play('button'); manager.back(); });
+navNext.addEventListener('click', () => { audio.unlock(); audio.play('button'); manager.forward(); });
 
 manager
   .register('welcome', new WelcomeScene())

@@ -1,3 +1,4 @@
+import { audio } from './AudioController.js';
 /* Utilidades compartidas: tiempos, movimiento reducido, háptica, DOM. */
 
 export const reducedMotion = () =>
@@ -102,6 +103,8 @@ export function emberButton(btn) {
     void btn.offsetWidth;
     btn.classList.add('is-pressed');
   });
+  // el golpe de metal (después de los demás manejadores: así el sonido ya está habilitado)
+  btn.addEventListener('click', () => { if (!btn.disabled) setTimeout(() => audio.play('button'), 0); });
   btn.addEventListener('animationend', (ev) => { if (ev.animationName === 'emberPress') btn.classList.remove('is-pressed'); });
   return btn;
 }

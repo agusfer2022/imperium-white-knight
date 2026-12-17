@@ -7,6 +7,8 @@
      preload()          (opcional: se llama con anticipación para cargar recursos)
    El orden de la historia está en ORDER. `reached` es la escena más lejana a la que se llegó:
    las anteriores ya se resolvieron y se pueden volver a visitar (con las flechas) en modo «revisit». */
+import { audio } from './AudioController.js';
+
 
 // Índice del primer acertijo (las estatuas): antes están la bienvenida y «¿estás listo?», que no se navegan.
 const FIRST_PUZZLE = 2;
@@ -79,6 +81,8 @@ export class SceneManager {
     this.busy = true;
     this.onBusy?.(true);
     const prev = this.current;
+    // cambio de escena: un boom de metal
+    if (prev) audio.play('sector');
     try {
       if (prev) await prev.leave(name);
 
