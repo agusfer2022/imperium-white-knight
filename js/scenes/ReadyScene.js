@@ -195,7 +195,7 @@ export class ReadyScene {
   }
 
   /** El SVG de rajaduras dentro del botón. */
-  _svg() {
+  _cracks() {
     let svg = this.btn.querySelector('.ready__cracks');
     if (!svg) {
       const r = this.btn.getBoundingClientRect();
@@ -277,7 +277,7 @@ export class ReadyScene {
         const slit = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
         slit.setAttribute('class', 'ready__slit');
         slit.setAttribute('points', local);
-        this._svg().append(slit);
+        this._cracks().append(slit);
         this._stroke = { a: m, b: m, len: 0, slit, pts: [local] };
         audio.play('scrape');
         haptic(6);
@@ -340,7 +340,7 @@ export class ReadyScene {
 
   /** Dibuja la rajadura (y unas astillas) dentro del botón. */
   _crack(line, w, h) {
-    const svg = this._svg();
+    const svg = this._cracks();
     const seg = clipLine(line, { left: 0, top: 0, width: w, height: h });
     if (!seg) return;
     const [p, q] = seg;
