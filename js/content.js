@@ -83,6 +83,8 @@ export const TEXT = {
 
   ready: {
     name: 'Juan…',
+    // el nombre hace «glitch» y va pasando por los apodos
+    nicknames: ['Cloudpofy', 'Claxonight', 'JuanCloud'],
     question: '¿Estás listo?',
     cta: 'ESTOY LISTO',
     logo: 'Imperium',

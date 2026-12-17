@@ -172,6 +172,20 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
   transition: opacity 0.9s var(--ease-out), filter 1.1s var(--ease-out), transform 1.1s var(--ease-out);
   transition-delay: calc(0.9s + var(--i) * 0.14s);
 }
+.ready__name .gl {
+  position: relative; display: inline-block; white-space: nowrap;
+  opacity: 1; filter: none; transform: none; transition: none;
+}
+/* glitch: dos copias del texto (carmesí y hueso) corridas y cortadas en franjas */
+.ready__name .gl::before, .ready__name .gl::after {
+  content: attr(data-text); position: absolute; inset: 0; pointer-events: none; opacity: 0;
+}
+.ready__name.is-glitch .gl { animation: glJitter 0.16s steps(2) infinite; }
+.ready__name.is-glitch .gl::before { opacity: 0.9; color: #ff133a; animation: glSliceA 0.22s steps(2) infinite; }
+.ready__name.is-glitch .gl::after { opacity: 0.75; color: #f4e9d0; animation: glSliceB 0.18s steps(2) infinite; }
+@keyframes glJitter { 0% { transform: translate(0, 0) skewX(0); } 50% { transform: translate(-2px, 1px) skewX(-6deg); } 100% { transform: translate(2px, -1px) skewX(4deg); } }
+@keyframes glSliceA { 0% { clip-path: inset(8% 0 62% 0); transform: translate(-7px, -1px); } 50% { clip-path: inset(54% 0 18% 0); transform: translate(6px, 1px); } 100% { clip-path: inset(30% 0 44% 0); transform: translate(-3px, 0); } }
+@keyframes glSliceB { 0% { clip-path: inset(66% 0 6% 0); transform: translate(6px, 1px); } 50% { clip-path: inset(18% 0 58% 0); transform: translate(-5px, -1px); } 100% { clip-path: inset(42% 0 30% 0); transform: translate(4px, 0); } }
 .ready__q {
   margin: 14px 0 0; font: 400 clamp(1.9rem, 9vw, 2.6rem)/1 var(--serif); text-transform: uppercase;
   letter-spacing: 0.03em; color: #FF133A; text-shadow: 0 0 22px #ff133a55;

@@ -141,6 +141,8 @@ export class ReadyScene {
     root.classList.add('is-drawn', 'is-asking');
     audio.play('whisper');
     if (fast) root.classList.add('is-fast');
+    // cuando el nombre terminó de aparecer, empieza a hacer glitch con los apodos
+    this._glitchT = setTimeout(() => this._glitchLoop(), fast ? 1600 : 3200);
     await wait(fast ? 500 : 2400);
     if (!this.root) return;
     this.btn.disabled = false;
@@ -538,12 +540,83 @@ export class ReadyScene {
     this.manager.next();
   }
 
+  /**
+   * El nombre hace «glitch»: se desarma en caracteres al azar, con el color corrido,
+   * y se rearma como uno de los apodos; después vuelve a «Juan…». Y así, en bucle.
+   */
+  async _glitchLoop() {
+    const nameEl = this.root?.querySelector('.ready__name');
+    if (!nameEl) return;
+    const reduced = reducedMotion();
+    const names = T.nicknames || [];
+    if (!names.length) return;
+    const span = document.createElement('span');
+    span.className = 'gl';
+    span.textContent = T.name;
+    span.dataset.text = T.name;
+    nameEl.replaceChildren(span);
+    this._fitName(nameEl, span);
+    let k = 0;
+    this._glitching = true;
+    while (this._glitching && this.root) {
+      await wait(2300);
+      if (!this._glitching || !this.root) return;
+      await this._glitchTo(nameEl, span, names[k % names.length], reduced);
+      k++;
+      await wait(1500);
+      if (!this._glitching || !this.root) return;
+      await this._glitchTo(nameEl, span, T.name, reduced);
+    }
+  }
+
+  async _glitchTo(nameEl, span, target, reduced) {
+    if (reduced) {
+      span.textContent = target; span.dataset.text = target;
+      this._fitName(nameEl, span);
+      return;
+    }
+    const GLYPHS = 'ABCDEFGHJKLMNOPQRSTUVXYZ#%&@$*+=?!/<>0123456789';
+    const from = span.textContent;
+    const len = Math.max(from.length, target.length);
+    nameEl.classList.add('is-glitch');
+    const steps = 9;
+    for (let i = 0; i <= steps; i++) {
+      if (!this.root) return;
+      const p = i / steps;
+      // los caracteres se van «resolviendo» de izquierda a derecha, con ruido en el medio
+      let txt = '';
+      const n = Math.round(from.length + (target.length - from.length) * p);
+      for (let c = 0; c < Math.min(n, len); c++) {
+        const solved = c / len < p * 1.15 - 0.15;
+        txt += solved ? (target[c] ?? '') : (Math.random() < 0.25 && from[c] ? from[c] : GLYPHS[(Math.random() * GLYPHS.length) | 0]);
+      }
+      span.textContent = i === steps ? target : txt;
+      span.dataset.text = span.textContent;
+      this._fitName(nameEl, span);
+      await wait(42);
+    }
+    await wait(120);
+    nameEl.classList.remove('is-glitch');
+  }
+
+  /** Los apodos largos se achican para que entren en una línea. */
+  _fitName(nameEl, span) {
+    span.style.fontSize = '';
+    // (el párrafo se ajusta a su contenido: el límite es el ancho de la pantalla)
+    const max = Math.min(innerWidth - 36, nameEl.parentElement?.clientWidth || innerWidth);
+    const w = span.scrollWidth;
+    if (w > max && max > 0) span.style.fontSize = `${(max / w).toFixed(3)}em`;
+  }
+
   async leave() {
+    this._glitching = false;
     this.root.classList.add('is-out');
     await wait(reducedMotion() ? 200 : 900);
   }
 
   destroy() {
+    this._glitching = false;
+    clearTimeout(this._glitchT);
     this.smoke?.dispose();
     this.smoke = null;
   }
