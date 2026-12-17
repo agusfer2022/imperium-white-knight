@@ -579,6 +579,7 @@ export class ReadyScene {
     const from = span.textContent;
     const len = Math.max(from.length, target.length);
     nameEl.classList.add('is-glitch');
+    audio.play('glitch');
     const steps = 9;
     for (let i = 0; i <= steps; i++) {
       if (!this.root) return;

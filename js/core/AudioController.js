@@ -483,6 +483,70 @@ export class AudioController {
   }
 
 
+  /**
+   * Glitch digital (el nombre que cambia de apodo): ráfagas cortas y entrecortadas de
+   * ruido «roto» (reducido a pocos bits) y pitidos cuadrados que saltan de tono,
+   * con algún corte seco en el medio. Dura lo mismo que el desarme de las letras (~0,45 s).
+   */
+  _glitch() {
+    const ctx = this.ctx, t0 = ctx.currentTime + 0.005;
+    const out = ctx.createGain();
+    out.gain.value = 0.26;
+    // bitcrusher: el sonido escalonado, como de señal rota
+    const crush = ctx.createWaveShaper();
+    const steps = 6, curve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.round(x * steps) / steps; }
+    crush.curve = curve;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass'; hp.frequency.value = 220;
+    crush.connect(hp).connect(out).connect(this.master);
+    const noise = this._noiseBuffer();
+    let t = t0;
+    const end = t0 + 0.44;
+    while (t < end) {
+      const len = 0.012 + Math.random() * 0.045;
+      if (Math.random() < 0.18) { t += len; continue; } // un corte: silencio
+      const g = ctx.createGain();
+      const a = 0.5 + Math.random() * 0.5; // fuerte antes del bitcrusher: si no, los pocos bits lo apagan
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(a, t + 0.002);
+      g.gain.setValueAtTime(a, t + len - 0.003);
+      g.gain.linearRampToValueAtTime(0, t + len);
+      g.connect(crush);
+      if (Math.random() < 0.55) {
+        // ruido filtrado en una banda que salta
+        const src = ctx.createBufferSource();
+        src.buffer = noise;
+        src.playbackRate.value = 0.4 + Math.random() * 1.6;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.Q.value = 2 + Math.random() * 6;
+        bp.frequency.value = 600 + Math.random() * 5200;
+        src.connect(bp).connect(g);
+        src.start(t, Math.random() * 0.5, len + 0.01);
+      } else {
+        // pitido cuadrado, con un salto de tono adentro
+        const o = ctx.createOscillator();
+        o.type = 'square';
+        const f = [220, 330, 440, 660, 880, 1320, 1760][(Math.random() * 7) | 0] * (Math.random() < 0.3 ? 0.5 : 1);
+        o.frequency.setValueAtTime(f, t);
+        o.frequency.setValueAtTime(f * (Math.random() < 0.5 ? 1.5 : 0.75), t + len * 0.5);
+        const og = ctx.createGain();
+        og.gain.value = 0.8;
+        o.connect(og).connect(g);
+        o.start(t); o.stop(t + len + 0.01);
+      }
+      t += len;
+    }
+    // un «tic» seco al final, cuando el nombre se rearma
+    const click = ctx.createOscillator();
+    const cg = ctx.createGain();
+    click.type = 'square'; click.frequency.value = 2400;
+    cg.gain.setValueAtTime(0.06, end + 0.02); cg.gain.exponentialRampToValueAtTime(0.0001, end + 0.06);
+    click.connect(cg).connect(out);
+    click.start(end + 0.02); click.stop(end + 0.07);
+    setTimeout(() => out.disconnect(), 1200);
+  }
+
   /** Una letra de metal se levanta de la mesa. */
   _lift() {
     this._noise1({ dur: 0.07, type: 'bandpass', freq: 1800, freqEnd: 3200, q: 1.2, gain: 0.07, wet: false });
