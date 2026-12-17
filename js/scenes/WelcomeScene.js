@@ -20,7 +20,10 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
    cerca (menos = más cerca), sx/sy = hacia dónde se corre el caballero en la pantalla.
    «at» = dónde aparece la frase (arriba, al costado, abajo). */
 const SHOTS = [
-  { yaw: 0, pitch: 0.04, zoom: 1.25, sx: 0, sy: 0.12 },
+  // de entrada: casi sólo los ojos, todo lo demás negro
+  { yaw: 0, pitch: 0, zoom: 0.48, sx: 0, sy: -0.16 },
+  // al primer toque se aleja despacio y pregunta
+  { yaw: 0, pitch: 0.03, zoom: 1.2, sx: 0, sy: 0.14, at: 'say', dur: 6 },
   { yaw: -0.55, pitch: -0.12, zoom: 0.95, sx: 0, sy: -0.3, at: 'top' },
   { yaw: 0.75, pitch: 0.05, zoom: 1.0, sx: 0.55, sy: 0.06, at: 'side' },
   { yaw: -0.1, pitch: 0.02, zoom: 0.62, sx: 0, sy: 0.24, at: 'bottom' },
@@ -70,6 +73,7 @@ export class WelcomeScene {
             <img class="welcome__poster" src="${POSTER}" alt="" decoding="async">
           </div>
           <div class="welcome__vig" aria-hidden="true"></div>
+          <div class="welcome__eyesonly" aria-hidden="true"></div>
           <p class="welcome__from" id="welcome-from"><i class="ember" aria-hidden="true"></i>${e(T.from)}</p>
           <div class="welcome__lines" aria-live="polite">${lines}</div>
           <div class="welcome__talk">
@@ -124,6 +128,7 @@ export class WelcomeScene {
       this.stage = stage;
       await stage.load();
       stage.setShot(SHOTS[Math.min(this.beat, SHOTS.length - 1)], { instant: true });
+      stage.idle = this.beat ? 1 : 0.12;
       if (!this.root) { stage.dispose(); return; }
       stage.start();
       root.classList.add('is-loaded');
@@ -137,7 +142,10 @@ export class WelcomeScene {
 
   /** El viñeteado sigue al caballero cuando se corre a un costado de la pantalla. */
   _frame(shot) {
-    if (this.vig) this.vig.style.transform = `translate(${(shot.sx * 25).toFixed(1)}%, ${(-shot.sy * 25).toFixed(1)}%)`;
+    if (!this.vig) return;
+    // la oscuridad se corre con el caballero
+    this.vig.style.transitionDuration = `${shot.dur || 1.6}s`;
+    this.vig.style.transform = `translate(${(shot.sx * 25).toFixed(1)}%, ${(-shot.sy * 25).toFixed(1)}%)`;
   }
 
   /** Un toque: la frase anterior se va, la cámara gira a otro plano y aparece la siguiente. */
@@ -153,7 +161,8 @@ export class WelcomeScene {
     if (prev) { prev.classList.remove('is-on'); prev.classList.add('is-gone'); }
     this.beat++;
     const shot = SHOTS[this.beat];
-    this.stage?.setShot(shot);
+    this.stage?.setShot(shot, { duration: shot.dur || 3.4 });
+    if (this.stage) this.stage.idle = 1;
     this.stage?.pulse(0.35);
     this._frame(shot);
     audio.play('tap');

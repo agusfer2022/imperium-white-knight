@@ -67,6 +67,7 @@ export const TEXT = {
     from: 'TRANSMISIÓN DEL CABALLERO NEGRO',
     // ** marca la palabra destacada
     lines: [
+      '¿Sorprendido?',
       'Te estaba esperando, Juan.',
       'Me escaneaste: ya no hay vuelta atrás.',
       'Lo que hay del otro lado se gana resolviendo este **ENIGMA**.',

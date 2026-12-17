@@ -392,8 +392,9 @@ export class BlackKnightStage {
     const L = this.look;
     // sin que nadie lo mueva, mira apenas alrededor, como vigilando
     if (now - L.lastInput > 3500 && !this.reduced) {
-      L.tx = Math.sin(time * 0.31) * 0.45 + Math.sin(time * 0.83) * 0.12;
-      L.ty = Math.sin(time * 0.23 + 1) * 0.25;
+      const amp = this.idle ?? 1; // (en el primer plano de los ojos casi no se mueve: te mira fijo)
+      L.tx = (Math.sin(time * 0.31) * 0.45 + Math.sin(time * 0.83) * 0.12) * amp;
+      L.ty = Math.sin(time * 0.23 + 1) * 0.25 * amp;
     }
     const k = 1 - Math.exp(-dt * (this.reduced ? 20 : 5));
     L.x += (L.tx - L.x) * k;
