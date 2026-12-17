@@ -13,7 +13,7 @@ import { hint } from '../core/icons.js';
 import { Smoke2D } from '../core/smoke2d.js';
 
 const T = TEXT.welcome;
-const POSTER = 'assets/welcome/caballero-negro.webp';
+const POSTER = 'assets/welcome/caballero-negro-arte.webp';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* Los planos: uno de entrada y uno por frase. yaw/pitch = desde dónde lo ves, zoom = qué tan
@@ -145,7 +145,7 @@ export class WelcomeScene {
     const r = this.root;
     if (!r || this._went || this.beat >= this.lineEls.length) return;
     const now = performance.now();
-    if (now - (this._lastTap || 0) < 450) return; // dos toques seguidos no se saltean una frase
+    if (now - (this._lastTap || 0) < 900) return; // dos toques seguidos no se saltean una frase
     this._lastTap = now;
     clearTimeout(this._nudgeT);
     r.classList.remove('is-nudge');
@@ -162,9 +162,9 @@ export class WelcomeScene {
     // la frase aparece cuando la cámara ya está llegando
     clearTimeout(this._lineT);
     const line = this.lineEls[this.beat - 1];
-    this._lineT = setTimeout(() => line.classList.add('is-on'), this.reduced ? 0 : 550);
+    this._lineT = setTimeout(() => line.classList.add('is-on'), this.reduced ? 0 : 1300);
     if (this.beat >= this.lineEls.length) {
-      this._saidT = setTimeout(() => this._sayAll(), this.reduced ? 0 : 1800);
+      this._saidT = setTimeout(() => this._sayAll(), this.reduced ? 0 : 2600);
     } else {
       this._nudgeT = setTimeout(() => this.root?.classList.add('is-nudge'), this.reduced ? 1500 : 4200);
     }
@@ -220,7 +220,7 @@ export class WelcomeScene {
     this.cta.disabled = true;
     this.stage?.ignite();
     this.root?.classList.add('is-go');
-    this.stage?.setShot({ yaw: 0, pitch: 0, zoom: 0.42, sx: 0, sy: 0 }, { speed: 2.4 });
+    this.stage?.setShot({ yaw: 0, pitch: 0, zoom: 0.42, sx: 0, sy: 0 }, { duration: 1.6 });
     this.smoke?.burst(18, (w, h) => ({ x: w * (0.3 + Math.random() * 0.4), y: h * (0.25 + Math.random() * 0.2) }));
     await wait(this.reduced ? 200 : 1300);
     if (this.root) this.manager.next();

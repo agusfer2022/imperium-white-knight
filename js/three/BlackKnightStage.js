@@ -15,6 +15,50 @@ const EYES = [[-0.040, 0.903, 0.166], [0.011, 0.902, 0.162]];
 const HELM = { c: new THREE.Vector3(-0.015, 0.93, 0.09), r: 0.08 };
 // Pivote del giro (el cuello): la cabeza y los hombros giran para seguirte.
 const PIVOT = new THREE.Vector3(-0.015, 0.8, 0.08);
+// La ilustración del caballero (la imagen de la que salió el render 3D), alineada con el modelo:
+// mirándolo de frente, el punto (x, y) del modelo cae en (u, v) = PROJ · (x, y, 1) de la imagen.
+// Así el 3D tiene la forma del render y la piel de la imagen. (Ajuste hecho contra una vista
+// ortográfica frontal del modelo, con OpenCV.)
+const ART_URL = 'assets/welcome/caballero-negro-arte.webp';
+const PROJ_U = new THREE.Vector3(1.8182, 0.0100, 0.5288);
+const PROJ_V = new THREE.Vector3(-0.0029, 1.8643, -0.9101);
+
+const ART_VERT = /* glsl */`
+  uniform mat4 toRoot;
+  varying vec3 vRoot; varying vec3 vNRoot; varying vec3 vN; varying vec3 vV; varying vec2 vUv;
+  void main() {
+    vRoot = (toRoot * vec4(position, 1.0)).xyz;
+    vNRoot = normalize(mat3(toRoot) * normal);
+    vUv = uv;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vN = normalize(normalMatrix * normal);
+    vV = -mv.xyz;
+    gl_Position = projectionMatrix * mv;
+  }`;
+const ART_FRAG = /* glsl */`
+  uniform sampler2D art; uniform sampler2D base;
+  uniform vec3 pu; uniform vec3 pv; uniform vec3 keyDir; uniform float glow;
+  varying vec3 vRoot; varying vec3 vNRoot; varying vec3 vN; varying vec3 vV; varying vec2 vUv;
+  void main() {
+    vec2 auv = vec2(dot(pu, vec3(vRoot.xy, 1.0)), dot(pv, vec3(vRoot.xy, 1.0)));
+    vec3 a = texture2D(art, auv).rgb;
+    vec3 b = texture2D(base, vUv).rgb * 0.6;
+    // de frente: la imagen; en los costados (donde la imagen se estiraría): la textura del render
+    float inside = step(0.0, auv.x) * step(auv.x, 1.0) * step(0.0, auv.y) * step(auv.y, 1.0);
+    float facing = smoothstep(0.18, 0.55, normalize(vNRoot).z) * inside;
+    vec3 col = mix(b, a, facing);
+    vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+    vec3 v = normalize(vV);
+    // un poco de luz de verdad encima, para que al girar se sienta el volumen
+    col *= 0.8 + 0.26 * max(dot(n, keyDir), 0.0);
+    col += vec3(0.85, 0.03, 0.09) * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.2;
+    // las grietas rojas laten
+    float red = smoothstep(0.08, 0.35, a.r - max(a.g, a.b) * 1.2) * facing;
+    col += a * vec3(1.0, 0.25, 0.3) * red * glow;
+    gl_FragColor = vec4(col, 1.0);
+    #include <colorspace_fragment>
+  }`;
+
 // Adónde mira la cámara: apenas debajo de los ojos (quedan en el tercio de arriba).
 const LOOK = new THREE.Vector3(-0.015, 0.885, 0.1);
 
@@ -141,6 +185,7 @@ export class BlackKnightStage {
     // Luces: una llave tibia y baja, contraluces carmesí, casi nada de relleno.
     const key = new THREE.SpotLight('#ffe8d6', 6, 3, 0.2, 0.9, 1.4);
     key.position.set(-0.45, 1.35, 0.9);
+    this._keyPos = key.position.clone();
     key.target.position.copy(LOOK);
     const rimL = new THREE.SpotLight('#ff1a3a', 2.2, 3, 0.35, 0.9, 1.3);
     rimL.position.set(-0.7, 1.1, -0.5);
@@ -164,8 +209,10 @@ export class BlackKnightStage {
     this.look = { x: 0, y: 0, tx: 0, ty: 0, lastInput: 0 };
     // el plano: de qué lado lo ves, qué tan cerca y dónde queda en la pantalla (para dejar lugar al texto)
     this.shot = { yaw: 0, pitch: 0, zoom: 1, sx: 0, sy: 0 };
+    this.shotFrom = { ...this.shot };
     this.shotT = { ...this.shot };
-    this.shotK = 1.6;
+    this.shotDur = 1;
+    this._shotAt = -1e9;
     this.flare = 0;      // los ojos se encienden (al aceptar el desafío)
     this.t0 = performance.now();
     this._acc = { eye: 0, helm: 0 };
@@ -179,17 +226,32 @@ export class BlackKnightStage {
       import('three/addons/loaders/GLTFLoader.js'),
       import('three/addons/libs/meshopt_decoder.module.js'),
     ]);
-    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(BLACK_KNIGHT_MODEL_URL);
+    const [gltf, art] = await Promise.all([
+      new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(BLACK_KNIGHT_MODEL_URL),
+      new THREE.TextureLoader().loadAsync(ART_URL),
+    ]);
+    art.colorSpace = THREE.SRGBColorSpace;
+    art.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    this.art = art;
     const model = gltf.scene;
+    model.updateMatrixWorld(true);
+    const rootInv = model.matrixWorld.clone().invert();
     model.traverse((o) => {
       if (!o.isMesh) return;
-      const m = o.material;
-      // el relieve de las grietas rojas brilla un poco por sí mismo
-      m.emissive = new THREE.Color('#ff1530');
-      m.emissiveMap = m.map;
-      m.emissiveIntensity = 0.0;
-      m.envMapIntensity = 1;
-      this.mat = m;
+      const old = o.material;
+      this.mat = new THREE.ShaderMaterial({
+        vertexShader: ART_VERT,
+        fragmentShader: ART_FRAG,
+        uniforms: {
+          art: { value: art }, base: { value: old.map },
+          pu: { value: PROJ_U }, pv: { value: PROJ_V },
+          toRoot: { value: rootInv.clone().multiply(o.matrixWorld) },
+          keyDir: { value: new THREE.Vector3(0, 0, 1) }, glow: { value: 0 },
+        },
+        toneMapped: false,
+      });
+      this._oldMats = [...(this._oldMats || []), old];
+      o.material = this.mat;
     });
     model.position.copy(PIVOT).negate();
     this.pivot.add(model);
@@ -245,14 +307,16 @@ export class BlackKnightStage {
 
   /**
    * Cambia de plano: yaw/pitch (radianes, alrededor del caballero), zoom (1 = cabeza y hombros;
-   * menos = más cerca) y sx/sy (corre la imagen en la pantalla, −1..1). Llega suave, en ~1,5 s.
+   * menos = más cerca) y sx/sy (corre la imagen en la pantalla, −1..1). Llega despacio y suave
+   * (arranca y frena de a poco), en ~3,4 s.
    * Entre medio el plano «respira»: se aleja un poco y vuelve a entrar.
    */
-  setShot(shot, { speed = 1.6, instant = false } = {}) {
+  setShot(shot, { duration = 3.4, instant = false } = {}) {
+    this.shotFrom = { ...this.shot };
     Object.assign(this.shotT, shot);
-    this.shotK = speed;
+    this.shotDur = duration;
     this._shotAt = performance.now();
-    if (instant || this.reduced) Object.assign(this.shot, this.shotT);
+    if (instant || this.reduced) { Object.assign(this.shot, this.shotT); this._shotAt = -1e9; }
   }
 
   /** Un golpe de brillo en los ojos (más chico que ignite). */
@@ -289,7 +353,7 @@ export class BlackKnightStage {
       s0: 0.006 + Math.random() * 0.006,
       s1: (burst ? 0.09 : 0.045) + Math.random() * 0.035,
       life: 1.3 + Math.random() * 1.5,
-      peak: (hot ? 0.95 : 0.65) * (1 + this.flare * 0.6),
+      peak: (hot ? 0.8 : 0.55) * (1 + this.flare * 0.6),
       color: hot ? '#ff4636' : '#e3001c',
       spin: 1.8,
       curl: 1,
@@ -342,16 +406,17 @@ export class BlackKnightStage {
 
     if (this.model) {
       // el plano va llegando (con una «respiración»: se aleja y vuelve a entrar mientras gira)
-      const S = this.shot, ST = this.shotT;
-      const ks = 1 - Math.exp(-dt * (this.reduced ? 30 : this.shotK));
-      for (const key of ['yaw', 'pitch', 'zoom', 'sx', 'sy']) S[key] += (ST[key] - S[key]) * ks;
-      const since = (now - (this._shotAt || -1e5)) / 1000;
-      const swell = this.reduced ? 0 : Math.sin(Math.min(1, since / 1.6) * Math.PI) * 0.35 * Math.min(1, Math.abs(ST.yaw - S.yaw) * 2 + 0.4);
-      const drift = this.reduced ? 0 : Math.sin(time * 0.37) * 0.035;
+      const S = this.shot, ST = this.shotT, SF = this.shotFrom;
+      const u = clamp((now - this._shotAt) / 1000 / this.shotDur, 0, 1);
+      const e = u * u * u * (u * (u * 6 - 15) + 10); // arranca y frena de a poco
+      for (const key of ['yaw', 'pitch', 'zoom', 'sx', 'sy']) S[key] = SF[key] + (ST[key] - SF[key]) * e;
+      // a mitad del giro se aleja un poco y vuelve a entrar
+      const swell = this.reduced ? 0 : Math.sin(u * Math.PI) * 0.14 * Math.min(1, Math.abs(ST.yaw - SF.yaw) * 1.5 + 0.3);
+      const drift = this.reduced ? 0 : Math.sin(time * 0.29) * 0.03;
       // el caballero gira hacia el que mira; la cámara se corre un poco hacia ese lado
       const yaw = S.yaw + L.x * 0.42 + drift, pitch = S.pitch + L.y * 0.14;
       // y la cabeza busca a la cámara: aunque lo veas de costado, te termina mirando
-      this.head.s = (this.head.s ?? 0) + (S.yaw * 0.7 - (this.head.s ?? 0)) * kh;
+      this.head.s = (this.head.s ?? 0) + (S.yaw * 0.7 - (this.head.s ?? 0)) * (1 - Math.exp(-dt * (this.reduced ? 20 : 1.1)));
       this.pivot.rotation.y = this.head.x * 0.42 * 0.95 + this.head.s;
       this.pivot.rotation.x = -this.head.y * 0.14 * 0.85 - S.pitch * 0.4;
       const cam = this.camera;
@@ -372,7 +437,12 @@ export class BlackKnightStage {
         e.core.material.opacity = 0.9 * flick;
       }
       this.eyeLight.intensity = 0.12 + 0.08 * breath + this.flare * 0.8;
-      if (this.mat) this.mat.emissiveIntensity = this.flare * 0.35;
+      if (this.mat) {
+        const u = this.mat.uniforms;
+        u.glow.value = 0.25 + 0.35 * breath + this.flare * 1.4;
+        // la luz llave, en el espacio de la cámara
+        u.keyDir.value.copy(this._keyPos).sub(this.lookAt).normalize().transformDirection(cam.matrixWorldInverse);
+      }
 
       if (!this.reduced || warm) {
         this._acc.eye += dt * (60 + this.flare * 60);
@@ -413,6 +483,8 @@ export class BlackKnightStage {
     this.helmSmoke.dispose();
     this.smokeTexs.forEach((t) => t.dispose());
     this.glowTex.dispose();
+    this.art?.dispose();
+    (this._oldMats || []).forEach((m) => { m.map?.dispose(); m.normalMap?.dispose(); m.dispose(); });
     this.scene.traverse((o) => {
       o.geometry?.dispose?.();
       const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
