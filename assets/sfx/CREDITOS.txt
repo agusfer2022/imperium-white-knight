@@ -8,7 +8,7 @@ MIXKIT (archivos mk_*): la mayoría de los sonidos
   unsheathe 2766/2798/2799, swing 1476/2792/1506/1487, slash 2763/2764/2160/2158,
   woodhit 2182, smash 2795, branch 2943, planks 3141,
   fanfare 226, trumpet 2293, forge 836, hammerwood 830, churchdoor 193,
-  knockdoor 197, slam 194, churchbell 603,
+  knockdoor 197, slam 194, churchbell 603, laugh 411 (risa masculina, bajada de tono y con eco),
   xmasbell 939, bellpromise 930, bubbles 2999, treasure 2066,
   chainmail 2776, coins 1993.
 

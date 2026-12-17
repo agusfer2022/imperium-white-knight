@@ -33,6 +33,8 @@ const SFX = {
   stone: { f: ['stones_01', 'stones_02'], g: 1, l: [{ f: ['mk_forge'], g: 0.45 }] },
   restore: { f: ['mk_drums2'], g: 0.9, l: [{ f: ['mk_trumpet'], g: 0.6, d: 0.4 }, { f: ['stones_03'], g: 0.7 }] },
   // cerradura y letras de metal
+  // la risa grave del Caballero Negro («¿Sorprendido?»): bajita, que no tape lo demás
+  laugh: { f: ['mk_laugh'], g: 0.42 },
   error: { f: ['wc_clash2', 'wc_clash4', 'wc_clash5'], g: 0.9, synth: true },
   lift: { f: ['wc_metal-small1', 'wc_armor-light'], g: 0.6 },
   clink: { f: ['wc_anvil'], g: 0.9, l: [{ f: ['wc_metal-ringing'], g: 0.35 }] },

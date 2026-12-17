@@ -219,7 +219,7 @@ export class WelcomeScene {
     // «¿Sorprendido?»: se ríe mientras se aleja
     if (this.beat === 1) {
       clearTimeout(this._gestT);
-      this._gestT = setTimeout(() => this.stage?.gesture('laugh'), this.reduced ? 0 : 1500);
+      this._gestT = setTimeout(() => { this.stage?.gesture('laugh'); audio.play('laugh'); }, this.reduced ? 0 : 1500);
     }
     this._frame(shot);
     audio.play('tap');
