@@ -7,7 +7,7 @@
    permiso de movimiento que usa la cerradura. */
 import { TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
-import { el, wait, haptic, reducedMotion, escapeHTML as e, askMotionPermission } from '../core/utils.js';
+import { el, wait, haptic, reducedMotion, escapeHTML as e, askMotionPermission, emberButton } from '../core/utils.js';
 import { hint } from '../core/icons.js';
 import { Smoke2D } from '../core/smoke2d.js';
 
@@ -33,8 +33,8 @@ export class ReadyScene {
           <div class="ready__ask">
             <p class="ready__name" aria-hidden="true">${[...T.name].map((c, i) => `<span style="--i:${i}">${e(c)}</span>`).join('')}</p>
             <h1 class="ready__q" id="ready-q"><span class="sr-only">${e(T.name)} </span>${e(T.question)}</h1>
-            <button class="ready__cta" type="button" disabled aria-describedby="ready-sword-tx">
-              <span>${e(T.cta)}</span>
+            <button class="ready__cta ember-btn" type="button" disabled aria-describedby="ready-sword-tx">
+              <span class="ember-btn__shine" aria-hidden="true"></span><span class="ember-btn__tx">${e(T.cta)}</span>
             </button>
             ${hint('sound', e(T.sound), 'ready__sound', { tag: 'button', attrs: 'type="button"' })}
             <div class="ready__floor">
@@ -47,7 +47,7 @@ export class ReadyScene {
         </div>
       </section>`);
     this.logo = root.querySelector('.ready__logo');
-    this.btn = root.querySelector('.ready__cta');
+    this.btn = emberButton(root.querySelector('.ready__cta'));
     this.sword = root.querySelector('.ready__sword');
     this.swordHint = root.querySelector('.ready__swordhint .hint__tx');
     // Tocar «Activá el sonido» lo enciende y suena una campana para confirmar.
@@ -395,7 +395,7 @@ export class ReadyScene {
       polys.forEach((pg) => {
         const shard = b.cloneNode(true);
         shard.removeAttribute('aria-describedby');
-        shard.className = 'ready__cta ready__shard';
+        shard.className = 'ready__cta ember-btn ready__shard';
         shard.disabled = true;
         shard.tabIndex = -1;
         shard.style.clipPath = `polygon(${pg.map((v) => `${v.x.toFixed(1)}px ${v.y.toFixed(1)}px`).join(', ')})`;

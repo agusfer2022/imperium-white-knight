@@ -11,6 +11,13 @@ import { FinalScene } from './scenes/FinalScene.js';
 
 /* Orden del relato. Primero la bienvenida del Caballero Negro; la 00 es la pregunta inicial ("¿estás listo?"). La escena 04 (desintegración) es la transición
    entre la carta y la figura: la ejecuta LetterScene al salir. */
+/* Sin zoom de página: en iPhone, un toque doble o pellizcar la pantalla agrandaba toda la
+   página y las escenas quedaban cortadas (con los textos afuera). Es una experiencia a
+   pantalla completa, así que el zoom se bloquea: pellizco (gesture*), dos dedos y doble toque. */
+for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, (ev) => ev.preventDefault(), { passive: false });
+document.addEventListener('touchmove', (ev) => { if (ev.touches.length > 1) ev.preventDefault(); }, { passive: false });
+document.addEventListener('dblclick', (ev) => ev.preventDefault(), { passive: false });
+
 const ORDER = ['welcome', 'ready', 'statues', 'code', 'letter', 'knight', 'final'];
 const FOLIO = { welcome: '00', ready: '00', statues: '01', code: '02', letter: '03', knight: '05', final: '06' };
 

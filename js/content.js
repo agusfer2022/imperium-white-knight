@@ -64,6 +64,12 @@ export const TEXT = {
   },
 
   welcome: {
+    // el aviso del comienzo
+    gate: {
+      title: 'Ponete auriculares',
+      text: 'Esta experiencia tiene sonido. Con auriculares y el volumen alto se vive mucho mejor.',
+      cta: 'ENTRAR',
+    },
     from: 'TRANSMISIÓN DEL CABALLERO NEGRO',
     // ** marca la palabra destacada
     lines: [

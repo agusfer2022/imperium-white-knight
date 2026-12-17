@@ -8,7 +8,7 @@
    y el permiso de movimiento. */
 import { TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
-import { el, wait, haptic, reducedMotion, escapeHTML as e, askMotionPermission } from '../core/utils.js';
+import { el, wait, haptic, reducedMotion, escapeHTML as e, askMotionPermission, emberButton } from '../core/utils.js';
 import { hint } from '../core/icons.js';
 import { Smoke2D } from '../core/smoke2d.js';
 
@@ -24,9 +24,10 @@ const SHOTS = [
   { yaw: 0, pitch: 0, zoom: 0.48, sx: 0, sy: -0.16 },
   // al primer toque se aleja despacio y pregunta
   { yaw: 0, pitch: 0.03, zoom: 1.2, sx: 0, sy: 0.14, at: 'say', dur: 6 },
-  { yaw: -0.55, pitch: -0.12, zoom: 0.95, sx: 0, sy: -0.3, at: 'top' },
-  { yaw: 0.75, pitch: 0.05, zoom: 1.0, sx: 0.55, sy: 0.06, at: 'side' },
-  { yaw: -0.1, pitch: 0.02, zoom: 0.78, sx: 0, sy: 0.3, at: 'bottom' },
+  // siempre de frente (de costado el render se ve raro): sólo cambian la distancia y el encuadre
+  { yaw: -0.06, pitch: -0.1, zoom: 0.95, sx: 0, sy: -0.3, at: 'top' },
+  { yaw: 0.08, pitch: 0.04, zoom: 1.2, sx: 0.46, sy: 0.04, at: 'side' },
+  { yaw: 0, pitch: 0.02, zoom: 0.78, sx: 0, sy: 0.3, at: 'bottom' },
 ];
 
 /** Una línea con cada palabra en su span (aparecen de a una); **x** queda destacada. */
@@ -76,8 +77,20 @@ export class WelcomeScene {
           <div class="welcome__eyesonly" aria-hidden="true"></div>
           <p class="welcome__from" id="welcome-from"><i class="ember" aria-hidden="true"></i>${e(T.from)}</p>
           <div class="welcome__lines" aria-live="polite">${lines}</div>
+          <div class="welcome__gate" role="dialog" aria-modal="true" aria-labelledby="welcome-gate-t">
+            <svg class="welcome__phones" viewBox="-6 0 76 64" aria-hidden="true">
+              <path d="M12 38v-6a20 20 0 0 1 40 0v6"/>
+              <rect x="8" y="36" width="11" height="18" rx="4"/>
+              <rect x="45" y="36" width="11" height="18" rx="4"/>
+              <path class="welcome__wave welcome__wave--1" d="M3 41c-1.8 3-1.8 6 0 9M61 41c1.8 3 1.8 6 0 9"/>
+              <path class="welcome__wave welcome__wave--2" d="M-2 38c-3 5-3 10 0 15M66 38c3 5 3 10 0 15"/>
+            </svg>
+            <h2 class="welcome__gate-t" id="welcome-gate-t">${e(T.gate.title)}</h2>
+            <p class="welcome__gate-p">${e(T.gate.text)}</p>
+            <button class="ember-btn welcome__enter" type="button"><span class="ember-btn__shine" aria-hidden="true"></span><span class="ember-btn__tx">${e(T.gate.cta)}</span></button>
+          </div>
           <div class="welcome__talk">
-            <button class="stamp-btn welcome__cta" type="button" disabled><span class="stamp-btn__ink">${e(T.cta)}</span></button>
+            <button class="ember-btn welcome__cta" type="button" disabled><span class="ember-btn__shine" aria-hidden="true"></span><span class="ember-btn__tx">${e(T.cta)}</span></button>
             ${hint('tap', e(touch ? T.tap : T.tapDesk), 'welcome__next')}
             ${hint('tilt', e(tilt), 'welcome__tilt')}
           </div>
@@ -87,6 +100,17 @@ export class WelcomeScene {
     this.vig = root.querySelector('.welcome__vig');
     this.lineEls = [...root.querySelectorAll('.welcome__line')];
     this.cta = root.querySelector('.welcome__cta');
+    emberButton(this.cta);
+    // el aviso de auriculares: su botón también habilita el sonido y el permiso de movimiento
+    this._gated = true;
+    const enter = emberButton(root.querySelector('.welcome__enter'));
+    root.querySelector('.welcome__gate').addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      audio.unlock();
+      askMotionPermission();
+      if (ev.target.closest('.welcome__enter')) this._openGate();
+    });
+    this._enterBtn = enter;
     this.cta.addEventListener('click', () => this._accept());
     // En iPhone el permiso de movimiento sólo se pide dentro de un toque: el primero sirve.
     const ask = () => { audio.unlock(); askMotionPermission(); };
@@ -119,8 +143,7 @@ export class WelcomeScene {
     await wait(40);
     root.classList.add('is-in');
     this._frame(SHOTS[0]);
-    // si no toca, a los pocos segundos aparece «tocá la pantalla»
-    this._nudgeT = setTimeout(() => root.classList.add('is-nudge'), this.reduced ? 0 : 2200);
+    setTimeout(() => this._enterBtn?.focus({ preventScroll: true }), 600);
     try {
       const mod = await this.preload();
       if (!mod || !mod.webglAvailable()) throw new Error('WebGL no disponible');
@@ -148,10 +171,23 @@ export class WelcomeScene {
     this.vig.style.transform = `translate(${(shot.sx * 25).toFixed(1)}%, ${(-shot.sy * 25).toFixed(1)}%)`;
   }
 
+  /** Juan entra: el aviso se apaga y quedan los ojos en la oscuridad. */
+  _openGate() {
+    const r = this.root;
+    if (!r || !this._gated) return;
+    this._gated = false;
+    audio.play('chime');
+    haptic([14, 30, 14]);
+    r.classList.add('is-entered');
+    this._lastTap = performance.now();
+    // si no toca, a los pocos segundos aparece «tocá la pantalla»
+    this._nudgeT = setTimeout(() => this.root?.classList.add('is-nudge'), this.reduced ? 0 : 3200);
+  }
+
   /** Un toque: la frase anterior se va, la cámara gira a otro plano y aparece la siguiente. */
   _advance() {
     const r = this.root;
-    if (!r || this._went || this.beat >= this.lineEls.length) return;
+    if (!r || this._gated || this._went || this.beat >= this.lineEls.length) return;
     const now = performance.now();
     if (now - (this._lastTap || 0) < 900) return; // dos toques seguidos no se saltean una frase
     this._lastTap = now;

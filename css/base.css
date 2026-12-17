@@ -48,6 +48,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   background: var(--black);
   color: var(--bone);
@@ -150,4 +151,63 @@ body[data-scene="ready"] .nav__btn { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .grain { animation: none; }
+}
+
+/* ==========================================================================
+   BOTÓN DE BRASA — la acción principal en las escenas oscuras
+   Una chapa de hierro con borde carmesí y puntas de estandarte, dos rombos
+   que arden, un brillo que la recorre y una luz que sigue al dedo / al mouse.
+   ========================================================================== */
+.ember-btn {
+  --cut: 16px;
+  appearance: none; border: 0; background: none; margin: 0; padding: 0 calc(var(--cut) + 22px);
+  min-height: 54px; min-width: 240px; position: relative; isolation: isolate; cursor: pointer;
+  display: inline-grid; place-items: center;
+  font: 600 0.86rem/1 var(--sans); letter-spacing: 0.28em; text-transform: uppercase; color: #f4ece0;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  filter: drop-shadow(0 0 8px rgba(255, 19, 58, 0.32)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.7));
+  animation: emberBreath 2.8s ease-in-out infinite;
+  transition: transform 0.25s var(--ease-out), filter 0.3s, letter-spacing 0.45s var(--ease-out), opacity 0.3s;
+}
+.ember-btn::before, .ember-btn::after, .ember-btn__shine {
+  content: ''; position: absolute; pointer-events: none;
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% 50%, calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 50%);
+}
+/* el borde: chapa carmesí, más clara arriba (bisel) */
+.ember-btn::before { inset: 0; z-index: -2; background: linear-gradient(180deg, #ff6b7d 0%, #c4001f 45%, #7a0013 70%, #ff1f45 100%); }
+/* el relleno: hierro oscuro, con la luz que sigue al dedo */
+.ember-btn::after {
+  inset: 1.5px; z-index: -1;
+  clip-path: polygon(calc(var(--cut) - 1px) 0, calc(100% - var(--cut) + 1px) 0, 100% 50%, calc(100% - var(--cut) + 1px) 100%, calc(var(--cut) - 1px) 100%, 0 50%);
+  background:
+    radial-gradient(130px 70px at var(--mx, 50%) var(--my, 120%), rgba(255, 40, 70, 0.42), transparent 70%),
+    linear-gradient(180deg, #2b080d 0%, #120305 55%, #1d0509 100%);
+  transition: background 0.3s;
+}
+.ember-btn__tx { position: relative; display: inline-flex; align-items: center; gap: 14px; text-shadow: 0 0 12px rgba(255, 19, 58, 0.55); white-space: nowrap; }
+.ember-btn__tx::before, .ember-btn__tx::after {
+  content: ''; width: 6px; height: 6px; flex: none; background: #ff2b4d; transform: rotate(45deg);
+  box-shadow: 0 0 6px #ff133a, 0 0 14px #ff133a99; animation: emberRune 2.8s ease-in-out infinite;
+}
+/* un brillo que la recorre cada tanto */
+.ember-btn__shine { inset: 0; z-index: 0; overflow: hidden; }
+.ember-btn__shine::before {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 45%; left: -60%;
+  background: linear-gradient(100deg, transparent, rgba(255, 210, 200, 0.22), transparent);
+  animation: emberSheen 4.2s ease-in-out 1.2s infinite;
+}
+.ember-btn:hover, .ember-btn:focus-visible {
+  letter-spacing: 0.32em; outline: none;
+  filter: drop-shadow(0 0 16px rgba(255, 19, 58, 0.6)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.7));
+}
+.ember-btn:active { transform: scale(0.96); }
+.ember-btn.is-pressed { animation: emberPress 0.55s var(--ease-out); }
+.ember-btn.is-pressed::after { background: radial-gradient(160px 90px at var(--mx, 50%) var(--my, 50%), rgba(255, 70, 90, 0.85), transparent 75%), linear-gradient(180deg, #4a0a14, #1d0509); }
+.ember-btn:disabled { cursor: default; animation: none; }
+@keyframes emberBreath { 50% { filter: drop-shadow(0 0 14px rgba(255, 19, 58, 0.55)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.7)); } }
+@keyframes emberRune { 50% { box-shadow: 0 0 10px #ff133a, 0 0 22px #ff133acc; background: #ff6b7d; } }
+@keyframes emberSheen { 0%, 55% { left: -60%; } 90%, 100% { left: 120%; } }
+@keyframes emberPress { 30% { transform: scale(0.94); filter: drop-shadow(0 0 26px rgba(255, 40, 70, 0.95)) drop-shadow(0 0 4px #fff3); } }
+@media (prefers-reduced-motion: reduce) {
+  .ember-btn, .ember-btn__tx::before, .ember-btn__tx::after, .ember-btn__shine::before { animation: none; }
 }

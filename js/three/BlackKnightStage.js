@@ -415,12 +415,12 @@ export class BlackKnightStage {
       for (const key of ['yaw', 'pitch', 'zoom', 'sx', 'sy']) S[key] = SF[key] + (ST[key] - SF[key]) * e;
       // a mitad del giro se aleja un poco y vuelve a entrar
       const swell = this.reduced ? 0 : Math.sin(u * Math.PI) * 0.14 * Math.min(1, Math.abs(ST.yaw - SF.yaw) * 1.5 + 0.3);
-      const drift = this.reduced ? 0 : Math.sin(time * 0.29) * 0.03;
+      const drift = this.reduced ? 0 : Math.sin(time * 0.29) * 0.02;
       // el caballero gira hacia el que mira; la cámara se corre un poco hacia ese lado
-      const yaw = S.yaw + L.x * 0.42 + drift, pitch = S.pitch + L.y * 0.14;
+      const yaw = S.yaw + L.x * 0.24 + drift, pitch = S.pitch + L.y * 0.12;
       // y la cabeza busca a la cámara: aunque lo veas de costado, te termina mirando
       this.head.s = (this.head.s ?? 0) + (S.yaw * 0.7 - (this.head.s ?? 0)) * (1 - Math.exp(-dt * (this.reduced ? 20 : 1.1)));
-      this.pivot.rotation.y = this.head.x * 0.42 * 0.95 + this.head.s;
+      this.pivot.rotation.y = this.head.x * 0.24 * 0.95 + this.head.s;
       this.pivot.rotation.x = -this.head.y * 0.14 * 0.85 - S.pitch * 0.4;
       const cam = this.camera;
       const dist = this.dist * S.zoom * (1 + swell);

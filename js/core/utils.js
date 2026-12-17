@@ -83,3 +83,25 @@ export function deckleEdge(width, height, { seed = 7, step = 18, amp = 2.6, corn
   pushEdge(0, height - corner, 0, corner, 1, 0);
   return `polygon(${pts.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(',')})`;
 }
+
+/** Botón de brasa: la luz sigue al dedo / al mouse y el toque lo hace destellar. */
+export function emberButton(btn) {
+  if (!btn || btn._ember) return btn;
+  btn._ember = true;
+  const at = (ev) => {
+    const r = btn.getBoundingClientRect();
+    btn.style.setProperty('--mx', `${(((ev.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+    btn.style.setProperty('--my', `${(((ev.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+  };
+  btn.addEventListener('pointermove', at);
+  btn.addEventListener('pointerleave', () => { btn.style.removeProperty('--mx'); btn.style.removeProperty('--my'); });
+  btn.addEventListener('pointerdown', (ev) => {
+    if (btn.disabled) return;
+    at(ev);
+    btn.classList.remove('is-pressed');
+    void btn.offsetWidth;
+    btn.classList.add('is-pressed');
+  });
+  btn.addEventListener('animationend', (ev) => { if (ev.animationName === 'emberPress') btn.classList.remove('is-pressed'); });
+  return btn;
+}
