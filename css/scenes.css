@@ -432,6 +432,12 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 .is-restored .statues__hint { opacity: 0; transition-delay: 0s; }
 .is-restored .statues__done { opacity: 1; transform: none; }
 .statues__hint { grid-area: 1 / 1; }
+/* armado el guardián: primer plano y el botón para seguir */
+.statues__pieces, .statues__next { grid-area: 2 / 1; }
+.statues__next { opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity 0.9s var(--ease), transform 0.9s var(--ease-out), filter 0.3s, letter-spacing 0.45s var(--ease-out); }
+.is-closeup .statues__next { opacity: 1; transform: none; pointer-events: auto; transition-delay: 0.3s; }
+.is-restored .statues__pieces { pointer-events: none; }
+.is-zooming .statues__sub, .is-zooming .statues__rule { opacity: 0; transition-delay: 0s; }
 
 /* los cuatro pedazos: marcas que se llenan al volver a su lugar (y atajo de teclado) */
 .statues__frags { list-style: none; margin: 0; padding: 0; display: flex; gap: 12px; opacity: 0; transition: opacity 0.8s var(--ease) 1s; }

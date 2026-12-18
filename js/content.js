@@ -115,6 +115,7 @@ export const TEXT = {
     loading: 'despertando a los guardianes…',
     hint: 'Arrastrá los pedazos · deslizá para girar',
     done: 'El guardián se alza.',
+    next: 'CONTINUAR',
     fragments: 'Pedazos de la estatua',
     place: 'Devolver a su lugar:',
     inPlace: 'en su lugar',

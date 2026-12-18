@@ -714,6 +714,22 @@ export class StatueStage {
     if (!this.reduced) this._burst(this.bust.localToWorld(new THREE.Vector3(0, 0.55, 0.1)), 50, 1.6);
   }
 
+  /** Primer plano del guardián entero: la cámara se acerca hasta que el busto llena la pantalla. */
+  closeUp(ms = 2600) {
+    if (!this.bust) return Promise.resolve();
+    this.bust.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(this.bust);
+    const size = box.getSize(new THREE.Vector3());
+    const look = box.getCenter(new THREE.Vector3());
+    look.y += size.y * 0.04; // un poco hacia la cara
+    const cam = this.camera;
+    const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    const half = Math.max((size.y * 0.5) / 0.86, (size.x * 0.5) / 0.97 / cam.aspect);
+    const view = { look, dist: half / tan + size.z * 0.5, yaw: 0, off: 0 };
+    if (this.reduced) { this.view = view; return Promise.resolve(); }
+    return this._flyTo(view, ms);
+  }
+
   /** Una vuelta entera alrededor del guardián ya entero (termina de frente). */
   async showcaseTurn(ms = 4200) {
     if (this.reduced) return;

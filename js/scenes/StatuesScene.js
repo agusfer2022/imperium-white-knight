@@ -5,7 +5,7 @@
    lugar. Cuando el guardián vuelve a estar entero, se abre la cerradura (02). */
 import { TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
-import { el, wait, haptic, reducedMotion, escapeHTML as e, askMotionPermission } from '../core/utils.js';
+import { el, wait, haptic, reducedMotion, escapeHTML as e, askMotionPermission, emberButton } from '../core/utils.js';
 import { hint } from '../core/icons.js';
 import { Smoke2D } from '../core/smoke2d.js';
 
@@ -49,12 +49,20 @@ export class StatuesScene {
               <p class="statues__count" aria-hidden="true">${e(T.count(0, ORDER.length))}</p>
               <ol class="statues__frags" aria-label="${e(T.fragments)}">${chips}</ol>
             </div>
+            <button class="ember-btn statues__next" type="button" tabindex="-1"><span class="ember-btn__shine" aria-hidden="true"></span><span class="ember-btn__tx">${e(T.next)}</span></button>
           </footer>
         </div>
         <p class="sr-only" id="statues-kbd">${e(T.kbd)}</p>
         <p class="sr-only statues__status" aria-live="polite"></p>
       </section>`);
     this.gl = root.querySelector('.statues__gl');
+    this.nextBtn = emberButton(root.querySelector('.statues__next'));
+    this.nextBtn.addEventListener('click', () => {
+      if (!this.root?.classList.contains('is-closeup') || this._leaving) return;
+      this._leaving = true;
+      haptic(12);
+      this.manager.next();
+    });
     this.status = root.querySelector('.statues__status');
     this.count = root.querySelector('.statues__count');
     this.chips = new Map([...root.querySelectorAll('.frag')].map((b) => [b.dataset.piece, b]));
@@ -164,10 +172,17 @@ export class StatuesScene {
     this.smoke?.burst(22, (w, h) => ({ x: w * (0.3 + Math.random() * 0.4), y: h * (0.45 + Math.random() * 0.2) }));
     await this.stage?.restore();
     if (this.revisit) return; // las flechas llevan a donde quiera
-    // una vuelta de 360° para verlo entero antes de seguir
+    // una vuelta de 360° para verlo entero…
     await this.stage?.showcaseTurn();
-    await wait(500);
-    if (this.root) this.manager.next();
+    if (!this.root) return;
+    // …y la cámara se acerca hasta tenerlo en primer plano. Recién ahí se sigue (con el botón).
+    this.root.classList.add('is-zooming');
+    audio.play('whoosh');
+    await this.stage?.closeUp();
+    if (!this.root) return;
+    this.root.classList.add('is-closeup');
+    this.nextBtn.tabIndex = 0;
+    this.nextBtn.focus({ preventScroll: true, focusVisible: false });
   }
 
   _fallback() {
