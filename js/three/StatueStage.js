@@ -46,13 +46,21 @@ const F = {
   granate:  { tint: '#5c0714', metal: 0.55, rough: 0.3, env: 1.4, rim: 1.0 },
   sangre:   { tint: '#c4122e', metal: 0.85, rough: 0.34, env: 1.3 },
   cobrizo:  { tint: '#b4553a', metal: 0.9, rough: 0.4, env: 1.3 },
+  // tonos de la marca Imperium (imperium-web · /estilos)
+  negro:    { tint: '#0A0A0A', metal: 0.45, rough: 0.2, env: 1.5, rim: 0.8 },             // Negro + brillo carmesí
+  elevado:  { tint: '#121212', metal: 0.9, rough: 0.32, env: 1.4 },                        // Negro elevado
+  hueso2:   { tint: '#F4F1EC', metal: 0, rough: 0.5, env: 1 },                             // Hueso
+  gris:     { tint: '#8D8A86', metal: 0.85, rough: 0.4, env: 1.3 },                        // Gris
+  rojo:     { tint: '#FF133A', metal: 0.3, rough: 0.26, env: 1.4 },                        // Carmesí
+  profundo: { tint: '#1C0408', metal: 0.5, rough: 0.28, env: 1.4, rim: 0.75 },              // Carmesí profundo + brillo
+  unico:    { tint: '#e0a84a', metal: 0.95, rough: 0.3, env: 1.4, rim: 0.55, rimColor: [0.9, 0.57, 0.18] }, // la pieza única: brillo dorado
   cromo:    { tint: '#1c1c20', metal: 1, rough: 0.16, env: 1.6, rim: 0.9 },
 };
 
 /* Paletas del panteón: los dos guardianes de adelante, las filas que se pierden atrás
    (se repiten en ese orden), el filete de los pedestales y las luces de color del pasillo. */
 export const PALETTES = {
-  imperio:   { front: ['bronce', 'acero'], rows: ['jade', 'carmesi', 'acero', 'bronce', 'granate', 'jade', 'oro', 'sangre', 'plata', 'obsidiana', 'bronce', 'rubi'], trim: '#a8835a', lights: ['#ff133a', '#ffb070'], fog: '#0b0908' },
+  imperio:   { front: ['bronce', 'acero'], rows: ['negro', 'jade', 'hueso2', 'acero', 'profundo', 'bronce', 'gris', 'rojo', 'jade', 'negro', 'unico', 'elevado', 'bronce', 'profundo'], trim: '#a8835a', lights: ['#FF133A', '#f3c776'], fog: '#0A0A0A' },
   joyas:     { front: ['jade', 'lapis'], rows: ['amatista', 'jade', 'rubi', 'lapis', 'oro'], trim: '#d4ad62', lights: ['#7a5cff', '#2ad6a0'], fog: '#07080c' },
   reliquias: { front: ['patina', 'cobre'], rows: ['plata', 'patina', 'obsidiana', 'cobre', 'hueso'], trim: '#7f9a8f', lights: ['#46c9a8', '#ff9a52'], fog: '#070a09' },
   carmesi:   { front: ['carmesi', 'cromo'], rows: ['hueso', 'carmesi', 'oro', 'cromo', 'carmesi'], trim: '#c9a25a', lights: ['#ff133a', '#ff5a3c'], fog: '#0d0606' },
@@ -61,16 +69,17 @@ const ROWS = 8;
 const ROW_DIM = 0.5; // las filas, más apagadas que los guardianes principales
 
 /** Borde rojo encendido (como la luz carmesí de Imperium): brilla donde la superficie se da vuelta. */
-function redRim(mat, k = 1) {
+function redRim(mat, k = 1, color = [1, 0.012, 0.045]) { // #FF133A en lineal
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.rimK = { value: k };
+    sh.uniforms.rimC = { value: new THREE.Vector3(...color) };
     sh.fragmentShader = sh.fragmentShader
-      .replace('void main() {', 'uniform float rimK;\nvoid main() {')
+      .replace('void main() {', 'uniform float rimK;\nuniform vec3 rimC;\nvoid main() {')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6);
-      totalEmissiveRadiance += vec3(1.0, 0.05, 0.1) * rimF * rimK * 1.25;`);
+      totalEmissiveRadiance += rimC * rimF * rimK * 1.25;`);
   };
-  mat.customProgramCacheKey = () => `rim${k}`;
+  mat.customProgramCacheKey = () => 'rim';
 } // guardianes por fila (el resto lo hace la niebla)
 const paletteName = () => {
   const q = new URLSearchParams(location.search).get('paleta');
@@ -840,7 +849,7 @@ export class StatueStage {
       const mat = new THREE.MeshStandardMaterial({
         color: new THREE.Color(f.tint).multiplyScalar(ROW_DIM), metalness: f.metal, roughness: Math.min(1, f.rough + 0.08), envMapIntensity: f.env * 0.7,
       });
-      if (f.rim) redRim(mat, f.rim);
+      if (f.rim) redRim(mat, f.rim, f.rimColor);
       const im = new THREE.InstancedMesh(geo, mat, list.length);
       list.forEach((p, i) => {
         m4.compose(new THREE.Vector3(p.x, PLINTH_H * 0.96, p.z), q.setFromAxisAngle(up, p.yaw), sc);
