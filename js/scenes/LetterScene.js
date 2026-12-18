@@ -4,7 +4,7 @@
    Al final aparece I HAVE READ MY STORY, que dispara la escena 04. */
 import { TEXT, LETTER_TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
-import { el, wait, haptic, deckleEdge, reducedMotion, escapeHTML as e } from '../core/utils.js';
+import { el, wait, haptic, deckleEdge, reducedMotion, escapeHTML as e, emberButton } from '../core/utils.js';
 import { iso, arrow, hint } from '../core/icons.js';
 import { DisintegrationTransition } from './DisintegrationTransition.js';
 import { Envelope } from './Envelope.js';
@@ -83,17 +83,19 @@ export class LetterScene {
           </div>
 
           <div class="letter__end">
-            <button class="stamp-btn stamp-btn--bone letter__cta" type="button" tabindex="-1">
-              <span class="stamp-btn__ink">${e(t.cta)} ${arrow()}</span>
+            <button class="ember-btn letter__cta" type="button" tabindex="-1">
+              <span class="ember-btn__shine" aria-hidden="true"></span><span class="ember-btn__tx">${e(t.cta)}</span>
             </button>
           </div>
         </div>
         ${hint('down', e(t.scrollHint), 'letter__hint')}
+        <div class="letter__progress" aria-hidden="true"><i></i></div>
       </section>`);
 
     this.paper = root.querySelector('.letter__paper');
     this.unfold = root.querySelector('.letter__unfold');
-    this.cta = root.querySelector('.letter__cta');
+    this.cta = emberButton(root.querySelector('.letter__cta'));
+    this.progress = root.querySelector('.letter__progress i');
     this.endZone = root.querySelector('.letter__end');
 
     this.cta.addEventListener('click', () => this.finish());
@@ -148,6 +150,12 @@ export class LetterScene {
 
     root.addEventListener('scroll', () => {
       if (root.scrollTop > 40) root.classList.add('has-scrolled');
+      // cuánto se leyó (una línea carmesí arriba) y, en el medio de la lectura, los botones
+      // de navegación se apartan para no tapar el texto
+      const max = Math.max(1, root.scrollHeight - root.clientHeight);
+      const k = Math.min(1, root.scrollTop / max);
+      if (this.progress) this.progress.style.transform = `scaleX(${k.toFixed(4)})`;
+      document.body.classList.toggle('is-reading', !root.classList.contains('is-envelope') && k < 0.93);
       // el pergamino cruje un poco al moverlo
       const now = performance.now();
       const dy = Math.abs(root.scrollTop - (this._lastTop ?? root.scrollTop));
@@ -175,6 +183,8 @@ export class LetterScene {
     this.root.classList.add('is-open');
     await wait(reducedMotion() ? 0 : 450);
     this._startInk?.();
+    // con la carta abierta, los botones de navegación no tapan el texto (vuelven al final)
+    if (this.root && !this.ready) document.body.classList.add('is-reading');
   }
 
   async finish() {
@@ -189,6 +199,7 @@ export class LetterScene {
 
   /** ESCENA 04 — la desintegración es la salida de la carta. */
   async leave(nextName) {
+    document.body.classList.remove('is-reading');
     this.root.classList.add('is-leaving');
     // hacia atrás (con las flechas) la carta sólo se desvanece
     if (nextName !== 'knight') {
@@ -208,6 +219,7 @@ export class LetterScene {
   }
 
   destroy() {
+    document.body.classList.remove('is-reading');
     this.root = null;
     this.ro?.disconnect();
     this.inkIO?.disconnect();

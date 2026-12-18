@@ -644,6 +644,15 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 .letter__seal { position: absolute; z-index: 3; right: 24px; bottom: -20px; rotate: -10deg; }
 
 .letter__end { min-height: 38vh; display: grid; place-items: center; padding: 60px 0 20px; }
+.letter__cta { min-width: 260px; min-height: 56px; font-size: 0.9rem; letter-spacing: 0.26em; }
+/* lo leído: una línea carmesí debajo del cromo */
+.letter__progress { position: fixed; z-index: 40; left: 0; right: 0; top: calc(40px + var(--safe-top)); height: 2px; background: #ffffff0d; opacity: 0; transition: opacity 0.6s var(--ease); pointer-events: none; }
+.letter__progress i { display: block; height: 100%; background: linear-gradient(90deg, #8a0a1f, #ff133a); box-shadow: 0 0 8px #ff133a; transform: scaleX(0); transform-origin: 0 50%; }
+.is-open .letter__progress { opacity: 1; }
+.is-leaving .letter__progress { opacity: 0; }
+/* mientras se lee, los botones de navegación se apartan (vuelven al principio y al final) */
+body.is-reading .nav__btn { opacity: 0; pointer-events: none; transform: translateY(10px); transition: opacity 0.4s var(--ease), transform 0.4s var(--ease); }
+.nav__btn { transition: opacity 0.4s var(--ease), transform 0.4s var(--ease); }
 .letter__cta { opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity 0.9s var(--ease), transform 0.9s var(--ease-out); }
 .is-end .letter__cta { opacity: 1; transform: none; pointer-events: auto; }
 
@@ -1023,6 +1032,10 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
   transition: opacity 0.8s var(--ease);
 }
 .env.is-gone { opacity: 0; pointer-events: none; }
+.env::before { /* una luz tibia sobre la mesa y los bordes en negro */
+  content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background: radial-gradient(60% 34% at 50% 50%, #ffd9a012, transparent 70%), radial-gradient(130% 90% at 50% 50%, transparent 55%, #000b 100%);
+}
 
 /* la mano con guantelete que entrega el sobre (foto 9:16, alto completo) */
 .env__hand {
