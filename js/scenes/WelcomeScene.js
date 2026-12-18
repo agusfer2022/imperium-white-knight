@@ -112,7 +112,7 @@ export class WelcomeScene {
     emberButton(this.cta);
     // el aviso de auriculares: su botón también habilita el sonido y el permiso de movimiento
     this._gated = true;
-    const enter = emberButton(root.querySelector('.welcome__enter'));
+    const enter = emberButton(root.querySelector('.welcome__enter'), { sfx: null }); // suena «gate» al abrir
     root.querySelector('.welcome__gate').addEventListener('click', (ev) => {
       ev.stopPropagation();
       audio.unlock();
@@ -192,7 +192,7 @@ export class WelcomeScene {
     const r = this.root;
     if (!r || !this._gated) return;
     this._gated = false;
-    audio.play('chime');
+    audio.play('gate');
     haptic([14, 30, 14]);
     r.classList.add('is-entered');
     this._wakeUp();

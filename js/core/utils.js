@@ -86,7 +86,7 @@ export function deckleEdge(width, height, { seed = 7, step = 18, amp = 2.6, corn
 }
 
 /** Botón de brasa: la luz sigue al dedo / al mouse y el toque lo hace destellar. */
-export function emberButton(btn) {
+export function emberButton(btn, { sfx = 'button' } = {}) {
   if (!btn || btn._ember) return btn;
   btn._ember = true;
   const at = (ev) => {
@@ -104,7 +104,7 @@ export function emberButton(btn) {
     btn.classList.add('is-pressed');
   });
   // el golpe de metal (después de los demás manejadores: así el sonido ya está habilitado)
-  btn.addEventListener('click', () => { if (!btn.disabled) setTimeout(() => audio.play('button'), 0); });
+  if (sfx) btn.addEventListener('click', () => { if (!btn.disabled) setTimeout(() => audio.play(sfx), 0); });
   btn.addEventListener('animationend', (ev) => { if (ev.animationName === 'emberPress') btn.classList.remove('is-pressed'); });
   return btn;
 }
