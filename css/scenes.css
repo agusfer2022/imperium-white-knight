@@ -413,7 +413,7 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
   -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 30%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, #000 30%, transparent 100%);
   transition: opacity 1.2s var(--ease);
 }
-.is-zooming .statues__gl::after, .is-restored .statues__gl::after { opacity: 0; }
+.is-zooming .statues__gl::after, .is-restored .statues__gl::after, .is-diving .statues__gl::after { opacity: 0; }
 .statues__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; -webkit-mask-image: linear-gradient(180deg, transparent, #000 7%, #000 86%, transparent); mask-image: linear-gradient(180deg, transparent, #000 7%, #000 86%, transparent); opacity: 0; transition: opacity 1.4s var(--ease); }
 .is-loaded .statues__canvas { opacity: 1; }
 .statues__canvas { cursor: grab; }

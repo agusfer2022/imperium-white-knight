@@ -34,7 +34,7 @@ const F = {
   acero:    { tint: '#4a5058', metal: 0.75, rough: 0.42, env: 1.2 },
   oro:      { tint: '#c9a25a', metal: 0.95, rough: 0.3, env: 1.4 },
   plata:    { tint: '#b9bec6', metal: 0.95, rough: 0.28, env: 1.3 },
-  obsidiana:{ tint: '#151417', metal: 0.35, rough: 0.16, env: 1.6 },
+  obsidiana:{ tint: '#151417', metal: 0.35, rough: 0.16, env: 1.6, rim: 0.9 },
   jade:     { tint: '#2f7a5d', metal: 0.15, rough: 0.22, env: 1.5 },
   lapis:    { tint: '#2a4596', metal: 0.15, rough: 0.24, env: 1.5 },
   amatista: { tint: '#62408f', metal: 0.15, rough: 0.22, env: 1.5 },
@@ -42,22 +42,36 @@ const F = {
   patina:   { tint: '#5a9a88', metal: 0.55, rough: 0.62, env: 1.1 },
   cobre:    { tint: '#a0603c', metal: 0.88, rough: 0.48, env: 1.3 },
   hueso:    { tint: '#ddd2bd', metal: 0, rough: 0.52, env: 1 },
-  carmesi:  { tint: '#a10a22', metal: 0.3, rough: 0.22, env: 1.4 },
-  granate:  { tint: '#5c0714', metal: 0.55, rough: 0.3, env: 1.4 },
+  carmesi:  { tint: '#a10a22', metal: 0.3, rough: 0.22, env: 1.4, rim: 0.6 },
+  granate:  { tint: '#5c0714', metal: 0.55, rough: 0.3, env: 1.4, rim: 1.0 },
   sangre:   { tint: '#c4122e', metal: 0.85, rough: 0.34, env: 1.3 },
   cobrizo:  { tint: '#b4553a', metal: 0.9, rough: 0.4, env: 1.3 },
-  cromo:    { tint: '#1c1c20', metal: 1, rough: 0.16, env: 1.6 },
+  cromo:    { tint: '#1c1c20', metal: 1, rough: 0.16, env: 1.6, rim: 0.9 },
 };
 
 /* Paletas del panteón: los dos guardianes de adelante, las filas que se pierden atrás
    (se repiten en ese orden), el filete de los pedestales y las luces de color del pasillo. */
 export const PALETTES = {
-  imperio:   { front: ['bronce', 'acero'], rows: ['oro', 'carmesi', 'acero', 'granate', 'bronce', 'sangre', 'obsidiana', 'rubi', 'plata', 'cobrizo'], trim: '#a8835a', lights: ['#ff133a', '#ffb070'], fog: '#0b0908' },
+  imperio:   { front: ['bronce', 'acero'], rows: ['jade', 'carmesi', 'acero', 'bronce', 'granate', 'jade', 'oro', 'sangre', 'plata', 'obsidiana', 'bronce', 'rubi'], trim: '#a8835a', lights: ['#ff133a', '#ffb070'], fog: '#0b0908' },
   joyas:     { front: ['jade', 'lapis'], rows: ['amatista', 'jade', 'rubi', 'lapis', 'oro'], trim: '#d4ad62', lights: ['#7a5cff', '#2ad6a0'], fog: '#07080c' },
   reliquias: { front: ['patina', 'cobre'], rows: ['plata', 'patina', 'obsidiana', 'cobre', 'hueso'], trim: '#7f9a8f', lights: ['#46c9a8', '#ff9a52'], fog: '#070a09' },
   carmesi:   { front: ['carmesi', 'cromo'], rows: ['hueso', 'carmesi', 'oro', 'cromo', 'carmesi'], trim: '#c9a25a', lights: ['#ff133a', '#ff5a3c'], fog: '#0d0606' },
 };
-const ROWS = 8; // guardianes por fila (el resto lo hace la niebla)
+const ROWS = 8;
+const ROW_DIM = 0.5; // las filas, más apagadas que los guardianes principales
+
+/** Borde rojo encendido (como la luz carmesí de Imperium): brilla donde la superficie se da vuelta. */
+function redRim(mat, k = 1) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.rimK = { value: k };
+    sh.fragmentShader = sh.fragmentShader
+      .replace('void main() {', 'uniform float rimK;\nvoid main() {')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      float rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6);
+      totalEmissiveRadiance += vec3(1.0, 0.05, 0.1) * rimF * rimK * 1.25;`);
+  };
+  mat.customProgramCacheKey = () => `rim${k}`;
+} // guardianes por fila (el resto lo hace la niebla)
 const paletteName = () => {
   const q = new URLSearchParams(location.search).get('paleta');
   return q && PALETTES[q] ? q : 'imperio';
@@ -415,6 +429,22 @@ export class StatueStage {
     if (this.reduced || !this.base) return;
     this.touring = true;
     this.opts.onTour?.(true);
+    // primero, un viaje rápido por el pasillo hasta el fondo de las filas… y de vuelta
+    await this._rowsReady;
+    if (this.rows && this.touring) {
+      await new Promise((r) => setTimeout(r, 700)); // que el lienzo termine de aparecer
+      if (!this.touring) return;
+      this.opts.onDive?.(true);
+      // a lo largo de la fila izquierda: los guardianes quedan en hilera, alejándose
+      const kx = Math.round(ROWS * 0.75);
+      await this._flyTo({ look: new THREE.Vector3(-(1.0 + kx * 0.13), PLINTH_H + 0.6, -0.78 - kx * 1.22), dist: 4.1, yaw: 0.12, off: 0 }, 1800);
+      if (!this.touring) { this.opts.onDive?.(false); return; }
+      await new Promise((r) => setTimeout(r, 350));
+      await this._flyTo(null, 1500);
+      this.opts.onDive?.(false);
+      if (!this.touring) return;
+      await new Promise((r) => setTimeout(r, 300));
+    }
     for (const f of FLANKS) {
       await this._flyTo(this._flankView(f), this.view ? 2000 : 1500);
       if (!this.touring) return;
@@ -430,7 +460,7 @@ export class StatueStage {
   endTour() {
     if (!this.touring) return;
     this.touring = false;
-    this._flyTo(null, 380).then(() => this.opts.onTour?.(false));
+    this._flyTo(null, 380).then(() => { this.opts.onDive?.(false); this.opts.onTour?.(false); });
   }
 
   _placeCamera(sway) {
@@ -787,7 +817,7 @@ export class StatueStage {
     const spots = [];
     for (const side of [-1, 1]) {
       for (let k = 1; k <= ROWS; k++) {
-        spots.push({ x: side * (1.0 + k * 0.02), z: -0.78 - k * 1.22, yaw: -side * 0.42, fin: pal.rows[(k - 1 + (side > 0 ? 1 : 0)) % pal.rows.length] });
+        spots.push({ x: side * (1.0 + k * 0.13), z: -0.78 - k * 1.22, yaw: -side * 0.42, fin: pal.rows[(k - 1 + (side > 0 ? 1 : 0)) % pal.rows.length] });
       }
     }
     // pedestales (cuerpo y filete) instanciados
@@ -806,7 +836,11 @@ export class StatueStage {
     spots.forEach((p) => (byFin[p.fin] ||= []).push(p));
     for (const [fin, list] of Object.entries(byFin)) {
       const f = F[fin];
-      const mat = new THREE.MeshStandardMaterial({ color: f.tint, metalness: f.metal, roughness: f.rough, envMapIntensity: f.env });
+      // más oscuros que los de adelante: acompañan sin robar el foco
+      const mat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(f.tint).multiplyScalar(ROW_DIM), metalness: f.metal, roughness: Math.min(1, f.rough + 0.08), envMapIntensity: f.env * 0.7,
+      });
+      if (f.rim) redRim(mat, f.rim);
       const im = new THREE.InstancedMesh(geo, mat, list.length);
       list.forEach((p, i) => {
         m4.compose(new THREE.Vector3(p.x, PLINTH_H * 0.96, p.z), q.setFromAxisAngle(up, p.yaw), sc);

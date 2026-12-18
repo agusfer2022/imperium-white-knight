@@ -120,6 +120,7 @@ export class StatuesScene {
         onLand: (_, impact) => audio.play(impact > 1.4 ? 'thud' : 'scrape'),
         onPlace: (name, n, total) => this._placed(name, n, total),
         onTour: (on) => this.root?.classList.toggle('is-touring', on),
+        onDive: (on) => { this.root?.classList.toggle('is-diving', on); if (on) audio.play('whoosh'); },
       });
       this.stage = stage;
       await stage.load();
