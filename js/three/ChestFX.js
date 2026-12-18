@@ -332,7 +332,7 @@ export class Ornaments {
     this.ray = new THREE.Raycaster();
     this.drag = null;
     // el piso es una elipse: más ancho hacia adelante (donde Juan las ve rodar)
-    this.R = 2.05;
+    this.R = 1.68; // a lo ancho: que no se escapen por los costados de la pantalla
     this.RZ = 3.5;
   }
 

@@ -370,7 +370,7 @@ export class KnightStage {
       const a = { H: 2.75, W: 3.05, cy: 1.3, elev: 0.62 };
       const b = { H: 3.45, W: 3.1, cy: 1.62, elev: 0.5 };
       // Fuera de la caja: el Funko flota sobre el cofre y la cámara sube a buscarlo.
-      const c = { H: 4.75, W: 3.2, cy: 2.12, elev: 0.26 };
+      const c = { H: 4.4, W: 3.1, cy: 2.18, elev: 0.24 };
       const t = this.frameT || 0;
       const u = this.liftT || 0;
       F = {};

@@ -4,7 +4,7 @@
    y queda para girarla con el dedo. */
 import { TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
-import { el, wait, reducedMotion, haptic, escapeHTML } from '../core/utils.js';
+import { el, wait, reducedMotion, haptic, escapeHTML, emberButton } from '../core/utils.js';
 import { iso, hint } from '../core/icons.js';
 import { Smoke2D } from '../core/smoke2d.js';
 
@@ -49,6 +49,7 @@ export class WhiteKnightScene {
         <div class="knight__plaque">
           <div class="knight__tag"><span class="knight__tagnum">${T.tag}</span>${iso('knight__iso')}</div>
           <h2 class="knight__title" id="knight-title">${T.title}</h2>
+          <span class="statues__rule knight__rule" aria-hidden="true"><i></i></span>
           <div class="knight__lines">
             <p class="knight__l1">${T.line1}</p>
             <p class="knight__l2">${T.line2}</p>
@@ -63,12 +64,8 @@ export class WhiteKnightScene {
             </ul>
           </div>
           <div class="knight__actions">
-            <button class="stamp-btn stamp-btn--bone knight__cta" type="button" tabindex="-1">
-              <span class="stamp-btn__ink">${T.cta}</span>
-            </button>
-            <button class="stamp-btn knight__open" type="button" tabindex="-1">
-              <span class="stamp-btn__ink">${T.open}</span>
-            </button>
+            <button class="ember-btn knight__cta" type="button" tabindex="-1">${T.cta}</button>
+            <button class="ember-btn knight__open" type="button" tabindex="-1">${T.open}</button>
           </div>
         </div>
         <p class="knight__shout" aria-live="polite"><span></span></p>
@@ -78,9 +75,9 @@ export class WhiteKnightScene {
       </section>`);
     this.root = root;
     this.gl = root.querySelector('.knight__gl');
-    this.cta = root.querySelector('.knight__cta');
+    this.cta = emberButton(root.querySelector('.knight__cta'));
     this.cta.addEventListener('click', () => this.close());
-    this.openBtn = root.querySelector('.knight__open');
+    this.openBtn = emberButton(root.querySelector('.knight__open'));
     this.openBtn.addEventListener('click', () => this._open());
     this.liftBtn = root.querySelector('.knight__lift');
     this.liftBtn.addEventListener('click', () => this._lift());
