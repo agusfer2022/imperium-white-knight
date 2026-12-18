@@ -7,7 +7,8 @@
    base · maskL · maskR · crownL · crownR. Ensamblados forman el busto entero. */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { STATUE_MODEL_URL } from '../config.js';
+import { STATUE_MODEL_URL, STATUE_FAR_URL } from '../config.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const PLINTH_H = 0.34;
 const PIECES = ['maskL', 'maskR', 'crownL', 'crownR'];
@@ -21,11 +22,43 @@ const SCATTER = {
   crownR: { pos: [0.62, -PLINTH_H, 0.98], rot: [-0.3, -1.8, -1.2] },
 };
 
-/* Los otros dos guardianes. */
+/* Los otros dos guardianes (el color sale de la paleta). */
 const FLANKS = [
-  { x: -0.9, z: -0.78, yaw: 0.38, tint: '#b58d5e', metal: 0.9, rough: 0.5, env: 1.3 },  // bronce antiguo
-  { x: 0.9, z: -0.78, yaw: -0.38, tint: '#4a5058', metal: 0.75, rough: 0.42, env: 1.2 }, // acero oscuro
+  { x: -0.9, z: -0.78, yaw: 0.38 },
+  { x: 0.9, z: -0.78, yaw: -0.38 },
 ];
+
+/* Acabados: color, metal, rugosidad, reflejo. */
+const F = {
+  bronce:   { tint: '#b58d5e', metal: 0.9, rough: 0.5, env: 1.3 },
+  acero:    { tint: '#4a5058', metal: 0.75, rough: 0.42, env: 1.2 },
+  oro:      { tint: '#c9a25a', metal: 0.95, rough: 0.3, env: 1.4 },
+  plata:    { tint: '#b9bec6', metal: 0.95, rough: 0.28, env: 1.3 },
+  obsidiana:{ tint: '#151417', metal: 0.35, rough: 0.16, env: 1.6 },
+  jade:     { tint: '#2f7a5d', metal: 0.15, rough: 0.22, env: 1.5 },
+  lapis:    { tint: '#2a4596', metal: 0.15, rough: 0.24, env: 1.5 },
+  amatista: { tint: '#62408f', metal: 0.15, rough: 0.22, env: 1.5 },
+  rubi:     { tint: '#8e1027', metal: 0.2, rough: 0.2, env: 1.5 },
+  patina:   { tint: '#5a9a88', metal: 0.55, rough: 0.62, env: 1.1 },
+  cobre:    { tint: '#a0603c', metal: 0.88, rough: 0.48, env: 1.3 },
+  hueso:    { tint: '#ddd2bd', metal: 0, rough: 0.52, env: 1 },
+  carmesi:  { tint: '#a10a22', metal: 0.3, rough: 0.22, env: 1.4 },
+  cromo:    { tint: '#1c1c20', metal: 1, rough: 0.16, env: 1.6 },
+};
+
+/* Paletas del panteón: los dos guardianes de adelante, las filas que se pierden atrás
+   (se repiten en ese orden), el filete de los pedestales y las luces de color del pasillo. */
+export const PALETTES = {
+  imperio:   { front: ['bronce', 'acero'], rows: ['oro', 'acero', 'bronce', 'obsidiana', 'plata'], trim: '#a8835a', lights: ['#ff133a', '#ffb070'], fog: '#0b0908' },
+  joyas:     { front: ['jade', 'lapis'], rows: ['amatista', 'jade', 'rubi', 'lapis', 'oro'], trim: '#d4ad62', lights: ['#7a5cff', '#2ad6a0'], fog: '#07080c' },
+  reliquias: { front: ['patina', 'cobre'], rows: ['plata', 'patina', 'obsidiana', 'cobre', 'hueso'], trim: '#7f9a8f', lights: ['#46c9a8', '#ff9a52'], fog: '#070a09' },
+  carmesi:   { front: ['carmesi', 'cromo'], rows: ['hueso', 'carmesi', 'oro', 'cromo', 'carmesi'], trim: '#c9a25a', lights: ['#ff133a', '#ff5a3c'], fog: '#0d0606' },
+};
+const ROWS = 9; // guardianes por fila (el resto lo hace la niebla)
+const paletteName = () => {
+  const q = new URLSearchParams(location.search).get('paleta');
+  return q && PALETTES[q] ? q : 'imperio';
+};
 
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -97,6 +130,7 @@ export class StatueStage {
     this.scene.environment = this.envRT.texture;
     this.scene.environmentIntensity = 0.45;
 
+    this.palette = PALETTES[opts.palette] || PALETTES[paletteName()];
     this._buildLights();
     this._buildSet();
 
@@ -163,7 +197,7 @@ export class StatueStage {
     this.blobMat = new THREE.MeshBasicMaterial({ map: this.blobTex, transparent: true, depthWrite: false, toneMapped: false });
 
     const stone = new THREE.MeshStandardMaterial({ color: '#100f0e', roughness: 0.9, metalness: 0.05 });
-    const trim = new THREE.MeshStandardMaterial({ color: '#a8835a', roughness: 0.38, metalness: 0.9 });
+    const trim = new THREE.MeshStandardMaterial({ color: this.palette.trim, roughness: 0.38, metalness: 0.9 });
     this.plinthMats = [stone, trim];
     this.flankFade = FLANKS.map(() => ({ mats: [], k: 0 }));
     const plinth = (x, z, yaw, sc, fi) => {
@@ -207,7 +241,8 @@ export class StatueStage {
 
     // Los dos guardianes enteros, cada uno de su metal.
     this.flankMats = [];
-    FLANKS.forEach((f) => {
+    FLANKS.forEach((fl, i) => {
+      const f = { ...fl, ...F[this.palette.front[i]] };
       const mat = marble.clone();
       mat.color.set(f.tint);
       mat.metalness = f.metal;
@@ -224,6 +259,9 @@ export class StatueStage {
       g.scale.setScalar(0.96);
       this.scene.add(g);
     });
+
+    // Detrás, dos filas de guardianes que se pierden en la niebla (no frena la carga).
+    this._rowsReady = this._buildRows().catch((e) => console.warn('[imperium] filas de guardianes', e));
 
     // El guardián caído.
     const bust = new THREE.Group();
@@ -334,6 +372,7 @@ export class StatueStage {
       if (fits) hi = d; else lo = d;
     }
     this.dist = hi;
+    this._fogFrame();
     this._placeCamera(0);
     // Si sobra alto (pantalla angosta), centrar lo encuadrado en vertical.
     let y0 = 1, y1 = -1;
@@ -712,6 +751,84 @@ export class StatueStage {
       this.lookUp = z;
     });
     if (!this.reduced) this._burst(this.bust.localToWorld(new THREE.Vector3(0, 0.55, 0.1)), 50, 1.6);
+  }
+
+  /** Las filas infinitas: cada guardián es una instancia (una llamada de dibujo por acabado). */
+  async _buildRows() {
+    const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+      import('three/addons/loaders/GLTFLoader.js'),
+      import('three/addons/libs/meshopt_decoder.module.js'),
+    ]);
+    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(STATUE_FAR_URL);
+    if (!this.renderer) return;
+    // un solo cuerpo: los cinco pedazos unidos, en coordenadas de la estatua
+    gltf.scene.updateMatrixWorld(true);
+    const parts = [];
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const src = o.geometry;
+      const g = new THREE.BufferGeometry();
+      const pa = src.attributes.position;
+      const pos = new Float32Array(pa.count * 3);
+      for (let i = 0; i < pa.count; i++) { pos[i * 3] = pa.getX(i); pos[i * 3 + 1] = pa.getY(i); pos[i * 3 + 2] = pa.getZ(i); }
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      if (src.index) g.setIndex(Array.from(src.index.array));
+      g.applyMatrix4(o.matrixWorld);
+      g.computeVertexNormals();
+      parts.push(g);
+    });
+    const geo = mergeGeometries(parts, false);
+    parts.forEach((g) => g.dispose());
+    const pal = this.palette;
+    // dónde va cada uno: dos filas que se abren un poco hacia atrás, mirando al pasillo
+    const spots = [];
+    for (const side of [-1, 1]) {
+      for (let k = 1; k <= ROWS; k++) {
+        spots.push({ x: side * (0.95 + k * 0.16), z: -0.78 - k * 1.3, yaw: -side * 0.42, fin: pal.rows[(k - 1 + (side > 0 ? 1 : 0)) % pal.rows.length] });
+      }
+    }
+    // pedestales (cuerpo y filete) instanciados
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(0.96, 0.96, 0.96), up = new THREE.Vector3(0, 1, 0);
+    const plinthBody = new THREE.InstancedMesh(new THREE.BoxGeometry(0.74, PLINTH_H - 0.02, 0.62).translate(0, (PLINTH_H - 0.02) / 2, 0), this.plinthMats[0], spots.length);
+    const plinthBand = new THREE.InstancedMesh(new THREE.BoxGeometry(0.78, 0.03, 0.66).translate(0, PLINTH_H - 0.035, 0), this.plinthMats[1], spots.length);
+    spots.forEach((p, i) => {
+      m4.compose(new THREE.Vector3(p.x, 0, p.z), q.setFromAxisAngle(up, p.yaw), sc);
+      plinthBody.setMatrixAt(i, m4);
+      plinthBand.setMatrixAt(i, m4);
+    });
+    this.rows = new THREE.Group();
+    this.rows.add(plinthBody, plinthBand);
+    // los bustos, agrupados por acabado
+    const byFin = {};
+    spots.forEach((p) => (byFin[p.fin] ||= []).push(p));
+    for (const [fin, list] of Object.entries(byFin)) {
+      const f = F[fin];
+      const mat = new THREE.MeshStandardMaterial({ color: f.tint, metalness: f.metal, roughness: f.rough, envMapIntensity: f.env });
+      const im = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach((p, i) => {
+        m4.compose(new THREE.Vector3(p.x, PLINTH_H * 0.96, p.z), q.setFromAxisAngle(up, p.yaw), sc);
+        im.setMatrixAt(i, m4);
+      });
+      this.rows.add(im);
+    }
+    // luces de color a lo largo del pasillo
+    pal.lights.forEach((c, i) => {
+      const l = new THREE.PointLight(c, 3.2, 5.5, 1.6);
+      l.position.set(i ? 0.6 : -0.6, 1.6, -3.2 - i * 3.4);
+      this.rows.add(l);
+    });
+    this.scene.add(this.rows);
+    // la niebla hace la fila infinita
+    this.scene.fog = new THREE.Fog(pal.fog, 4, 12);
+    this._fogFrame();
+  }
+
+  /** La niebla empieza detrás de los guardianes de adelante, según dónde esté la cámara. */
+  _fogFrame() {
+    if (!this.scene.fog || !this.dist) return;
+    const d = this.dist * (this.zoom || 1);
+    this.scene.fog.near = d + 0.9;
+    this.scene.fog.far = d + 7.5;
   }
 
   /** Primer plano del guardián entero: la cámara se acerca hasta que el busto llena la pantalla. */
