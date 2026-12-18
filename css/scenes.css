@@ -547,11 +547,31 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 @keyframes lockshake { 15% { translate: -9px 0; } 35% { translate: 7px 0; } 55% { translate: -4px 0; } 75% { translate: 2px 0; } }
 .lock__plate.is-granted { box-shadow: 0 0 0 1px #0c0b0b, 0 0 46px #ff133a40, 0 22px 44px -8px #000, inset 0 2px 12px #000c; transition: box-shadow 0.8s; }
 .lock__plate.is-granted .lock__slot { border-color: #ff133a; box-shadow: inset 0 4px 10px #000, inset 0 0 22px #ff133a66, 0 0 16px #ff133a50; transition: all 0.6s; }
+/* cerradura abierta: un emblema encendido (no un botón) */
 .lock__granted {
-  position: absolute; left: 50%; top: calc(100% + 26px); z-index: 400; padding: 10px 20px 9px; font-size: 1.5rem;
-  background: #0c0b0bd9; --r: translate(-50%, 0) rotate(-7deg); transform: var(--r); opacity: 0; pointer-events: none;
+  position: absolute; left: 50%; top: calc(100% + 20px); z-index: 400; width: max-content; translate: -50% 0;
+  display: grid; justify-items: center; gap: 4px; pointer-events: none; opacity: 0;
 }
-.lock__plate.is-granted .lock__granted { animation: slam 0.55s 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.lock__granted::before { /* halo carmesí detrás de la palabra */
+  content: ""; position: absolute; inset: -18px -40px; z-index: -1;
+  background: radial-gradient(closest-side, rgba(255, 19, 58, 0.22), rgba(28, 4, 8, 0.55) 55%, transparent);
+}
+.lock__granted-k { font: 600 0.66rem/1 var(--sans); font-style: normal; letter-spacing: 0.32em; text-transform: uppercase; color: #d2b27a; }
+.lock__granted-k::before, .lock__granted-k::after { content: "—"; margin: 0 0.6em; color: #a8835a; }
+.lock__granted-w {
+  font: 400 clamp(2.5rem, 12.5vw, 3.3rem)/1 var(--serif); font-weight: 400; letter-spacing: 0.16em; margin-right: -0.16em; color: #FF133A;
+  -webkit-text-stroke: 0.02em currentColor;
+  text-shadow: 0 0 6px rgba(255, 19, 58, 0.85), 0 0 22px rgba(255, 19, 58, 0.5), 0 0 48px rgba(255, 19, 58, 0.3), 0 2px 0 #000;
+}
+.lock__granted-r { margin-top: 6px; width: min(56vw, 210px); }
+.lock__plate.is-granted .lock__granted { animation: grantIn 1s 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.lock__plate.is-granted .lock__granted-w { animation: grantGlow 2.6s 1.4s ease-in-out infinite; }
+@keyframes grantIn {
+  0% { opacity: 0; transform: scale(1.35); filter: blur(10px) brightness(2.2); }
+  55% { opacity: 1; filter: blur(0) brightness(1.5); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+@keyframes grantGlow { 50% { text-shadow: 0 0 8px rgba(255, 19, 58, 1), 0 0 30px rgba(255, 19, 58, 0.65), 0 0 64px rgba(255, 19, 58, 0.4), 0 2px 0 #000; } }
 
 .lock__msg { grid-row: 4; min-height: 1.4rem; margin: 10px 0 0; font-size: 1.05rem; font-weight: 600; text-align: center; }
 .lock__hint { grid-row: 5; margin: 2px 0 0; opacity: 0; transition: opacity 0.8s 1.6s var(--ease); }
@@ -636,7 +656,13 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 .letter__head { position: relative; padding-bottom: 14px; margin-bottom: 40px; border-bottom: 1px solid #6b5a4533; }
 .letter__run { margin: 0; width: 66%; display: flex; flex-direction: column; gap: 6px; font: 600 0.66rem/1.4 var(--sans); letter-spacing: 0.14em; color: #3f3122; }
 .letter__run span:first-child { color: var(--red); }
-.letter__stamp { position: absolute; top: -2px; right: -4px; font-size: 0.6rem; padding: 6px 9px 5px; --r: rotate(9deg); transform: var(--r); opacity: 0; }
+.letter__stamp {
+  /* sello circular de tinta: anillo doble, el texto alrededor y el isotipo al centro */
+  position: absolute; top: -18px; right: -10px; width: 78px; height: 78px; color: var(--red);
+  -webkit-mask-image: var(--stamp-mask); mask-image: var(--stamp-mask); mix-blend-mode: multiply;
+  --r: rotate(-14deg); transform: var(--r); opacity: 0;
+}
+.seal__tx { font: 700 8.6px/1 var(--sans); letter-spacing: 0.08em; fill: currentColor; }
 .is-open .letter__stamp { animation: slam 0.55s 0.2s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 
 .letter__body { font: 400 1.2rem/1.66 var(--text); color: #140f09; text-wrap: pretty; hyphens: manual; overflow-wrap: break-word; }

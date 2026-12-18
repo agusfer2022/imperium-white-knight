@@ -99,7 +99,7 @@ export class SecretCodeScene {
           <div class="lock__plate" role="group" aria-label="${e(t.lockLabel)}">
             <span class="lock__plate-tag" aria-hidden="true">${e(t.key)}</span>
             <div class="lock__slots">${slots}</div>
-            <span class="stamp lock__granted" aria-hidden="true">${e(t.granted)}</span>
+            <span class="lock__granted" aria-hidden="true"><i class="lock__granted-k">${e(t.grantedKick)}</i><b class="lock__granted-w">${e(t.granted)}</b><span class="statues__rule lock__granted-r"><i></i></span></span>
           </div>
           <p class="annot annot--red lock__msg" role="status" aria-live="polite"></p>
           ${hint('drag', e(t.hint), 'lock__hint')}

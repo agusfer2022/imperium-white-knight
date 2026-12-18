@@ -5,7 +5,7 @@
 import { TEXT, LETTER_TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
 import { el, wait, haptic, deckleEdge, reducedMotion, escapeHTML as e, emberButton } from '../core/utils.js';
-import { iso, arrow, hint } from '../core/icons.js';
+import { iso, arrow, hint, ISO_PATH } from '../core/icons.js';
 import { DisintegrationTransition } from './DisintegrationTransition.js';
 import { Envelope } from './Envelope.js';
 
@@ -71,7 +71,14 @@ export class LetterScene {
             <article class="paper parchment letter__paper">
               <header class="letter__head">
                 <p class="letter__run" id="letter-head"><span>${e(TEXT.meta.file)}</span><span>${e(t.runhead)}</span></p>
-                <span class="stamp letter__stamp" aria-hidden="true">${e(t.stamp)}</span>
+                <svg class="seal letter__stamp" viewBox="0 0 100 100" aria-hidden="true">
+                  <defs><path id="seal-arc" d="M50 50m-35.5 0a35.5 35.5 0 1 1 71 0a35.5 35.5 0 1 1-71 0"/></defs>
+                  <circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" stroke-width="2.6"/>
+                  <circle cx="50" cy="50" r="43.2" fill="none" stroke="currentColor" stroke-width="0.9"/>
+                  <circle cx="50" cy="50" r="27.5" fill="none" stroke="currentColor" stroke-width="1.3"/>
+                  <text class="seal__tx"><textPath href="#seal-arc" textLength="221" lengthAdjust="spacing">${e(t.stamp)} · Nº 13 ·</textPath></text>
+                  <svg x="40.5" y="33" width="19" height="34" viewBox="9.9 5.9 12.2 20.3"><path fill="currentColor" d="${ISO_PATH}"/></svg>
+                </svg>
               </header>
               <div class="letter__body">${letterToHTML(raw)}</div>
               <footer class="letter__foot" aria-hidden="true">

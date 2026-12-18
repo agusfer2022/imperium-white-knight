@@ -151,6 +151,7 @@ export const TEXT = {
       'El archivo sigue cerrado.',
     ],
     granted: 'ABIERTO',
+    grantedKick: 'Acceso concedido',
     // después de 3 intentos fallidos aparece esta pista
     clueAfter: 3,
     clueTag: 'PISTA DEL IMPERIO',
