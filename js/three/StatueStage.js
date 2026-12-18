@@ -806,17 +806,28 @@ export class StatueStage {
     // un solo cuerpo: los cinco pedazos unidos, en coordenadas de la estatua
     gltf.scene.updateMatrixWorld(true);
     const parts = [];
+    // los atributos vienen cuantizados: se pasan a float (y las UV con su transformación ya aplicada)
+    const toFloat = (a, n) => {
+      const out = new Float32Array(a.count * n);
+      for (let i = 0; i < a.count; i++) for (let c = 0; c < n; c++) out[i * n + c] = a.getComponent(i, c);
+      return new THREE.BufferAttribute(out, n);
+    };
+    const v2 = new THREE.Vector2();
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
       const src = o.geometry;
       const g = new THREE.BufferGeometry();
-      const pa = src.attributes.position;
-      const pos = new Float32Array(pa.count * 3);
-      for (let i = 0; i < pa.count; i++) { pos[i * 3] = pa.getX(i); pos[i * 3 + 1] = pa.getY(i); pos[i * 3 + 2] = pa.getZ(i); }
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('position', toFloat(src.attributes.position, 3));
+      g.setAttribute('normal', toFloat(src.attributes.normal, 3));
+      const uv = toFloat(src.attributes.uv, 2);
+      const map = o.material.map;
+      if (map) {
+        map.updateMatrix();
+        for (let i = 0; i < uv.count; i++) { v2.set(uv.getX(i), uv.getY(i)).applyMatrix3(map.matrix); uv.setXY(i, v2.x, v2.y); }
+      }
+      g.setAttribute('uv', uv);
       if (src.index) g.setIndex(Array.from(src.index.array));
       g.applyMatrix4(o.matrixWorld);
-      g.computeVertexNormals();
       parts.push(g);
     });
     const geo = mergeGeometries(parts, false);
@@ -846,9 +857,15 @@ export class StatueStage {
     for (const [fin, list] of Object.entries(byFin)) {
       const f = F[fin];
       // más oscuros que los de adelante: acompañan sin robar el foco
-      const mat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(f.tint).multiplyScalar(ROW_DIM), metalness: f.metal, roughness: Math.min(1, f.rough + 0.08), envMapIntensity: f.env * 0.7,
-      });
+      // el mismo material que los guardianes de adelante (texturas y relieve del original), más apagado
+      const mat = this.marble.clone();
+      mat.color.set(f.tint).multiplyScalar(ROW_DIM);
+      mat.metalness = f.metal;
+      mat.metalnessMap = null;
+      mat.roughness = Math.min(1, f.rough + 0.08);
+      mat.envMapIntensity = f.env * 0.7;
+      mat.emissive = new THREE.Color('#000000');
+      mat.emissiveIntensity = 0;
       if (f.rim) redRim(mat, f.rim, f.rimColor);
       const im = new THREE.InstancedMesh(geo, mat, list.length);
       list.forEach((p, i) => {
