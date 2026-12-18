@@ -3,7 +3,7 @@
    lo sella URGENTE, y el archivo se cierra con tres líneas y la firma del Caballero Negro. */
 import { TEXT } from '../content.js';
 import { audio } from '../core/AudioController.js';
-import { el, wait, escapeHTML as e, haptic, reducedMotion } from '../core/utils.js';
+import { el, wait, escapeHTML as e, haptic, reducedMotion, emberButton } from '../core/utils.js';
 import { iso } from '../core/icons.js';
 
 const T = TEXT.final;
@@ -26,6 +26,8 @@ export class FinalScene {
         <div class="final__pause" aria-hidden="true"><span class="ember"></span></div>
         <figure class="final__art" aria-hidden="true"><img src="assets/final/caballero-negro.webp" alt="" decoding="async"></figure>
         <div class="final__col">
+          <div class="final__tgwrap">
+          <p class="final__incoming" aria-hidden="true"><span class="ember"></span>${e(T.incoming)}<span class="ember"></span></p>
           <article class="tg parchment" aria-hidden="true">
             <header class="tg__head">
               <span class="tg__brand">${iso('tg__iso')}${e(T.tgTitle)}</span>
@@ -36,24 +38,25 @@ export class FinalScene {
             <footer class="tg__foot"><span>${e(T.tgFrom)}</span><span>25 · XII</span></footer>
             <span class="stamp tg__stamp">${e(T.tgStamp)}</span>
           </article>
+          </div>
 
           <div class="final__close">
-            <div class="orn final__orn" aria-hidden="true">${iso()}</div>
+            <span class="statues__rule final__orn" aria-hidden="true"><i></i></span>
             <p class="final__lines">${lines}</p>
             <div class="final__signoff">
               <span class="final__by">${e(T.by)}</span>
               <p class="final__sig"><span>${e(T.signature)}</span></p>
               <div class="wax wax--sm final__seal" aria-hidden="true">${iso('', '#a8071f')}</div>
             </div>
-            <a class="final__wa" href="https://wa.me/${T.waPhone}?text=${encodeURIComponent(T.waText)}" target="_blank" rel="noopener" tabindex="-1">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.6c0 4.4-3.8 8-8.4 8-1.4 0-2.8-.3-4-1L3.5 20l1.3-3.8A7.7 7.7 0 0 1 3.2 11.6C3.2 7.2 7 3.6 11.6 3.6S20 7.2 20 11.6z"/><path d="M8.6 10.2h6M8.6 13.2h4"/></svg>
-              <span>${e(T.wa)}</span>
+            <a class="ember-btn final__wa" href="https://wa.me/${T.waPhone}?text=${encodeURIComponent(T.waText)}" target="_blank" rel="noopener" tabindex="-1">
+              <span class="ember-btn__shine" aria-hidden="true"></span>
+              <span class="ember-btn__tx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.6c0 4.4-3.8 8-8.4 8-1.4 0-2.8-.3-4-1L3.5 20l1.3-3.8A7.7 7.7 0 0 1 3.2 11.6C3.2 7.2 7 3.6 11.6 3.6S20 7.2 20 11.6z"/><path d="M8.6 10.2h6M8.6 13.2h4"/></svg>${e(T.wa)}</span>
             </a>
             <p class="final__end">${e(T.end)}</p>
           </div>
         </div>
       </section>`);
-    this.tg = root.querySelector('.tg');
+    this.tg = root.querySelector('.final__tgwrap');
     this.close = root.querySelector('.final__close');
     return root;
   }
@@ -103,7 +106,7 @@ export class FinalScene {
     haptic(12);
     const wa = root.querySelector('.final__wa');
     wa.tabIndex = 0;
-    wa.addEventListener('click', () => audio.play('button'));
+    emberButton(wa); // el golpe de metal al tocarlo
   }
 
   /** Escribe un renglón letra por letra, con una tecla de teletipo por letra. */

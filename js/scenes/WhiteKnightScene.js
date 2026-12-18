@@ -64,8 +64,8 @@ export class WhiteKnightScene {
             </ul>
           </div>
           <div class="knight__actions">
-            <button class="ember-btn knight__cta" type="button" tabindex="-1">${T.cta}</button>
-            <button class="ember-btn knight__open" type="button" tabindex="-1">${T.open}</button>
+            <button class="ember-btn knight__cta" type="button" tabindex="-1"><span class="ember-btn__shine" aria-hidden="true"></span><span class="ember-btn__tx">${T.cta}</span></button>
+            <button class="ember-btn knight__open" type="button" tabindex="-1"><span class="ember-btn__shine" aria-hidden="true"></span><span class="ember-btn__tx">${T.open}</span></button>
           </div>
         </div>
         <p class="knight__shout" aria-live="polite"><span></span></p>

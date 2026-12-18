@@ -880,7 +880,27 @@ body.is-reading .nav__btn { opacity: 0; pointer-events: none; transform: transla
 
 .final__col { width: var(--col); padding: 0 22px; display: flex; flex-direction: column; align-items: center; }
 .final__col { position: relative; z-index: 1; }
-.is-tg-out .tg { opacity: 0; transform: translateY(-24px) scale(0.97) !important; transition: opacity 0.8s var(--ease), transform 0.9s var(--ease); }
+.final__tgwrap { position: relative; z-index: 2; width: min(100%, 350px); display: flex; flex-direction: column; align-items: center; transition: opacity 0.8s var(--ease), translate 0.9s var(--ease); }
+.is-tg-out .final__tgwrap { opacity: 0; translate: 0 -24px; }
+/* arriba del telegrama: la transmisión llega */
+.final__incoming {
+  margin: 0 0 16px; display: inline-flex; align-items: center; gap: 12px;
+  font: 600 0.66rem/1 var(--sans); letter-spacing: 0.3em; text-transform: uppercase; color: #d2b27a;
+  opacity: 0; transform: translateY(8px); transition: opacity 0.9s var(--ease), transform 1s var(--ease-out);
+}
+.final__incoming .ember { width: 5px; height: 5px; }
+.is-call .final__incoming { opacity: 1; transform: none; }
+.is-stamped .final__incoming { color: #8D8A86; }
+.is-stamped .final__incoming .ember { animation: none; opacity: 0.4; }
+/* luz de mesa sobre el telegrama */
+.final::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.6s var(--ease);
+  background:
+    radial-gradient(60% 36% at 50% 48%, #ffd9a01a, transparent 70%),
+    radial-gradient(120% 80% at 50% 50%, transparent 50%, #000000b3 100%);
+}
+.final.is-call::before { opacity: 1; }
+.is-close.final::before { opacity: 0; }
 .final.is-close { align-items: end; }
 
 /* el Caballero Negro arrodillado: la ilustración ocupa la parte de arriba y se funde con la oscuridad */
@@ -891,22 +911,25 @@ body.is-reading .nav__btn { opacity: 0; pointer-events: none; transform: transla
   opacity: 0; pointer-events: none;
 }
 .final__art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform: scale(1.1); filter: brightness(0.82) sepia(0.15); }
-.final__art::after { /* viñeta a los costados */
-  content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 40%, transparent 55%, #0a0a0a 100%);
+.final__art::after { /* viñeta a los costados y abajo, para que el texto se lea limpio */
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, transparent 34%, #0a0a0a8c 58%, #0a0a0ae6 80%),
+    radial-gradient(120% 90% at 50% 40%, transparent 55%, #0a0a0a 100%);
 }
 .is-close .final__art { opacity: 1; transition: opacity 2.4s var(--ease); }
 .is-close .final__art img { transform: none; transition: transform 9s cubic-bezier(.2,.6,.3,1); }
 
 /* el telegrama: una ficha de pergamino con cabecera, renglones de teletipo y sello */
 .tg {
-  position: relative; z-index: 2; box-sizing: border-box; width: min(100%, 350px); padding: 16px 18px 14px;
+  position: relative; z-index: 2; box-sizing: border-box; width: 100%; padding: 16px 18px 14px;
   color: var(--ink); text-align: left; border-radius: 2px;
   box-shadow: 0 1px 0 #fff3 inset, 0 2px 2px #0008, 0 24px 40px -18px #000, 0 0 60px -20px #ff133a33;
   clip-path: polygon(0 1%, 4% 0, 22% 0.8%, 47% 0, 71% 0.9%, 93% 0, 100% 1.2%, 99.6% 99%, 81% 100%, 58% 99.2%, 33% 100%, 10% 99.3%, 0 100%);
   opacity: 0; transform: translateY(22px) scale(0.97);
   transition: opacity 0.9s var(--ease), transform 1.6s var(--ease);
 }
-.is-call .tg { opacity: 1; }
+.is-call .tg { opacity: 1; transform: none; }
 .tg.parchment {
   background-image: radial-gradient(ellipse at 50% 40%, transparent 55%, #5a3a1a33 100%), linear-gradient(#f1e6ccb3, #f1e6ccb3), url(../assets/letter/parchment.webp);
   background-size: auto, auto, 100% auto; background-repeat: no-repeat, no-repeat, repeat-y;
@@ -952,7 +975,7 @@ body.is-reading .nav__btn { opacity: 0; pointer-events: none; transform: transla
 /* el cierre del archivo */
 .final__close { width: 100%; margin-top: 40px; text-align: center; visibility: hidden; display: flex; flex-direction: column; align-items: center; }
 .is-close .final__close { visibility: visible; }
-.final__orn { width: min(100%, 240px); opacity: 0; transform: scaleX(0.4); transition: opacity 1s var(--ease), transform 1.4s var(--ease-out); }
+.final__orn { margin: 0 auto; width: min(62vw, 230px); opacity: 0; transform: scaleX(0.4); transition: opacity 1s var(--ease), transform 1.4s var(--ease-out); }
 .is-close .final__orn { opacity: 1; transform: none; }
 .final__lines { margin: 20px 0 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .final__line {
@@ -984,28 +1007,21 @@ body.is-reading .nav__btn { opacity: 0; pointer-events: none; transform: transla
 }
 .is-signed .final__by { opacity: 1; }
 .is-signed .final__sig { clip-path: inset(-20% -5% -20% 0); }
-.final__seal { position: absolute; right: 4px; top: -18px; scale: 0.72; opacity: 0; transform: scale(1.6) rotate(-12deg); transition: opacity 0.35s 1.5s, transform 0.5s 1.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.final__seal { position: absolute; right: 2px; top: 26px; scale: 0.58; opacity: 0; transform: scale(1.6) rotate(-12deg); transition: opacity 0.35s 1.5s, transform 0.5s 1.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
 .is-signed .final__seal { opacity: 1; transform: rotate(-12deg); }
 /* escribirle al Caballero Negro (abre WhatsApp) */
 .final__wa {
-  margin-top: 30px; min-height: 50px; padding: 0 22px; display: inline-flex; align-items: center; gap: 10px;
-  border: 1px solid #FF133A; border-radius: 2px; background: #ff133a1f; color: #F4F1EC; text-decoration: none;
-  font: 600 clamp(0.7rem, 3.4vw, 0.8rem)/1 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;
-  box-shadow: 0 0 26px #ff133a33; position: relative; overflow: hidden;
-  opacity: 0; transform: translateY(10px); pointer-events: none;
-  transition: opacity 1s var(--ease) 2.2s, transform 1s var(--ease-out) 2.2s, background 0.3s, box-shadow 0.3s;
+  margin-top: 28px; min-width: 0; padding: 0 calc(var(--cut) + 14px); text-decoration: none;
+  font-size: clamp(0.68rem, 3.2vw, 0.78rem); letter-spacing: 0.14em;
+  opacity: 0; translate: 0 10px; pointer-events: none;
+  transition: opacity 1s var(--ease) 2.2s, translate 1s var(--ease-out) 2.2s, transform 0.25s var(--ease-out), filter 0.3s, letter-spacing 0.45s var(--ease-out);
 }
-.final__wa svg { width: 20px; height: 20px; flex: none; fill: none; stroke: #FF133A; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.final__wa::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(100deg, transparent 30%, #ff133a55 50%, transparent 70%);
-  transform: translateX(-100%); animation: sheen 3.4s ease-in-out 3s infinite;
-}
-.final__wa span, .final__wa svg { position: relative; }
-.is-signed .final__wa { opacity: 1; transform: none; pointer-events: auto; }
-.final__wa:hover, .final__wa:focus-visible { background: #ff133a33; box-shadow: 0 0 34px #ff133a55; }
-.final__wa:active { transform: scale(0.97); }
-.final__end { margin: 24px 0 0; font: 600 0.62rem/1 var(--sans); letter-spacing: 0.3em; color: #8D8A86; opacity: 0; transition: opacity 1.2s var(--ease) 2.4s; }
+.final__wa .ember-btn__tx { gap: 10px; }
+.final__wa .ember-btn__tx::before, .final__wa .ember-btn__tx::after { display: none; }
+.final__wa svg { width: 19px; height: 19px; flex: none; fill: none; stroke: #ff5470; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.final__wa:hover, .final__wa:focus-visible { letter-spacing: 0.17em; }
+.is-signed .final__wa { opacity: 1; translate: none; pointer-events: auto; }
+.final__end { margin: 22px 0 0; display: inline-flex; align-items: center; gap: 10px; font: 600 0.62rem/1 var(--sans); letter-spacing: 0.3em; color: #8D8A86; opacity: 0; transition: opacity 1.2s var(--ease) 2.4s; }
 .is-signed .final__end { opacity: 1; }
 
 @media (max-height: 740px) {

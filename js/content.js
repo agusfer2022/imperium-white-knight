@@ -215,6 +215,7 @@ export const TEXT = {
     tgTo: 'MÁXIMA · ENTREGA INMEDIATA',
     tgFrom: 'TRANSMISIÓN 06 / 06',
     tgStamp: 'URGENTE',
+    incoming: 'Transmisión entrante',
     by: 'Por el Imperio,',
     end: 'FIN DEL ARCHIVO',
     // botón final: abre WhatsApp con el mensaje ya escrito (Juan sigue escribiendo)
