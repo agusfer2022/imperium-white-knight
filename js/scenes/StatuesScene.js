@@ -36,6 +36,7 @@ export class StatuesScene {
           <header class="statues__head">
             <p class="statues__tx"><i class="ember" aria-hidden="true"></i>${e(T.transmission)} <span>· 25 · XII</span></p>
             <h1 class="statues__title" id="statues-title">${e(T.title)}</h1>
+            <span class="statues__rule" aria-hidden="true"><i></i></span>
             <p class="statues__sub">${e(T.subtitle)}</p>
           </header>
           <div class="statues__gl">
@@ -44,7 +45,10 @@ export class StatuesScene {
           <footer class="statues__foot">
             ${hint('drag', e(T.hint), 'statues__hint')}
             <p class="annot annot--red statues__done" aria-hidden="true">${e(T.done)}</p>
-            <ol class="statues__frags" aria-label="${e(T.fragments)}">${chips}</ol>
+            <div class="statues__pieces">
+              <p class="statues__count" aria-hidden="true">${e(T.count(0, ORDER.length))}</p>
+              <ol class="statues__frags" aria-label="${e(T.fragments)}">${chips}</ol>
+            </div>
           </footer>
         </div>
         <p class="sr-only" id="statues-kbd">${e(T.kbd)}</p>
@@ -52,6 +56,7 @@ export class StatuesScene {
       </section>`);
     this.gl = root.querySelector('.statues__gl');
     this.status = root.querySelector('.statues__status');
+    this.count = root.querySelector('.statues__count');
     this.chips = new Map([...root.querySelectorAll('.frag')].map((b) => [b.dataset.piece, b]));
     this.chips.forEach((b, name) => b.addEventListener('click', () => {
       audio.unlock();
@@ -73,10 +78,10 @@ export class StatuesScene {
     this.smoke = new Smoke2D(root.querySelector('.statues__smoke'), {
       reduced: reducedMotion(),
       rate: 3.4,
-      intensity: 1.45,
+      intensity: 1.15,
       glow: 0.06,
       // humo de ceniza con apenas un tinte cálido (antes era muy rojo)
-      tints: { ash: '#8e8986', deep: '#4b3b3c', glow: '#ff7a86' },
+      tints: { ash: '#7a7470', deep: '#3a2c2d', glow: '#ff7a86' },
       source: (w, h) => ({ x: w * (0.04 + Math.random() * 0.92), y: h * (0.4 + Math.random() * 0.3) }),
     });
     this.smoke.prime(12);
@@ -138,6 +143,10 @@ export class StatuesScene {
       haptic([20, 30, 12]);
     }
     this.status.textContent = n < total ? T.progress(n, total) : T.done;
+    if (this.count) {
+      this.count.textContent = T.count(n, total);
+      this.count.classList.remove('is-tick'); void this.count.offsetWidth; this.count.classList.add('is-tick');
+    }
     if (n === total) this._complete();
     else {
       // devolver el foco a un fragmento pendiente si se venía usando el teclado

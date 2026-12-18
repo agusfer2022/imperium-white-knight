@@ -351,14 +351,30 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 }
 .statues__tx span { color: var(--muted); }
 .statues__tx .ember { width: 5px; height: 5px; }
-.statues__title { margin: 12px 0 0; font: 400 clamp(2.2rem, 10.5vw, 3rem)/0.95 var(--serif); text-transform: uppercase; color: var(--bone); text-wrap: balance; }
-.statues__sub { margin: 10px auto 0; max-width: 22em; font: 400 1rem/1.4 var(--sans); color: #ddd3c0; text-wrap: balance; }
+.statues__title { margin: 12px 0 0; font: 400 clamp(2.2rem, 10.5vw, 3rem)/0.95 var(--serif); text-transform: uppercase; color: var(--bone); text-wrap: balance; text-shadow: 0 2px 18px #000, 0 0 28px #ff133a22; }
+/* filete: dos líneas que se abren desde un rombo carmesí */
+.statues__rule { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px auto 0; width: min(62vw, 230px); }
+.statues__rule::before, .statues__rule::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #a8835a); }
+.statues__rule::after { background: linear-gradient(90deg, #a8835a, transparent); }
+.statues__rule i { width: 7px; height: 7px; rotate: 45deg; background: #ff133a; box-shadow: 0 0 10px #ff133a; }
+.statues__sub { margin: 10px auto 0; max-width: 20em; font: italic 400 clamp(1.08rem, 4.6vw, 1.25rem)/1.3 var(--serif); color: #e6dcc8; text-wrap: balance; text-shadow: 0 1px 12px #000; }
 .statues__head > * { opacity: 0; transform: translateY(10px); transition: opacity 0.9s var(--ease), transform 1s var(--ease-out); }
 .is-in .statues__head > * { opacity: 1; transform: none; }
 .is-in .statues__title { transition-delay: 0.25s; }
-.is-in .statues__sub { transition-delay: 0.5s; }
+.is-in .statues__rule { transition-delay: 0.4s; }
+.is-in .statues__sub { transition-delay: 0.55s; }
 
 /* el panteón: el canvas ocupa todo el alto libre y entra con la luz */
+.scene--statues { background: radial-gradient(70% 55% at 50% 55%, #1a1412 0%, #0b0a09 60%, #050505 100%); }
+.scene--statues::after {
+  /* viñeta: los bordes se pierden en negro y arriba cae un haz de luz sobre el guardián caído */
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    radial-gradient(38% 30% at 50% 62%, #ffd9a012, transparent 70%),
+    linear-gradient(180deg, #000c 0%, transparent 26%, transparent 74%, #000d 100%),
+    radial-gradient(120% 85% at 50% 52%, transparent 55%, #000b 100%);
+}
+.statues { z-index: 2; }
 .statues__smoke { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 2.4s var(--ease) 0.6s; }
 .scene--statues.is-in .statues__smoke { opacity: 1; }
 .scene--statues.is-out .statues__smoke { opacity: 0; transition-delay: 0s; }
@@ -374,7 +390,14 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 .statues__fallback { position: absolute; inset: 30% 24px auto; margin: 0; text-align: center; color: var(--paper); }
 .statues__skip { position: absolute; left: 50%; top: 50%; translate: -50% 0; }
 
-.statues__foot { position: relative; z-index: 2; display: grid; justify-items: center; gap: 10px; padding: 0 18px; }
+.statues__foot { position: relative; z-index: 2; display: grid; justify-items: center; gap: 14px; padding: 0 18px; }
+.statues__pieces { display: grid; justify-items: center; gap: 8px; }
+.statues__count { margin: 0; font: 600 0.68rem/1 var(--sans); letter-spacing: 0.24em; text-transform: uppercase; color: #cdb89a; opacity: 0; transition: opacity 0.8s var(--ease) 1s, color 0.4s; }
+.is-loaded .statues__count { opacity: 0.9; }
+.statues__count.is-tick { animation: countTick 0.7s var(--ease-out); }
+@keyframes countTick { 0% { color: #fff; text-shadow: 0 0 14px #ff133a; transform: scale(1.12); } 100% { transform: none; } }
+.is-restored .statues__pieces { opacity: 0; transition: opacity 0.6s; }
+.is-touring .statues__count { opacity: 0.25; }
 .statues__hint { opacity: 0; transition: opacity 0.8s var(--ease); }
 .is-loaded .statues__hint { opacity: 1; transition-delay: 0.8s; }
 .is-loaded.is-touring .statues__hint, .is-touring .statues__frags { opacity: 0.25; transition-delay: 0s; }
@@ -388,22 +411,26 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 .statues__frags { list-style: none; margin: 0; padding: 0; display: flex; gap: 12px; opacity: 0; transition: opacity 0.8s var(--ease) 1s; }
 .is-loaded .statues__frags { opacity: 1; }
 .frag {
-  position: relative; width: 38px; height: 38px; padding: 0; border: 1px solid #a8835a80; border-radius: 50%;
-  background: radial-gradient(circle at 50% 40%, #1d1a16, #0c0b0a); color: var(--paper);
-  display: grid; place-items: center; transition: border-color 0.4s, box-shadow 0.4s, background 0.4s;
+  position: relative; width: 36px; height: 36px; padding: 0; border: 1px solid #a8835a99; border-radius: 4px;
+  rotate: 45deg; margin: 0 3px;
+  background: linear-gradient(135deg, #24201b, #0c0b0a); color: var(--paper);
+  display: grid; place-items: center; transition: border-color 0.4s, box-shadow 0.4s, background 0.4s, scale 0.4s;
+  box-shadow: inset 0 0 0 3px #0008, 0 4px 14px #000a;
 }
+.frag__num { rotate: -45deg; }
 .frag::before { content: ""; position: absolute; inset: -4px; } /* área táctil de 46px */
 .frag__num { font: 600 0.82rem/1 var(--sans); letter-spacing: 0.06em; }
 .frag:disabled { cursor: default; }
 .frag:not(:disabled):hover { border-color: var(--red); }
-.frag.is-placed { border-color: #ff133a; background: radial-gradient(circle at 50% 40%, #ff133a55, #2a0710); box-shadow: 0 0 14px #ff133a55; color: var(--bone); }
+.frag.is-placed { border-color: #ff133a; background: radial-gradient(circle at 50% 40%, #ff133a77, #2a0710); box-shadow: inset 0 0 0 3px #0006, 0 0 16px #ff133a77; color: var(--bone); animation: fragLit 0.6s var(--ease-out); }
+@keyframes fragLit { 0% { scale: 1.35; box-shadow: 0 0 30px #ff133a; } 100% { scale: 1; } }
 
 .is-out .statues { opacity: 0; transform: scale(1.03); transition: opacity 0.85s var(--ease), transform 0.9s var(--ease); }
 
 @media (max-height: 700px) {
   .statues__title { font-size: 2rem; margin-top: 8px; }
   .statues__sub { font-size: 0.98rem; margin-top: 4px; }
-  .frag { width: 34px; height: 34px; }
+  .frag { width: 32px; height: 32px; }
 }
 
 /* ==========================================================================

@@ -318,8 +318,8 @@ export class StatueStage {
     // Lo que tiene que entrar: el busto con su corona, los fragmentos del piso y algo de los costados.
     const portrait = w / h < 0.9;
     const pts = [];
-    const xs = portrait ? [-0.86, 0.86] : [-1.32, 1.32];
-    for (const x of xs) for (const y of [0, PLINTH_H + 1.04]) for (const z of [-0.2, 1.12]) pts.push(new THREE.Vector3(x, y, z));
+    const xs = portrait ? [-0.7, 0.7] : [-1.2, 1.2];
+    for (const x of xs) for (const y of [0.04, PLINTH_H + 1.0]) for (const z of [-0.2, 1.0]) pts.push(new THREE.Vector3(x, y, z));
     const look = new THREE.Vector3(0, PLINTH_H + 0.36, 0.3);
     const dir = new THREE.Vector3(0, 0.36, 1).normalize();
     this.base = { look, dir };

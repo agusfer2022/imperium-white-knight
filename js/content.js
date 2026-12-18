@@ -107,6 +107,7 @@ export const TEXT = {
     transmission: 'TRANSMISIÓN ENTRANTE',
     title: 'El guardián caído',
     subtitle: 'Tres guardianes custodian el archivo. Uno cayó.',
+    count: (n, total) => `Pedazos · ${n} / ${total}`,
     loading: 'despertando a los guardianes…',
     hint: 'Arrastrá los pedazos · deslizá para girar',
     done: 'El guardián se alza.',
