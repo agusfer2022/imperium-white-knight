@@ -73,14 +73,16 @@ const ART_FRAG = /* glsl */`
     float lids = 0.0;
     for (int i = 0; i < 2; i++) {
       vec2 d = (vRoot.xy - (i == 0 ? eyeL : eyeR) - vec2(0.0, 0.004)) / vec2(0.032, 0.02);
-      float region = 1.0 - smoothstep(0.75, 1.25, length(d));
-      float slit = 1.0 - smoothstep(eyeOpen * 0.7, eyeOpen * 0.7 + 0.18, abs(d.y));
+      // (todo difuminado: sin bordes; con los ojos abiertos no hay párpado)
+      float region = 1.0 - smoothstep(0.45, 1.35, length(d));
+      float slit = (1.0 - smoothstep(eyeOpen * 1.2 - 0.1, eyeOpen * 1.2 + 0.45, abs(d.y))) * smoothstep(0.0, 0.3, eyeOpen);
       lids = max(lids, region * (1.0 - slit));
     }
+    lids *= 1.0 - smoothstep(0.82, 0.97, eyeOpen);
     // (también donde se usa la textura del render: el hueco del visor mira para otro lado)
     vec3 src = mix(b, a, facing);
     float hot = smoothstep(0.0, 0.2, src.r - max(src.g, src.b) * 0.8) + smoothstep(0.55, 0.9, dot(src, vec3(0.33)));
-    col = mix(col, vec3(0.03, 0.012, 0.014), lids * mix(0.75, 1.0, clamp(hot, 0.0, 1.0)));
+    col *= 1.0 - lids * mix(0.7, 0.95, clamp(hot, 0.0, 1.0));
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
   }`;
