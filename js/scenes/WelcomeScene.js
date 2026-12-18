@@ -30,20 +30,28 @@ const SHOTS = [
   { yaw: 0, pitch: 0.02, zoom: 0.78, sx: 0, sy: 0.3, at: 'bottom' },
 ];
 
-/** Una línea con cada palabra en su span (aparecen de a una); **x** queda destacada. */
+/** Una línea con cada palabra en su span (aparecen de a una). **x** = rojo, __x__ = dorado.
+    « | » parte la frase en niveles de lectura: ^antetítulo, _bajada, y la principal sin marca. */
 const words = (line, i0) => {
   let i = i0;
-  const html = line.split(/(\*\*[^*]+\*\*)/).map((chunk) => {
-    const hot = chunk.startsWith('**');
-    const txt = hot ? chunk.slice(2, -2) : chunk;
-    return txt.split(/(\s+)/).map((w) => (/^\s+$/.test(w) || !w ? w
-      : `<span class="w${hot ? ' w--hot' : ''}" style="--i:${i++}">${e(w)}</span>`)).join('');
+  const run = (txt) => txt.split(/(\*\*[^*]+\*\*|__[^_]+__)/).map((chunk) => {
+    const kind = chunk.startsWith('**') ? ' w--hot' : chunk.startsWith('__') ? ' w--gold' : '';
+    const t = kind ? chunk.slice(2, -2) : chunk;
+    return t.split(/(\s+)/).map((w) => (/^\s+$/.test(w) || !w ? w
+      : `<span class="w${kind}" style="--i:${i++}">${e(w)}</span>`)).join('');
+  }).join('');
+  const parts = line.split(/\s*\|\s*/);
+  const html = parts.length === 1 ? run(line) : parts.map((p) => {
+    const lv = p[0] === '^' ? 'kick' : p[0] === '_' ? 'sub' : 'main';
+    return `<span class="lv lv--${lv}">${run(lv === 'main' ? p : p.slice(1))}</span>`;
   }).join('');
   return { html, next: i };
 };
+/** Texto corto con **rojo** y __dorado__ en bold (sin animación). */
+const marks = (s) => e(s).replace(/\*\*(.+?)\*\*/g, '<b class="mk mk--hot">$1</b>').replace(/__(.+?)__/g, '<b class="mk mk--gold">$1</b>');
 
 export class WelcomeScene {
-  announce = `${T.from}. ${T.lines.join(' ').replace(/\*\*/g, '')}`;
+  announce = `${T.from}. ${T.lines.flatMap((l) => l.split(/\s*\|\s*/).map((p) => p.replace(/^[\^_]/, ''))).join(' ').replace(/\*\*|__/g, '')}`;
 
   preload() {
     this._mod ||= import('../three/BlackKnightStage.js').catch((err) => {
@@ -85,9 +93,9 @@ export class WelcomeScene {
               <path class="welcome__wave welcome__wave--1" d="M3 41c-1.8 3-1.8 6 0 9M61 41c1.8 3 1.8 6 0 9"/>
               <path class="welcome__wave welcome__wave--2" d="M-2 38c-3 5-3 10 0 15M66 38c3 5 3 10 0 15"/>
             </svg>
-            <h2 class="welcome__gate-t" id="welcome-gate-t">${e(T.gate.title)}</h2>
+            <h2 class="welcome__gate-t" id="welcome-gate-t"><span class="welcome__kick">${e(T.gate.kicker)}</span>${e(T.gate.title)}</h2>
             <span class="statues__rule welcome__rule" aria-hidden="true"><i></i></span>
-            <p class="welcome__gate-p">${e(T.gate.text)}</p>
+            <p class="welcome__gate-p">${marks(T.gate.text)}</p>
             <button class="ember-btn welcome__enter" type="button"><span class="ember-btn__shine" aria-hidden="true"></span><span class="ember-btn__tx">${e(T.gate.cta)}</span></button>
           </div>
           <div class="welcome__talk">

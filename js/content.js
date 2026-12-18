@@ -68,17 +68,19 @@ export const TEXT = {
   welcome: {
     // el aviso del comienzo
     gate: {
+      kicker: 'Antes de entrar',
       title: 'Ponete auriculares',
-      text: 'Esta experiencia tiene sonido. Con auriculares y el volumen alto se vive mucho mejor.',
+      text: 'Esta experiencia tiene **sonido**. Con __auriculares__ y el volumen alto se vive mucho mejor.',
       cta: 'ENTRAR',
     },
     from: 'TRANSMISIÓN DEL CABALLERO NEGRO',
-    // ** marca la palabra destacada
+    // Niveles de lectura, separados por « | »: ^ = antetítulo (chico, dorado), _ = bajada (sans),
+    // sin marca = frase principal (serif grande). **x** = rojo en bold, __x__ = dorado en bold.
     lines: [
       '¿Sorprendido?',
-      'Te estaba esperando, Juan.',
-      'Me escaneaste: ya no hay vuelta atrás.',
-      'Lo que hay del otro lado se gana resolviendo este **ENIGMA**.',
+      '^Por fin llegaste | Te estaba esperando, __Juan__.',
+      'Me **escaneaste**. | _Ya no hay __vuelta atrás__.',
+      '^Lo que hay del otro lado | _se gana resolviendo este | **ENIGMA**',
     ],
     cta: 'ACEPTO EL ENIGMA',
     tap: 'Tocá la pantalla',

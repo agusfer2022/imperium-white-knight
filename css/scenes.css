@@ -78,7 +78,12 @@ body[data-scene="welcome"] .chrome__folio { opacity: 0; }
 @keyframes phonesFloat { 50% { transform: translateY(-5px); } }
 @keyframes phonesWave { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0; } }
 .welcome__gate-t { margin: 0; font: 400 clamp(2.2rem, 10.5vw, 3rem)/1 var(--serif); color: var(--bone); text-transform: uppercase; letter-spacing: 0.02em; }
-.welcome__gate-p { margin: 0 0 18px; max-width: 300px; font: italic 400 clamp(1.1rem, 4.8vw, 1.25rem)/1.35 var(--serif); color: #e0d5c2; text-wrap: balance; }
+.welcome__kick { display: block; margin-bottom: 12px; font: 600 0.7rem/1 var(--sans); letter-spacing: 0.32em; color: #d2b27a; }
+.welcome__kick::before, .welcome__kick::after { content: "—"; margin: 0 0.6em; color: #a8835a; }
+.mk { font-weight: 750; font-style: normal; }
+.mk--hot { color: #ff2b4d; text-shadow: 0 0 12px #ff133a66; }
+.mk--gold { color: #e3c07c; }
+.welcome__gate-p { margin: 0 0 18px; max-width: 300px; font: 400 1.02rem/1.5 var(--sans); color: #cfc4b2; text-wrap: balance; }
 .welcome__gate > * { opacity: 0; transform: translateY(10px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease-out); }
 .is-in .welcome__gate > * { opacity: 1; transform: none; }
 .is-in .welcome__gate > :nth-child(2) { transition-delay: 0.25s; }
@@ -130,11 +135,26 @@ body[data-scene="welcome"] .chrome__folio { opacity: 0; }
 }
 .welcome__line.is-on .w { opacity: 1; transform: none; filter: none; }
 .welcome__line.is-gone .w { opacity: 0; transform: translateY(-10px); filter: blur(8px); transition-duration: 0.45s; transition-delay: calc(var(--i) * 25ms); }
-.welcome__line .w--hot {
-  font: 400 1.3em/1 var(--serif); letter-spacing: 0.06em; color: var(--red);
-  text-shadow: 0 0 12px #ff133a99, 0 0 30px #ff133a55;
-  animation: emberText 2.6s ease-in-out infinite;
+.welcome__line .w--hot, .welcome__line .w--gold { -webkit-text-stroke: 0.035em currentColor; paint-order: stroke fill; }
+.welcome__line .w--hot { color: var(--red); text-shadow: 0 0 12px #ff133a99, 0 0 30px #ff133a55; animation: emberText 2.6s ease-in-out infinite; }
+.welcome__line .w--gold { color: #e3c07c; text-shadow: 0 0 14px #c9a25a66, 0 2px 14px #000; }
+
+/* niveles de lectura dentro de una frase */
+.welcome__line .lv { display: block; }
+.welcome__line .lv--kick {
+  margin-bottom: 0.7em; font: 600 0.72rem/1 var(--sans); letter-spacing: 0.32em; text-transform: uppercase; color: #d2b27a;
+  -webkit-text-stroke: 0; text-shadow: 0 1px 10px #000;
 }
+.welcome__line .lv--kick::before, .welcome__line .lv--kick::after { content: "—"; margin: 0 0.6em; color: #a8835a; opacity: 0.8; }
+.welcome__line--side .lv--kick::before { display: none; }
+.welcome__line .lv--kick::before, .welcome__line .lv--kick::after { transition: opacity 0.6s var(--ease); }
+.welcome__line:not(.is-on) .lv--kick::before, .welcome__line:not(.is-on) .lv--kick::after { opacity: 0; transition-duration: 0.3s; }
+.welcome__line .lv--sub { margin-top: 0.45em; font: 400 clamp(1.02rem, 4.4vw, 1.18rem)/1.4 var(--sans); color: #cfc4b2; letter-spacing: 0.01em; }
+.welcome__line .lv--sub .w--hot, .welcome__line .lv--sub .w--gold { -webkit-text-stroke: 0; font-weight: 750; }
+/* la palabra que cierra: el ENIGMA, enorme */
+.welcome__line--bottom .lv--main { margin-top: 0.12em; font: 400 clamp(3.2rem, 16vw, 4.4rem)/0.95 var(--serif); letter-spacing: 0.08em; }
+.welcome__line--bottom .lv--kick { margin-bottom: 0.9em; }
+.welcome__line--bottom .lv--sub { margin-top: 0; }
 
 .welcome__talk {
   position: absolute; z-index: 3; left: 0; right: 0; bottom: var(--bot);
