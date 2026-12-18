@@ -61,6 +61,8 @@ export const TEXT = {
     archive: 'IMPERIUM · ARCHIVO SECRETO',
     soundOn: 'SONIDO · SÍ',
     soundOff: 'SONIDO · NO',
+    update: 'Hay una versión nueva',
+    updateCta: 'Actualizar',
   },
 
   welcome: {

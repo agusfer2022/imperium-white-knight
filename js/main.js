@@ -80,9 +80,19 @@ manager
 
 // Acceso directo para revisar una escena: index.html?dev#knight
 const params = new URLSearchParams(location.search);
-const start = params.has('dev') && ORDER.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'welcome';
+// Después de actualizar a una versión nueva, se vuelve a la escena donde estaba (?s=escena).
+const resumeAt = params.get('s');
+const resumeOk = resumeAt && ORDER.indexOf(resumeAt) >= 2 && ORDER.indexOf(resumeAt) <= manager.reached;
+const start = params.has('dev') && ORDER.includes(location.hash.slice(1)) ? location.hash.slice(1)
+  : resumeOk ? resumeAt : 'welcome';
+if (params.has('r') || params.has('s')) {
+  // la dirección queda limpia (sin los parámetros de la recarga)
+  const u = new URL(location.href);
+  u.searchParams.delete('r'); u.searchParams.delete('s');
+  history.replaceState(null, '', u.href);
+}
 
-const begin = () => manager.go(start);
+const begin = () => manager.go(start, resumeOk && start === resumeAt ? { revisit: ORDER.indexOf(start) < manager.reached } : undefined);
 // Esperar a las tipografías principales evita saltos de layout en la entrada.
 Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 1500))]).then(begin);
 
@@ -96,18 +106,37 @@ const checkVersion = async () => {
     const r = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!r.ok) return;
     const { v } = await r.json();
-    if (!v || String(v) === RUNNING || (manager.index ?? 0) > 0) return;
-    // una sola vez por versión (evita un bucle si el HTML todavía viene de la caché)
+    if (!v || String(v) === RUNNING) return;
+    // una URL distinta obliga a bajar el HTML nuevo (y se vuelve a la misma escena)
+    const go = () => {
+      const u = new URL(location.href);
+      u.searchParams.set('r', `${v}-${Date.now().toString(36)}`);
+      if ((manager.index ?? 0) >= 2) u.searchParams.set('s', manager.currentName);
+      location.replace(u.href);
+    };
+    // en medio del recorrido no se lo interrumpe: aparece un aviso para actualizar cuando quiera
+    if ((manager.index ?? 0) > 0) return showUpdate(go);
+    // al principio, se recarga solo (una sola vez por versión: evita un bucle si el HTML viene de la caché)
     const key = `imperium-reload-${v}`;
-    if (sessionStorage.getItem(key)) return;
+    if (sessionStorage.getItem(key)) return showUpdate(go);
     sessionStorage.setItem(key, '1');
-    // una URL distinta obliga a bajar el HTML nuevo
-    const u = new URL(location.href);
-    u.searchParams.set('r', v);
-    location.replace(u.href);
+    go();
   } catch (e) { /* sin red: seguimos con lo que hay */ }
 };
+let updateEl = null;
+function showUpdate(go) {
+  if (updateEl) return;
+  updateEl = document.createElement('div');
+  updateEl.className = 'update';
+  updateEl.setAttribute('role', 'status');
+  updateEl.innerHTML = `<span class="update__tx">${TEXT.meta.update ?? 'Hay una versión nueva'}</span><button class="update__btn" type="button">${TEXT.meta.updateCta ?? 'Actualizar'}</button>`;
+  updateEl.querySelector('button').addEventListener('click', () => { audio.play('button'); go(); });
+  document.body.append(updateEl);
+  requestAnimationFrame(() => updateEl.classList.add('is-on'));
+}
 checkVersion();
+// y cada minuto y medio, mientras la pestaña está a la vista
+setInterval(() => { if (document.visibilityState === 'visible') checkVersion(); }, 90000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
 addEventListener('pageshow', (e) => { if (e.persisted) checkVersion(); });
 
