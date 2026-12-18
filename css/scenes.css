@@ -440,16 +440,26 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 
 .lock {
   position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  display: grid; grid-template-rows: auto 0.75fr auto auto auto 1.35fr; justify-items: center;
-  padding: calc(66px + var(--safe-top)) 18px calc(20px + var(--safe-bottom));
+  /* arriba el título, enseguida la cerradura y el aviso; abajo, la mesa con las letras */
+  display: grid; grid-template-rows: auto clamp(14px, 3.5vh, 34px) auto auto auto 1fr auto; justify-items: center;
+  padding: calc(60px + var(--safe-top)) 18px calc(18px + var(--safe-bottom));
   opacity: 0; transition: opacity 0.9s var(--ease), transform 1s var(--ease-out); transform: translateY(14px);
 }
 .is-in .lock { opacity: 1; transform: none; }
 .lock > * { grid-column: 1; }
 .lock__head { grid-row: 1; text-align: center; }
 .lock__kicker { margin: 0; }
-.lock__title { margin: 10px 0 0; font: 400 clamp(2.05rem, 9.6vw, 2.7rem)/0.95 var(--serif); text-transform: uppercase; color: var(--bone); text-wrap: balance; }
-.lock__instr { margin: 8px 0 0; font: italic 400 1.05rem/1.3 var(--text); color: var(--gold-soft, #c9b995); }
+.lock__title { margin: 10px 0 0; font: 400 clamp(2.05rem, 9.6vw, 2.7rem)/0.95 var(--serif); text-transform: uppercase; color: var(--bone); text-wrap: balance; text-shadow: 0 2px 18px #000, 0 0 28px #ff133a22; }
+.lock__rule { margin-top: 12px; }
+.lock__instr { margin: 10px 0 0; font: italic 400 clamp(1.08rem, 4.6vw, 1.25rem)/1.3 var(--serif); color: #e6dcc8; text-shadow: 0 1px 12px #000; }
+/* la mesa: una luz tibia sobre la zona de las letras, y viñeta en los bordes */
+.scene--code::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(70% 34% at 50% 80%, #ffd9a014, transparent 70%),
+    radial-gradient(55% 22% at 50% 41%, #ff133a10, transparent 70%),
+    radial-gradient(130% 90% at 50% 50%, transparent 55%, #000a 100%);
+}
 
 /* la cerradura: losa de pizarra con marco de bronce */
 .lock__plate {
@@ -487,6 +497,11 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
   font: 600 0.64rem/1 var(--sans); font-style: normal; letter-spacing: 0.06em; color: #a8835ab0; transition: opacity 0.3s;
 }
 .lock__slot.is-full i { opacity: 0; }
+.lock__slot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 14px #ff133a2e; opacity: 0; animation: slotBreath 3.2s ease-in-out infinite; animation-delay: calc(var(--d, 0) * 0.35s); }
+.lock__slot:nth-child(2) { --d: 1; } .lock__slot:nth-child(3) { --d: 2; } .lock__slot:nth-child(4) { --d: 3; } .lock__slot:nth-child(5) { --d: 4; }
+.lock__slot.is-full::after, .lock__plate.is-granted .lock__slot::after { animation: none; opacity: 0; }
+@keyframes slotBreath { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lock__slot::after { animation: none; } }
 .lock__slot.is-hover { border-color: #ff133acc; box-shadow: inset 0 4px 10px #000, inset 0 0 18px #ff133a55, 0 0 14px #ff133a40; }
 .lock__plate.is-wrong { animation: lockshake 0.5s var(--ease); }
 @keyframes lockshake { 15% { translate: -9px 0; } 35% { translate: 7px 0; } 55% { translate: -4px 0; } 75% { translate: 2px 0; } }
@@ -498,13 +513,13 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 }
 .lock__plate.is-granted .lock__granted { animation: slam 0.55s 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 
-.lock__msg { grid-row: 4; min-height: 1.6rem; margin: 14px 0 0; font-size: 1.05rem; font-weight: 600; text-align: center; }
-.lock__hint { grid-row: 5; margin: 6px 0 0; opacity: 0; transition: opacity 0.8s 1.6s var(--ease); }
+.lock__msg { grid-row: 4; min-height: 1.4rem; margin: 10px 0 0; font-size: 1.05rem; font-weight: 600; text-align: center; }
+.lock__hint { grid-row: 5; margin: 2px 0 0; opacity: 0; transition: opacity 0.8s 1.6s var(--ease); }
 .is-in .lock__hint { opacity: 1; }
 .lock__motion { display: none; }
 @media (hover: none) {
   .lock__motion {
-    display: inline-flex; grid-row: 6; align-self: start; margin: 10px 0 0; opacity: 0;
+    display: inline-flex; grid-row: 7; align-self: end; margin: 0; opacity: 0; scale: 0.9;
     transition: opacity 0.8s 2.2s var(--ease);
   }
   .is-in .lock__motion { opacity: 1; }
@@ -1177,6 +1192,16 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 }
 
 /* 02 · la pista después de tres intentos: un papelito del Imperio */
+/* 02 · pantallas bajas: la cerradura y el título más compactos, para que la mesa tenga lugar */
+@media (max-height: 740px) {
+  .lock { padding-top: calc(54px + var(--safe-top)); }
+  .lock__title { font-size: clamp(1.8rem, 8.4vw, 2.2rem); margin-top: 6px; }
+  .lock__rule { margin-top: 8px; }
+  .lock__instr { margin-top: 6px; font-size: 1.05rem; }
+  .lock__plate { width: min(88%, 330px); padding: 14px 10px 10px; }
+  .lock__slots { gap: 6px; }
+  .lock__msg { margin-top: 6px; min-height: 1.1rem; }
+}
 .lock__clue {
   position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px;
   background: radial-gradient(60% 45% at 50% 50%, #0a0a0a99, #050505e6);

@@ -93,6 +93,7 @@ export class SecretCodeScene {
           <header class="lock__head">
             <p class="kicker lock__kicker">${e(t.label)}</p>
             <h2 class="lock__title" id="code-title">${e(t.line1)}</h2>
+            <span class="statues__rule lock__rule" aria-hidden="true"><i></i></span>
             <p class="lock__instr">${e(t.line2)}</p>
           </header>
           <div class="lock__plate" role="group" aria-label="${e(t.lockLabel)}">
@@ -255,8 +256,52 @@ export class SecretCodeScene {
     p.y = clamp(p.y, this.top + r, this.H - r);
   }
 
-  /** Reparte las letras por la pantalla sin pisar el título ni la cerradura. */
+  /**
+   * Reparte las letras sobre la «mesa» (el espacio libre debajo de la cerradura y los avisos):
+   * en una grilla suelta, cada una en su celda, con un corrimiento al azar, sin pisarse entre ellas
+   * ni tapar los botones de navegación.
+   */
   _scatter() {
+    const blocks = this.avoid;
+    const motion = this.root.querySelector('.lock__motion');
+    const mr = motion && motion.getBoundingClientRect().height ? motion.getBoundingClientRect() : null;
+    const rr = this.root.getBoundingClientRect();
+    const upper = blocks.filter((a) => !mr || a.y < mr.top - rr.top - 4);
+    const y0 = Math.max(...upper.map((a) => a.y + a.h)) + 10;
+    const y1 = (mr ? mr.top - rr.top : this.H - 64) - 8;
+    if (!(y1 - y0 > this.B * 1.4)) return this._scatterFree();
+    const n = this.pieces.length, x0 = 8, x1 = this.W - 8;
+    const aspect = (x1 - x0) / (y1 - y0);
+    const rows = clamp(Math.round(Math.sqrt(n / aspect)), 2, 4);
+    const cols = Math.ceil(n / rows);
+    const cw = (x1 - x0) / cols, ch = (y1 - y0) / rows;
+    // las celdas, en orden al azar (las filas incompletas, centradas)
+    const cells = [];
+    for (let r = 0; r < rows; r++) {
+      const inRow = Math.min(cols, n - r * cols);
+      const pad = (cols - inRow) * cw / 2;
+      for (let c = 0; c < inRow; c++) cells.push({ x: x0 + pad + (c + 0.5) * cw, y: y0 + (r + 0.5) * ch });
+    }
+    cells.sort(() => Math.random() - 0.5);
+    const depths = this.pieces.map((_, i) => [0.12, 0.95, 0.4, 0.7, 0.25, 0.85, 0.55][i % 7]).sort(() => Math.random() - 0.5);
+    const maxR = Math.min(cw, ch) * 0.5;
+    this.pieces.forEach((p, i) => {
+      p.z = depths[i];
+      p.fit = 1;
+      p.s = (0.66 + 0.62 * p.z) * p.size;
+      // que entre en su celda (y que no vuelva a crecer después)
+      if (this._radius(p) > maxR) { p.fit = maxR / this._radius(p); p.s *= p.fit; }
+      const r = this._radius(p), cell = cells[i];
+      const jx = (cw / 2 - r) * 0.7, jy = (ch / 2 - r) * 0.7;
+      p.x = clamp(cell.x + (Math.random() * 2 - 1) * Math.max(0, jx), r, this.W - r);
+      p.y = clamp(cell.y + (Math.random() * 2 - 1) * Math.max(0, jy), this.top + r, this.H - r);
+      p.rest = (Math.random() - 0.5) * 0.5;
+      p.rot = p.rest;
+    });
+  }
+
+  /** (si no hay lugar para la mesa: repartidas por toda la pantalla, como antes) */
+  _scatterFree() {
     const placed = [];
     const hits = (x, y, r) => this.avoid.some((a) =>
       x + r * 1.05 > a.x && x - r * 1.05 < a.x + a.w && y + r * 1.2 > a.y - 6 && y - r * 1.2 < a.y + a.h + 6);
@@ -589,7 +634,7 @@ export class SecretCodeScene {
         const r = this.slotRects[p.slot];
         target = Math.min((r.h * 0.8) / this.B, (r.w * 0.86) / p.w);
       }
-      else target = (0.66 + 0.62 * p.z) * p.size;
+      else target = (0.66 + 0.62 * p.z) * p.size * (p.fit || 1);
       p.s = rm ? target : lerp(p.s, target, Math.min(1, dt * 12));
 
       if (p.mode === 'snap' || p.mode === 'slot') {
