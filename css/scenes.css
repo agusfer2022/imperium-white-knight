@@ -78,21 +78,26 @@ body[data-scene="welcome"] .chrome__folio { opacity: 0; }
 @keyframes phonesFloat { 50% { transform: translateY(-5px); } }
 @keyframes phonesWave { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0; } }
 .welcome__gate-t { margin: 0; font: 400 clamp(2.2rem, 10.5vw, 3rem)/1 var(--serif); color: var(--bone); text-transform: uppercase; letter-spacing: 0.02em; }
-.welcome__gate-p { margin: 0 0 18px; max-width: 300px; font: 400 1rem/1.45 var(--sans); color: #cfc4b2; text-wrap: balance; }
+.welcome__gate-p { margin: 0 0 18px; max-width: 300px; font: italic 400 clamp(1.1rem, 4.8vw, 1.25rem)/1.35 var(--serif); color: #e0d5c2; text-wrap: balance; }
 .welcome__gate > * { opacity: 0; transform: translateY(10px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease-out); }
 .is-in .welcome__gate > * { opacity: 1; transform: none; }
 .is-in .welcome__gate > :nth-child(2) { transition-delay: 0.25s; }
 .is-in .welcome__gate > :nth-child(3) { transition-delay: 0.45s; }
-.is-in .welcome__gate > :nth-child(4) { transition-delay: 0.7s; }
+.is-in .welcome__gate > :nth-child(4) { transition-delay: 0.6s; }
+.is-in .welcome__gate > :nth-child(5) { transition-delay: 0.8s; }
+.welcome__rule { margin: -2px auto 0; width: min(52vw, 200px); }
 .scene--welcome:not(.is-entered) .welcome__from, .scene--welcome:not(.is-entered) .welcome__talk { visibility: hidden; }
 
 .welcome__from {
-  position: absolute; z-index: 2; top: var(--top); left: 0; right: 0; margin: 0;
-  display: flex; justify-content: center; align-items: center; gap: 8px;
+  /* debajo de la barra de arriba (no se pisa con «SONIDO · SÍ») */
+  position: absolute; z-index: 2; top: calc(var(--top) + 30px); left: 50%; width: min(calc(100% - 48px), 340px); translate: -50% 0; margin: 0;
+  display: flex; justify-content: center; align-items: center; gap: 10px;
   font: 600 0.62rem/1 var(--sans); letter-spacing: 0.22em; color: #e3d6bb;
   opacity: 0; transition: opacity 1s var(--ease) 0.4s;
 }
 .welcome__from .ember { width: 5px; height: 5px; }
+.welcome__from::before, .welcome__from::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #a8835a99); }
+.welcome__from::after { background: linear-gradient(90deg, #a8835a99, transparent); }
 .is-in .welcome__from { opacity: 0.85; }
 .scene--welcome[data-beat] .welcome__from { opacity: 0; transition-delay: 0s; }
 
@@ -103,13 +108,14 @@ body[data-scene="welcome"] .chrome__folio { opacity: 0; }
   text-shadow: 0 2px 14px #000, 0 0 30px #000;
 }
 .welcome__line--top { top: calc(var(--top) + 6vh); left: 24px; right: 24px; text-align: center; font: 400 clamp(2.1rem, 10vw, 3rem)/1.05 var(--serif); color: var(--bone); }
-.welcome__line--side { left: 22px; width: min(44%, 280px); top: 30%; text-align: left; font-size: clamp(1.25rem, 5.6vw, 1.6rem); }
+.welcome__line--side { left: 22px; width: min(44%, 280px); top: 30%; text-align: left; font: 400 clamp(1.6rem, 7vw, 2rem)/1.1 var(--serif); color: var(--bone); }
 .welcome__line--say {
   left: 24px; right: 24px; bottom: calc(var(--bot) + 120px); text-align: center;
   font: italic 400 clamp(2.4rem, 12vw, 3.4rem)/1 var(--serif); color: var(--bone); letter-spacing: 0.01em;
 }
 .welcome__line--say .w { transition-duration: 1.1s, 1.3s, 1.3s; }
-.welcome__line--bottom { left: 24px; right: 24px; bottom: calc(var(--bot) + 150px); text-align: center; font-size: clamp(1.2rem, 5.4vw, 1.5rem); }
+.welcome__line--bottom { left: 24px; right: 24px; bottom: calc(var(--bot) + 150px); text-align: center; font: 400 clamp(1.5rem, 6.6vw, 1.85rem)/1.15 var(--serif); color: var(--bone); }
+.welcome__line--bottom .w--hot { font-size: 1.12em; }
 /* una sombra detrás de cada frase, para que se lea aunque pase por encima del casco */
 .welcome__line::before {
   content: ''; position: absolute; inset: -28px -34px; z-index: -1; pointer-events: none;
@@ -149,7 +155,7 @@ body[data-scene="welcome"] .chrome__folio { opacity: 0; }
 .scene--welcome.is-out .welcome__gl { opacity: 0; transform: scale(1.08); filter: blur(6px); transition: opacity 0.9s var(--ease), transform 1s var(--ease), filter 0.9s var(--ease); }
 @media (max-height: 700px) {
   .welcome__line--bottom { bottom: calc(var(--bot) + 130px); }
-  .welcome__line--side { top: 24%; width: 40%; font-size: 1.15rem; }
+  .welcome__line--side { top: 24%; width: 40%; font-size: 1.45rem; }
 }
 @media (min-width: 760px) {
   .welcome__line--side { left: max(6vw, calc(50% - 520px)); width: 30vw; font-size: 2rem; }

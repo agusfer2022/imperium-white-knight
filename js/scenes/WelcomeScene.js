@@ -86,6 +86,7 @@ export class WelcomeScene {
               <path class="welcome__wave welcome__wave--2" d="M-2 38c-3 5-3 10 0 15M66 38c3 5 3 10 0 15"/>
             </svg>
             <h2 class="welcome__gate-t" id="welcome-gate-t">${e(T.gate.title)}</h2>
+            <span class="statues__rule welcome__rule" aria-hidden="true"><i></i></span>
             <p class="welcome__gate-p">${e(T.gate.text)}</p>
             <button class="ember-btn welcome__enter" type="button"><span class="ember-btn__shine" aria-hidden="true"></span><span class="ember-btn__tx">${e(T.gate.cta)}</span></button>
           </div>
