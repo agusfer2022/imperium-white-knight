@@ -43,18 +43,21 @@ const F = {
   cobre:    { tint: '#a0603c', metal: 0.88, rough: 0.48, env: 1.3 },
   hueso:    { tint: '#ddd2bd', metal: 0, rough: 0.52, env: 1 },
   carmesi:  { tint: '#a10a22', metal: 0.3, rough: 0.22, env: 1.4 },
+  granate:  { tint: '#5c0714', metal: 0.55, rough: 0.3, env: 1.4 },
+  sangre:   { tint: '#c4122e', metal: 0.85, rough: 0.34, env: 1.3 },
+  cobrizo:  { tint: '#b4553a', metal: 0.9, rough: 0.4, env: 1.3 },
   cromo:    { tint: '#1c1c20', metal: 1, rough: 0.16, env: 1.6 },
 };
 
 /* Paletas del panteón: los dos guardianes de adelante, las filas que se pierden atrás
    (se repiten en ese orden), el filete de los pedestales y las luces de color del pasillo. */
 export const PALETTES = {
-  imperio:   { front: ['bronce', 'acero'], rows: ['oro', 'acero', 'bronce', 'obsidiana', 'plata'], trim: '#a8835a', lights: ['#ff133a', '#ffb070'], fog: '#0b0908' },
+  imperio:   { front: ['bronce', 'acero'], rows: ['oro', 'carmesi', 'acero', 'granate', 'bronce', 'sangre', 'obsidiana', 'rubi', 'plata', 'cobrizo'], trim: '#a8835a', lights: ['#ff133a', '#ffb070'], fog: '#0b0908' },
   joyas:     { front: ['jade', 'lapis'], rows: ['amatista', 'jade', 'rubi', 'lapis', 'oro'], trim: '#d4ad62', lights: ['#7a5cff', '#2ad6a0'], fog: '#07080c' },
   reliquias: { front: ['patina', 'cobre'], rows: ['plata', 'patina', 'obsidiana', 'cobre', 'hueso'], trim: '#7f9a8f', lights: ['#46c9a8', '#ff9a52'], fog: '#070a09' },
   carmesi:   { front: ['carmesi', 'cromo'], rows: ['hueso', 'carmesi', 'oro', 'cromo', 'carmesi'], trim: '#c9a25a', lights: ['#ff133a', '#ff5a3c'], fog: '#0d0606' },
 };
-const ROWS = 9; // guardianes por fila (el resto lo hace la niebla)
+const ROWS = 8; // guardianes por fila (el resto lo hace la niebla)
 const paletteName = () => {
   const q = new URLSearchParams(location.search).get('paleta');
   return q && PALETTES[q] ? q : 'imperio';
@@ -784,13 +787,13 @@ export class StatueStage {
     const spots = [];
     for (const side of [-1, 1]) {
       for (let k = 1; k <= ROWS; k++) {
-        spots.push({ x: side * (0.95 + k * 0.16), z: -0.78 - k * 1.3, yaw: -side * 0.42, fin: pal.rows[(k - 1 + (side > 0 ? 1 : 0)) % pal.rows.length] });
+        spots.push({ x: side * (1.0 + k * 0.02), z: -0.78 - k * 1.22, yaw: -side * 0.42, fin: pal.rows[(k - 1 + (side > 0 ? 1 : 0)) % pal.rows.length] });
       }
     }
     // pedestales (cuerpo y filete) instanciados
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(0.96, 0.96, 0.96), up = new THREE.Vector3(0, 1, 0);
-    const plinthBody = new THREE.InstancedMesh(new THREE.BoxGeometry(0.74, PLINTH_H - 0.02, 0.62).translate(0, (PLINTH_H - 0.02) / 2, 0), this.plinthMats[0], spots.length);
-    const plinthBand = new THREE.InstancedMesh(new THREE.BoxGeometry(0.78, 0.03, 0.66).translate(0, PLINTH_H - 0.035, 0), this.plinthMats[1], spots.length);
+    const plinthBody = new THREE.InstancedMesh(new THREE.BoxGeometry(0.74, PLINTH_H, 0.62).translate(0, PLINTH_H / 2, 0), this.plinthMats[0], spots.length);
+    const plinthBand = new THREE.InstancedMesh(new THREE.BoxGeometry(0.78, 0.03, 0.66).translate(0, PLINTH_H - 0.055, 0), this.plinthMats[1], spots.length);
     spots.forEach((p, i) => {
       m4.compose(new THREE.Vector3(p.x, 0, p.z), q.setFromAxisAngle(up, p.yaw), sc);
       plinthBody.setMatrixAt(i, m4);
@@ -827,8 +830,8 @@ export class StatueStage {
   _fogFrame() {
     if (!this.scene.fog || !this.dist) return;
     const d = this.dist * (this.zoom || 1);
-    this.scene.fog.near = d + 0.9;
-    this.scene.fog.far = d + 7.5;
+    this.scene.fog.near = d + 0.7;
+    this.scene.fog.far = d + 8.5;
   }
 
   /** Primer plano del guardián entero: la cámara se acerca hasta que el busto llena la pantalla. */
