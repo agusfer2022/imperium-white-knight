@@ -424,36 +424,41 @@ export class StatueStage {
   }
 
   /** Mueve la cámara hacia una vista (null = el encuadre de siempre). */
-  _flyTo(view, ms) {
+  _flyTo(view, ms, arcK = 1.1) {
     const from = this.view ? { ...this.view, look: this.view.look.clone() } : this._defaultView();
     return new Promise((resolve) => {
       // de un costado al otro, la cámara se aleja en el medio (no pasa pegada al busto central)
-      const arc = view && this.view ? view.dist * 1.1 : 0;
+      const arc = view && this.view ? view.dist * arcK : 0;
       this.fly = { from, to: view, t0: performance.now(), ms, resolve, arc };
     });
   }
 
-  /** Al llegar: la cámara se acerca al guardián de bronce, después al de acero, y vuelve al caído. */
+  /** Zoom rápido por el pasillo central hasta el fondo de las filas… y de vuelta (no se corta con un toque). */
+  async dive() {
+    if (this.reduced || !this.base) return;
+    await this._rowsReady;
+    if (!this.rows || this.diving) return;
+    this.diving = true;
+    this.opts.onDive?.(true);
+    const zEnd = -0.78 - ROWS * 1.22;
+    // por encima del guardián del centro, mirando hacia abajo al final del pasillo
+    // con gran angular, para que las dos filas pasen por los costados aunque la pantalla sea angosta
+    const fov = this.camera.aspect < 0.9 ? 78 : 58;
+    await this._flyTo({ look: new THREE.Vector3(0, PLINTH_H + 0.55, zEnd + 2.6), dist: 3.3, yaw: 0, off: 0, fov }, 1300, 0);
+    await new Promise((r) => setTimeout(r, 320));
+    await this._flyTo(null, 1200, 0);
+    this.diving = false;
+    this.opts.onDive?.(false);
+  }
+
+  /** Al llegar: el zoom al fondo, después la cámara presenta al guardián de bronce y al de acero, y vuelve al caído. */
   async tour() {
     if (this.reduced || !this.base) return;
     this.touring = true;
     this.opts.onTour?.(true);
-    // primero, un viaje rápido por el pasillo hasta el fondo de las filas… y de vuelta
-    await this._rowsReady;
-    if (this.rows && this.touring) {
-      await new Promise((r) => setTimeout(r, 700)); // que el lienzo termine de aparecer
-      if (!this.touring) return;
-      this.opts.onDive?.(true);
-      // a lo largo de la fila izquierda: los guardianes quedan en hilera, alejándose
-      const kx = Math.round(ROWS * 0.75);
-      await this._flyTo({ look: new THREE.Vector3(-(1.0 + kx * 0.13), PLINTH_H + 0.6, -0.78 - kx * 1.22), dist: 4.1, yaw: 0.12, off: 0 }, 1800);
-      if (!this.touring) { this.opts.onDive?.(false); return; }
-      await new Promise((r) => setTimeout(r, 350));
-      await this._flyTo(null, 1500);
-      this.opts.onDive?.(false);
-      if (!this.touring) return;
-      await new Promise((r) => setTimeout(r, 300));
-    }
+    await this.dive();
+    if (!this.touring) return;
+    await new Promise((r) => setTimeout(r, 300));
     for (const f of FLANKS) {
       await this._flyTo(this._flankView(f), this.view ? 2000 : 1500);
       if (!this.touring) return;
@@ -469,7 +474,8 @@ export class StatueStage {
   endTour() {
     if (!this.touring) return;
     this.touring = false;
-    this._flyTo(null, 380).then(() => { this.opts.onDive?.(false); this.opts.onTour?.(false); });
+    if (this.diving) { this.opts.onTour?.(false); return; } // el zoom termina solo y vuelve
+    this._flyTo(null, 380).then(() => this.opts.onTour?.(false));
   }
 
   _placeCamera(sway) {
@@ -485,10 +491,12 @@ export class StatueStage {
         dist: f.from.dist + (to.dist - f.from.dist) * k + Math.sin(Math.PI * k) * f.arc,
         yaw: f.from.yaw + (to.yaw - f.from.yaw) * k,
         off: f.from.off + (to.off - f.from.off) * k,
+        fov: (f.from.fov || 30) + ((to.fov || 30) - (f.from.fov || 30)) * k,
       };
+      cam.fov = this.view.fov;
       if (t >= 1) {
         this.fly = null;
-        if (!f.to) this.view = null;
+        if (!f.to) { this.view = null; cam.fov = 30; }
         f.resolve();
       }
       cam.setViewOffset(cam.view?.fullWidth || 1, cam.view?.fullHeight || 1, 0, this.view ? this.view.off : (this.viewOff || 0), cam.view?.fullWidth || 1, cam.view?.fullHeight || 1);
@@ -571,6 +579,7 @@ export class StatueStage {
 
   _pointerDown(e) {
     // durante el recorrido, el primer toque sólo trae la cámara de vuelta
+    if (this.diving) return;
     if (this.touring || this.fly) { this.endTour(); return; }
     if (this.drag || this.spin) return;
     const p = this.locked ? null : this._pick(e);
@@ -833,11 +842,11 @@ export class StatueStage {
     const geo = mergeGeometries(parts, false);
     parts.forEach((g) => g.dispose());
     const pal = this.palette;
-    // dónde va cada uno: dos filas que se abren un poco hacia atrás, mirando al pasillo
+    // dónde va cada uno: dos filas rectas y paralelas, apenas giradas hacia el pasillo
     const spots = [];
     for (const side of [-1, 1]) {
       for (let k = 1; k <= ROWS; k++) {
-        spots.push({ x: side * (1.0 + k * 0.13), z: -0.78 - k * 1.22, yaw: -side * 0.42, fin: pal.rows[(k - 1 + (side > 0 ? 1 : 0)) % pal.rows.length] });
+        spots.push({ x: side * 1.3, z: -0.78 - k * 1.22, yaw: -side * 0.2, fin: pal.rows[(k - 1 + (side > 0 ? 1 : 0)) % pal.rows.length] });
       }
     }
     // pedestales (cuerpo y filete) instanciados

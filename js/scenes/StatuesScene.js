@@ -172,7 +172,7 @@ export class StatuesScene {
     if (!this.revisit) { audio.play('whoosh'); haptic([20, 60, 30, 60, 40]); }
     this.smoke?.burst(22, (w, h) => ({ x: w * (0.3 + Math.random() * 0.4), y: h * (0.45 + Math.random() * 0.2) }));
     await this.stage?.restore();
-    if (this.revisit) return; // las flechas llevan a donde quiera
+    if (this.revisit) { setTimeout(() => this.stage?.dive(), 500); return; } // las flechas llevan a donde quiera
     // una vuelta de 360° para verlo entero…
     await this.stage?.showcaseTurn();
     if (!this.root) return;
