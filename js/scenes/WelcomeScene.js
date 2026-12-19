@@ -34,6 +34,40 @@ const SHOTS = [
   { yaw: 0, pitch: 0.02, zoom: 0.78, sx: 0, sy: 0.3, at: 'bottom' },
 ];
 
+/** Lluvia: rayas finas que caen en diagonal (canvas 2D, liviano). Devuelve la función que la para. */
+function startRain(cv, reduced) {
+  const g = cv.getContext('2d');
+  let W = 0, H = 0, raf = 0, dead = false;
+  const N = reduced ? 50 : 130;
+  const drops = [];
+  const size = () => { W = cv.width = Math.round(cv.clientWidth) || 2; H = cv.height = Math.round(cv.clientHeight) || 2; };
+  size(); addEventListener('resize', size);
+  const spawn = (d, top) => {
+    const z = Math.random();             // cerca = más larga, más rápida y más visible
+    d.x = Math.random() * (W + 120) - 60; d.y = top ? -30 - Math.random() * 60 : Math.random() * H;
+    d.l = 10 + z * 26; d.v = (reduced ? 0.5 : 1) * (700 + z * 900); d.a = 0.1 + z * 0.24; d.w = 0.6 + z * 0.9;
+  };
+  for (let i = 0; i < N; i++) { const d = {}; spawn(d, false); drops.push(d); }
+  const slope = 0.18;
+  let last = performance.now();
+  const draw = (now) => {
+    if (dead) return;
+    raf = requestAnimationFrame(draw);
+    if (document.hidden) { last = now; return; }
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    g.clearRect(0, 0, W, H);
+    g.lineCap = 'round';
+    for (const d of drops) {
+      d.y += d.v * dt; d.x -= d.v * dt * slope;
+      if (d.y - d.l > H) spawn(d, true);
+      g.strokeStyle = `rgba(196,206,224,${d.a})`; g.lineWidth = d.w;
+      g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(d.x + d.l * slope, d.y - d.l); g.stroke();
+    }
+  };
+  raf = requestAnimationFrame(draw);
+  return () => { dead = true; cancelAnimationFrame(raf); removeEventListener('resize', size); };
+}
+
 /** Una línea con cada palabra en su span (aparecen de a una). **x** = rojo, __x__ = dorado.
     « | » parte la frase en niveles de lectura: ^antetítulo, _bajada, y la principal sin marca. */
 const words = (line, i0) => {
@@ -86,6 +120,8 @@ export class WelcomeScene {
             <img class="welcome__poster" src="${POSTER}" alt="" decoding="async">
           </div>
           <div class="welcome__vig" aria-hidden="true"></div>
+          <canvas class="welcome__rain" aria-hidden="true"></canvas>
+          <div class="welcome__flash" aria-hidden="true"></div>
           <div class="welcome__eyesonly" aria-hidden="true"></div>
           <p class="welcome__from" id="welcome-from"><i class="ember" aria-hidden="true"></i>${e(T.from)}</p>
           <div class="welcome__lines" aria-live="polite">${lines}</div>
@@ -111,6 +147,8 @@ export class WelcomeScene {
       </section>`);
     this.gl = root.querySelector('.welcome__gl');
     this.vig = root.querySelector('.welcome__vig');
+    this.rainCv = root.querySelector('.welcome__rain');
+    this.flashEl = root.querySelector('.welcome__flash');
     this.lineEls = [...root.querySelectorAll('.welcome__line')];
     this.cta = root.querySelector('.welcome__cta');
     emberButton(this.cta);
@@ -144,6 +182,7 @@ export class WelcomeScene {
     const root = this.root;
     const reduced = reducedMotion();
     this.reduced = reduced;
+    this._stopRain = startRain(this.rainCv, reduced);
     this.smoke = new Smoke2D(root.querySelector('.welcome__smoke'), {
       reduced,
       rate: 2.6,
@@ -197,6 +236,8 @@ export class WelcomeScene {
     if (!r || !this._gated) return;
     this._gated = false;
     audio.unlock();
+    audio.loop('rain', true, { fade: 2.5 });
+    this._storm();
     audio.playSoon('gate');   // en el primer toque los sonidos todavía se están bajando
     haptic([14, 30, 14]);
     r.classList.add('is-entered');
@@ -328,12 +369,49 @@ export class WelcomeScene {
     if (this.root) this.manager.next();
   }
 
+  /** Tormenta: cada tanto un rayo prende y apaga la pantalla y, después, retumba un trueno. */
+  _storm(first = true) {
+    clearTimeout(this._stormT);
+    this._stormT = setTimeout(() => {
+      if (!this.root || this._went) return;
+      this._lightning();
+      this._storm(false);
+    }, first ? 2600 : 9000 + Math.random() * 9000);
+  }
+
+  _lightning() {
+    const near = Math.random();
+    // con «reducir movimiento» no hay destellos: sólo el trueno
+    if (!this.reduced) {
+      const pk = 0.32 + near * 0.18;   // destellos suaves (nunca pantalla blanca)
+      const keys = [
+        { opacity: 0, offset: 0 }, { opacity: pk, offset: 0.06 }, { opacity: 0.04, offset: 0.16 },
+        { opacity: pk * 0.8, offset: 0.24 }, { opacity: 0, offset: 0.42 }, { opacity: pk * 0.45, offset: 0.55 }, { opacity: 0, offset: 1 },
+      ];
+      this.flashEl.animate(keys, { duration: 900, easing: 'linear' });
+      // el caballero se ilumina con el rayo y después queda más oscuro un instante
+      this.gl.animate([
+        { filter: 'brightness(1)' }, { filter: 'brightness(1.7) contrast(1.1)', offset: 0.06 }, { filter: 'brightness(0.55)', offset: 0.18 },
+        { filter: 'brightness(1.45)', offset: 0.26 }, { filter: 'brightness(0.6)', offset: 0.5 }, { filter: 'brightness(1)' },
+      ], { duration: 1300, easing: 'ease-out' });
+      this.stage?.pulse?.(0.25);
+    }
+    clearTimeout(this._thunderT);
+    this._thunderT = setTimeout(() => audio.play('thunder', { near }), 350 + (1 - near) * 1400);
+  }
+
   async leave() {
+    audio.loop('rain', false, { fade: 1.6 });
+    clearTimeout(this._stormT);
     this.root.classList.add('is-out');
     await wait(this.reduced ? 200 : 900);
   }
 
   destroy() {
+    clearTimeout(this._stormT);
+    clearTimeout(this._thunderT);
+    audio.loop('rain', false);
+    this._stopRain?.();
     clearTimeout(this._windT);
     clearTimeout(this._nudgeT);
     clearTimeout(this._gestT);

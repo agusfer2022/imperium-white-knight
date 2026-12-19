@@ -293,10 +293,11 @@ export class MirrorScene {
       try { g.setPointerCapture(ev.pointerId); } catch (err) { /* sin captura */ }
       audio.unlock(); audio.water(true);
       this.pressing = true; setPress(ev); box.classList.add('is-pressing');
-      this.lm.ripple(this.fx, 1 - this.fy, 0.8); haptic(10); audio.play('mpress');
+      this.lm.ripple(this.fx, 1 - this.fy, 0.8); haptic(10);
+      audio.loop('mwater', true, { fade: 0.5 });   // el agua suena mientras el dedo está apoyado
     });
     g.addEventListener('pointermove', (ev) => { if (this.pressing) setPress(ev); });
-    const unpress = () => { this.pressing = false; box.classList.remove('is-pressing'); };
+    const unpress = () => { this.pressing = false; box.classList.remove('is-pressing'); audio.loop('mwater', false, { fade: 1.2 }); };
     this._unpress = unpress;
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => g.addEventListener(t, unpress));
     // la luz sobre el hierro sigue al dedo (como en /about)
@@ -333,7 +334,7 @@ export class MirrorScene {
         s.style.setProperty('--l', Math.max(0, l - flick).toFixed(3));
       });
       if (this.pressing) {
-        if (t - (this._ripT || 0) > 520) { this._ripT = t; this.lm.ripple(this.fx, 1 - this.fy, 0.35 + this.g * 0.5); audio.play('mdrip'); }
+        if (t - (this._ripT || 0) > 520) { this._ripT = t; this.lm.ripple(this.fx, 1 - this.fy, 0.35 + this.g * 0.5); }
         if (t - (this._beatT || 0) > 900 - this.g * 450) { this._beatT = t; haptic(this.g > 0.6 ? [14, 70, 10] : 10); }
         if (this.g > 0.25 && !this._whisper) { this._whisper = true; audio.play('mwhisper'); }
       }
@@ -415,6 +416,7 @@ export class MirrorScene {
   async leave() {
     this.state = 'gone';
     audio.water(false);
+    audio.loop('mwater', false);
     this.root.classList.add('is-leaving');
     await wait(700);
   }
@@ -422,6 +424,7 @@ export class MirrorScene {
   destroy() {
     cancelAnimationFrame(this.raf);
     audio.water(false);
+    audio.loop('mwater', false);
     removeEventListener('resize', this._layout);
     removeEventListener('pointerup', this._release); removeEventListener('pointercancel', this._release);
     this.lm?.destroy(); this.lm = null;

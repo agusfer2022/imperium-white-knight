@@ -38,6 +38,12 @@ body[data-scene="welcome"] .chrome__folio { opacity: 0; }
 }
 /* el caballero ocupa toda la pantalla; los textos flotan encima */
 .welcome__gl { position: absolute; inset: 0; }
+/* tormenta: lluvia por encima del caballero y destellos de rayo (suaves) */
+.welcome__rain { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 3s var(--ease); }
+.scene--welcome.is-in .welcome__rain { opacity: 0.85; }
+.welcome__flash { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+  background: radial-gradient(120% 70% at 62% 0%, #dfe8ff 0%, #9fb2d6 35%, #3a4660 75%, #1a1f2b 100%); }
+.scene--welcome.is-out .welcome__rain { opacity: 0; transition-duration: 0.8s; }
 /* oscuridad alrededor: sólo la mirada queda en luz; se corre con el caballero */
 .welcome__vig {
   position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; z-index: 1; pointer-events: none;

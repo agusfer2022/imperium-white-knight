@@ -60,7 +60,11 @@ const SFX = {
   // «ENTRAR»: el golpe de metal de los botones, se desenvaina una espada y retumba un golpe grave
   gate: { f: ['mk_unsheathe2'], g: 0.6, l: [{ f: ['px_metalhit'], g: 0.45 }, { f: ['px_metalboom'], g: 0.32, d: 0.12 }] },
   close: { f: ['mk_churchbell'], g: 0.66, l: [{ f: ['mk_horn2'], g: 0.4, d: 0.4 }] },
-  // el espejo: todo es agua y se sintetiza (ver _mstep … _mboom y water()), muy bajito
+  // el espejo: todo es agua y se sintetiza (ver _mstep … _mboom y water()), muy bajito.
+  // Al apoyar el dedo en el vidrio: agua de verdad (Pixabay), en loop y bajita (ver loop()).
+  mwater: { f: ['espejo_agua'], g: 0.42 },
+  // la intro: lluvia de fondo en loop (Pixabay), con truenos sintetizados (_thunder)
+  rain: { f: ['lluvia'], g: 0.2 },
   // el cofre y el Caballero
   // la voz de Agus encerrada en el cofre (grabada y procesada: un poco más aguda y apagada por la madera)
   voz1: { f: ['voz_1'], g: 1.25 }, voz2: { f: ['voz_2'], g: 1.25 }, voz3: { f: ['voz_3'], g: 1.25 }, voz4: { f: ['voz_4'], g: 1.25 }, voz5: { f: ['voz_5'], g: 1.25 },
@@ -386,7 +390,7 @@ export class AudioController {
     this._buf = {};
     const names = [...new Set(Object.values(SFX).flatMap((x) => [...x.f, ...(x.l || []).flatMap((y) => y.f)]))];
     // primero lo del botón ENTRAR (es el primer toque), después las voces del cofre, después el resto
-    const rank = (n) => (FIRST.includes(n) ? 2 : /^voz_/.test(n) ? 1 : 0);
+    const rank = (n) => (FIRST.includes(n) ? 3 : n === 'lluvia' ? 2 : /^voz_/.test(n) ? 1 : 0);
     names.sort((x, y) => rank(y) - rank(x));
     const decode = (ab) => new Promise((res, rej) => {
       const p = this.ctx.decodeAudioData(ab, res, rej); // Safari viejo sólo acepta callbacks
@@ -1129,6 +1133,57 @@ export class AudioController {
       else setTimeout(check, 40);
     };
     check();
+  }
+
+  /** Un audio grabado en loop que entra y sale con fundido (la lluvia, el agua del espejo).
+      on=false lo apaga. Si todavía no bajó, empieza apenas llegue (mientras siga pedido). */
+  loop(name, on, { gain, fade = 0.8 } = {}) {
+    this._loops ||= {};
+    this._want ||= {};
+    this._want[name] = on;
+    const cur = this._loops[name];
+    const ctx = this.ctx;
+    if (!on) {
+      if (cur && ctx) {
+        delete this._loops[name];
+        const t = ctx.currentTime;
+        cur.g.gain.cancelScheduledValues(t);
+        cur.g.gain.setTargetAtTime(0.0001, t, fade / 3);
+        try { cur.src.stop(t + fade * 2); } catch (e) { /* ya parado */ }
+      }
+      return;
+    }
+    if (!this.ready) return;
+    const level = gain ?? SFX[name]?.g ?? 0.3;
+    if (cur) { cur.g.gain.setTargetAtTime(level, ctx.currentTime, fade / 3); return; }
+    const b = this._buf?.[SFX[name]?.f[0]];
+    if (!b) {
+      clearTimeout(this['_loopT' + name]);
+      this['_loopT' + name] = setTimeout(() => { if (this._want[name]) this.loop(name, true, { gain, fade }); }, 150);
+      return;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = b;
+    src.loop = true;
+    src.loopStart = 0.06;                 // el mp3 trae un silencio mínimo en las puntas
+    src.loopEnd = b.duration - 0.06;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.setTargetAtTime(level, ctx.currentTime, fade / 3);
+    src.connect(g).connect(this.master);
+    src.start(ctx.currentTime, Math.random() * (b.duration - 1));
+    this._loops[name] = { src, g };
+  }
+
+  /** Un trueno lejano: un crujido (si está cerca) y un retumbo grave que va y viene. */
+  _thunder({ near = 0.4 } = {}) {
+    // con cuerpo en medios para que se oiga en el parlante del teléfono, pero por debajo de la voz
+    const g = 0.08 + near * 0.08;
+    if (near > 0.55) this._noise1({ dur: 0.35, type: 'highpass', freq: 1400, gain: g * 0.4, attack: 0.004, freqEnd: 500 });
+    this._swell(0.05, 4.6, g, 70, 420);
+    this._swell(0.4, 3.6, g * 0.7, 60, 300);
+    this._swell(1.3, 3.2, g * 0.45, 50, 220);
+    this._tone({ t: 0.08, freq: 55, freqEnd: 36, dur: 2.6, gain: g * 0.6, type: 'sine', attack: 0.2 });
   }
 
   /** Espera (hasta `ms`) a que un audio grabado esté cargado; resuelve true si llegó. */
