@@ -143,6 +143,13 @@ export class WhiteKnightScene {
       stage.showPrimer();
       await stage.load();
       if (!this.root) { stage.dispose(); return; } // la escena ya se fue
+      // diagnóstico: con ?dev, si no apareció el cofre, se muestra por qué
+      if (stage.mode !== 'chest' && /[?&]dev\b/.test(location.search) && mod.loadErrors?.length) {
+        const d = document.createElement('pre');
+        d.style.cssText = 'position:fixed;left:8px;right:8px;top:60px;z-index:99;margin:0;padding:8px;font:11px/1.35 monospace;white-space:pre-wrap;color:#ffb3bf;background:#000c;border:1px solid #ff133a66;border-radius:6px';
+        d.textContent = mod.loadErrors.join('\n') + '\n' + navigator.userAgent;
+        this.root.append(d);
+      }
       stage.start();
     } catch (e) {
       console.warn('[imperium] la reliquia 3D no está disponible:', e);

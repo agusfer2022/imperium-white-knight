@@ -166,6 +166,7 @@ async function loadStanding() {
       wrap.userData.source = 'glb';
       return wrap;
     } catch (e) {
+      loadErrors.push(`funko: ${errText(e)}`);
       console.warn('[imperium] No se pudo cargar el Funko; se usa la figura procedural.', e);
     }
   }
@@ -174,12 +175,22 @@ async function loadStanding() {
   return knight;
 }
 
+/* Errores de carga (para el diagnóstico de ?dev). */
+export const loadErrors = [];
+const errText = (e) => `${e?.name || 'Error'}: ${e?.message || e}`.slice(0, 220);
+
 async function loadModel() {
   if (CHEST_MODEL_URL && KNIGHT_MODEL_URL) {
-    try {
-      return await loadChest();
-    } catch (e) {
-      console.warn('[imperium] No se pudo cargar el cofre; la figura se muestra de pie.', e);
+    // En el teléfono la carga a veces falla una vez (memoria o red): se reintenta antes de rendirse.
+    for (let i = 0; i < 3; i++) {
+      try {
+        return await loadChest();
+      } catch (e) {
+        loadErrors.push(`cofre ${i + 1}: ${errText(e)}`);
+        console.warn('[imperium] No se pudo cargar el cofre (intento ' + (i + 1) + ').', e);
+        _loader = null;
+        await new Promise((r) => setTimeout(r, 600 * (i + 1)));
+      }
     }
   }
   return loadStanding();
