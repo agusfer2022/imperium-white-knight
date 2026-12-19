@@ -57,8 +57,8 @@ const SFX = {
   unfold: { f: ['bookOpen', 'book_03'], g: 0.59 },
   stamp: { f: ['mk_hammerwood'], g: 1.09, l: [{ f: ['bookPlace1', 'bookPlace2'], g: 0.7 }] },
   chime: { f: ['mk_xmasbell', 'mk_bellpromise'], g: 0.43 },
-  // «ENTRAR»: se desenvaina una espada y retumba un golpe de metal grave
-  gate: { f: ['mk_unsheathe2'], g: 0.6, l: [{ f: ['px_metalboom'], g: 0.32, d: 0.12 }] },
+  // «ENTRAR»: el golpe de metal de los botones, se desenvaina una espada y retumba un golpe grave
+  gate: { f: ['mk_unsheathe2'], g: 0.6, l: [{ f: ['px_metalhit'], g: 0.45 }, { f: ['px_metalboom'], g: 0.32, d: 0.12 }] },
   close: { f: ['mk_churchbell'], g: 0.66, l: [{ f: ['mk_horn2'], g: 0.4, d: 0.4 }] },
   // el espejo: todo es agua y se sintetiza (ver _mstep … _mboom y water()), muy bajito
   // el cofre y el Caballero
