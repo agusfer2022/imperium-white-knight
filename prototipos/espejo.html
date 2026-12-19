@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080808">
+  <meta name="robots" content="noindex">
+  <title>IMPERIUM — El espejo (prototipo)</title>
+  <link rel="icon" href="../assets/brand/isotipo-carmesi.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/welcome/caballero-negro-casco.webp" as="image">
+  <link rel="stylesheet" href="../css/base.css">
+  <style>
+    body { display: block; }
+    .mr {
+      --fw: min(76vw, 330px, 46dvh);
+      position: relative; height: 100dvh; overflow: hidden; isolation: isolate;
+      display: grid; grid-template-rows: auto auto 1fr auto; justify-items: center;
+      padding: calc(var(--safe-top) + 14px) 18px calc(var(--safe-bottom) + 20px);
+      background:
+        radial-gradient(70% 45% at 50% 46%, #3a2414 0%, #1a100a 45%, transparent 75%),
+        repeating-linear-gradient(90deg, #ffffff03 0 1px, transparent 1px 64px),
+        #0a0807;
+      transition: background 1.2s;
+    }
+    .mr::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(120% 85% at 50% 45%, transparent 50%, #000 100%); }
+    .mr.is-dark { background: radial-gradient(70% 45% at 50% 46%, #3a0a10 0%, #140507 45%, transparent 75%), #080505; }
+
+    .mr-chrome { width: 100%; display: flex; justify-content: space-between; font: 400 0.62rem/1 var(--mono); letter-spacing: 0.16em; color: var(--muted); text-transform: uppercase; }
+    .mr-chrome b { font-weight: 400; color: var(--red); }
+
+    .mr-head { text-align: center; margin-top: 22px; transition: opacity 0.8s; }
+    .mr-kick { font: 500 0.66rem/1 var(--sans); letter-spacing: 0.34em; text-transform: uppercase; color: #ff4560; display: inline-flex; align-items: center; gap: 10px; }
+    .mr-kick::before, .mr-kick::after { content: ''; width: 5px; height: 5px; background: #ff133a; rotate: 45deg; box-shadow: 0 0 8px #ff133a; }
+    .mr-head h1 { margin: 8px 0 0; font: 400 clamp(2rem, 9.6vw, 2.6rem)/1 var(--serif); text-transform: uppercase; text-shadow: 0 2px 18px #000; }
+    .mr-head h1 em { font-style: italic; text-transform: none; color: #e7c27a; }
+    .mr-sub { margin: 8px auto 0; max-width: 300px; font: italic 400 1.02rem/1.3 var(--text); color: #d9cfbd; }
+    .mr-sub u { text-decoration: none; color: #e7c27a; }
+    .is-reveal .mr-head { opacity: 0.25; }
+
+    /* el espejo */
+    .mirror { position: relative; width: var(--fw); aspect-ratio: 3 / 4; align-self: center; margin-top: 4px; filter: drop-shadow(0 30px 40px #000) drop-shadow(0 0 60px #e7a84a1a); }
+    .is-dark .mirror { filter: drop-shadow(0 30px 40px #000) drop-shadow(0 0 70px #ff133a33); }
+    .mirror.is-shake { animation: shake 0.5s; }
+    @keyframes shake { 20%, 60% { translate: -4px 0; } 40%, 80% { translate: 4px 0; } }
+    .glass {
+      position: absolute; left: 14%; top: 14.5%; width: 72%; height: 70%;
+      clip-path: ellipse(50% 50% at 50% 50%); overflow: hidden;
+      background: radial-gradient(70% 60% at 35% 28%, #4a4440 0%, #1c1918 45%, #0b0a0a 100%);
+      touch-action: none; cursor: grab;
+    }
+    .glass::after { /* reflejo del cristal */
+      content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 6;
+      background: linear-gradient(125deg, transparent 30%, #ffffff14 38%, transparent 46%), linear-gradient(125deg, transparent 52%, #ffffff0a 56%, transparent 60%);
+    }
+    /* el reflejo del Caballero Negro */
+    .refl { position: absolute; top: 50%; left: 50%; height: 112%; aspect-ratio: 1; translate: -50% -46%; opacity: 0; scale: 1.08; filter: brightness(0.2) saturate(0.6); transition: opacity 2.2s var(--ease), scale 6s var(--ease-out), filter 2.4s var(--ease); z-index: 1;
+      -webkit-mask: radial-gradient(closest-side, #000 62%, transparent 100%); mask: radial-gradient(closest-side, #000 62%, transparent 100%); }
+    .refl img { width: 100%; height: 100%; display: block; }
+    .refl .eye { position: absolute; top: 51.5%; width: 10%; height: 6%; border-radius: 50%; translate: -50% -50%; background: radial-gradient(#ffd0d0 0%, #ff133a 35%, transparent 70%); mix-blend-mode: screen; opacity: 0; filter: blur(2px); }
+    .refl .eye.l { left: 39%; } .refl .eye.r { left: 59.5%; }
+    .is-knight .refl { opacity: 1; scale: 1; filter: brightness(0.95) saturate(1); }
+    .is-knight .refl .eye { animation: eye 2.6s ease-in-out 1.2s infinite; }
+    @keyframes eye { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+    .is-laugh .refl { animation: laugh 0.18s 8 alternate; }
+    @keyframes laugh { to { translate: -50% -47.2%; } }
+
+    /* la palabra escrita en el vidrio */
+    .word {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 2; pointer-events: none;
+      font: 400 calc(var(--fw) * 0.135)/1 var(--serif); letter-spacing: 0.06em; color: #ffe1a8;
+      text-shadow: 0 0 6px #ffb45a, 0 0 18px #ff133a, 0 0 40px #ff133a88;
+      transform: scaleX(-1); transition: transform 1.1s var(--ease), opacity 1.6s, filter 1.6s, color 0.8s;
+    }
+    .word span { display: inline-block; }
+    .is-read .word { transform: none; }
+    .is-read .word span { animation: glowIn 1.4s var(--ease-out) both; }
+    @keyframes glowIn { 0% { filter: brightness(1); } 40% { filter: brightness(1.9); } }
+    .is-knight .word { opacity: 0; filter: blur(6px); color: #ff133a; }
+
+    canvas.fog { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; transition: opacity 1.2s; }
+    .is-read canvas.fog { opacity: 0; }
+
+    .frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 7; overflow: visible; }
+
+    /* indicación de deslizar */
+    .swipe { position: absolute; left: 50%; top: 52%; z-index: 8; pointer-events: none; translate: -50% -50%; display: grid; justify-items: center; gap: 10px; transition: opacity 0.5s; }
+    .swipe i { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #fff8; background: #fff2; box-shadow: 0 0 18px #fff4; animation: swipe 2.2s var(--ease) infinite; }
+    .swipe b { font: 500 0.6rem/1 var(--sans); letter-spacing: 0.26em; text-transform: uppercase; color: #f4ece0cc; text-shadow: 0 1px 6px #000; }
+    @keyframes swipe { 0% { translate: -46px 0; opacity: 0; } 15% { opacity: 1; } 50% { translate: 46px 6px; } 85% { opacity: 1; } 100% { translate: -46px 12px; opacity: 0; } }
+    .is-wiping .swipe, .is-read .swipe { opacity: 0; }
+
+    /* diálogo */
+    .talk { display: grid; justify-items: center; gap: 14px; min-height: 150px; width: 100%; max-width: 360px; text-align: center; }
+    .talk__who { font: 500 0.6rem/1 var(--mono); letter-spacing: 0.3em; text-transform: uppercase; color: #ff4560; opacity: 0; transition: opacity 0.6s; display: inline-flex; gap: 10px; align-items: center; }
+    .talk__who::before, .talk__who::after { content: ''; width: 22px; height: 1px; background: linear-gradient(90deg, transparent, #ff4560); }
+    .talk__who::after { background: linear-gradient(90deg, #ff4560, transparent); }
+    .is-knight .talk__who { opacity: 1; }
+    .talk__line { margin: 0; min-height: 2.7em; font: italic 400 clamp(1.25rem, 5.6vw, 1.5rem)/1.25 var(--serif); color: #f1e6d2; text-shadow: 0 2px 12px #000; }
+    .talk__line b { font-style: normal; color: #ff3352; font-weight: 400; text-shadow: 0 0 12px #ff133a88; }
+    .talk__line .laugh { font-style: normal; color: #ff3352; letter-spacing: 0.08em; text-shadow: 0 0 14px #ff133a; }
+    .talk__hint { margin: 0; font: 400 0.64rem/1.4 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+    .is-knight .talk__hint { display: none; }
+    .ember-btn { opacity: 0; pointer-events: none; translate: 0 10px; transition: opacity 0.8s var(--ease), translate 0.8s var(--ease-out); }
+    .is-done .ember-btn { opacity: 1; pointer-events: auto; translate: none; }
+    .again { appearance: none; background: none; border: 0; font: 500 0.58rem/1 var(--sans); letter-spacing: 0.24em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid #a8835a55; padding: 4px 2px; cursor: pointer; opacity: 0; transition: opacity 0.6s; }
+    .is-done .again { opacity: 1; }
+
+    @media (max-height: 700px) { .mr-head { margin-top: 10px; } .mr-sub { display: none; } .talk { min-height: 130px; } }
+    @media (prefers-reduced-motion: reduce) { .swipe i, .is-laugh .refl, .is-knight .refl .eye { animation: none; } }
+  </style>
+</head>
+<body>
+  <main class="mr" id="mr">
+    <div class="mr-chrome"><span><b>●</b> Imperium · Archivo secreto</span><span>Prueba · IV</span></div>
+
+    <header class="mr-head">
+      <span class="mr-kick">Del otro lado</span>
+      <h1>El <em>espejo</em></h1>
+      <p class="mr-sub">Algo quedó escrito en el vidrio. <u>Limpiá el vaho</u> con el dedo.</p>
+    </header>
+
+    <div class="mirror" id="mirror">
+      <div class="glass" id="glass">
+        <div class="refl" aria-hidden="true">
+          <img src="../assets/welcome/caballero-negro-casco.webp" alt="">
+          <span class="eye l"></span><span class="eye r"></span>
+        </div>
+        <div class="word" id="word" aria-hidden="true"></div>
+        <canvas class="fog" id="fog" aria-label="Vidrio empañado: deslizá el dedo para limpiarlo"></canvas>
+      </div>
+      <div class="swipe" aria-hidden="true"><i></i><b>Deslizá</b></div>
+
+      <!-- marco barroco dorado (dibujado acá, sin imágenes) -->
+      <svg class="frame" viewBox="0 0 300 400" aria-hidden="true">
+        <defs>
+          <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f7e2a6"/><stop offset="0.28" stop-color="#b8904a"/><stop offset="0.5" stop-color="#6e5226"/>
+            <stop offset="0.7" stop-color="#d2ad62"/><stop offset="1" stop-color="#4a3416"/>
+          </linearGradient>
+          <linearGradient id="goldV" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fbe9b4"/><stop offset="0.45" stop-color="#a8823f"/><stop offset="1" stop-color="#3e2b12"/>
+          </linearGradient>
+          <filter id="emboss" x="-10%" y="-10%" width="120%" height="120%">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="1.6" result="b"/>
+            <feSpecularLighting in="b" surfaceScale="3.2" specularConstant="1.1" specularExponent="22" lighting-color="#fff4d8" result="s">
+              <fePointLight x="60" y="-40" z="160"/>
+            </feSpecularLighting>
+            <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+            <feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k1="0" k2="1" k3="0.85" k4="0"/>
+            <feDropShadow dx="0" dy="2.5" stdDeviation="1.6" flood-color="#000" flood-opacity="0.8"/>
+          </filter>
+          <g id="leaf"><path d="M0 0 C-7 -10 -7 -24 0 -36 C7 -24 7 -10 0 0Z"/><path d="M0 -4 L0 -30" fill="none" stroke="#3e2b12" stroke-width="0.8" opacity="0.7"/></g>
+          <path id="scroll" d="M0 0 C14 -6 26 4 24 16 C22 27 9 28 7 19 C5 12 13 9 16 14" fill="none" stroke-width="5.5" stroke-linecap="round"/>
+        </defs>
+        <g filter="url(#emboss)">
+          <!-- molduras -->
+          <ellipse cx="150" cy="205" rx="126" ry="160" fill="none" stroke="url(#gold)" stroke-width="15"/>
+          <ellipse cx="150" cy="205" rx="112" ry="145" fill="none" stroke="url(#goldV)" stroke-width="4"/>
+          <ellipse cx="150" cy="205" rx="137" ry="171" fill="none" stroke="url(#goldV)" stroke-width="3"/>
+          <g id="beads" fill="url(#goldV)"></g>
+          <!-- cresta -->
+          <g fill="url(#goldV)" transform="translate(150 50)">
+            <use href="#leaf" transform="rotate(-62) scale(0.9)"/><use href="#leaf" transform="rotate(62) scale(0.9)"/>
+            <use href="#leaf" transform="rotate(-38) scale(1.1)"/><use href="#leaf" transform="rotate(38) scale(1.1)"/>
+            <use href="#leaf" transform="rotate(-16) scale(1.25)"/><use href="#leaf" transform="rotate(16) scale(1.25)"/>
+            <use href="#leaf" transform="scale(1.4)"/>
+            <circle cy="-54" r="6"/><ellipse cy="-46" rx="3" ry="4"/>
+          </g>
+          <g stroke="url(#gold)">
+            <use href="#scroll" transform="translate(166 46) rotate(-20)"/><use href="#scroll" transform="translate(134 46) scale(-1 1) rotate(-20)"/>
+            <!-- volutas de los costados -->
+            <use href="#scroll" transform="translate(246 94) rotate(40) scale(1.2)"/><use href="#scroll" transform="translate(54 94) scale(-1 1) rotate(40) scale(1.2)"/>
+            <use href="#scroll" transform="translate(278 210) rotate(95) scale(1.1)"/><use href="#scroll" transform="translate(22 210) scale(-1 1) rotate(95) scale(1.1)"/>
+            <use href="#scroll" transform="translate(252 318) rotate(140) scale(1.15)"/><use href="#scroll" transform="translate(48 318) scale(-1 1) rotate(140) scale(1.15)"/>
+            <use href="#scroll" transform="translate(166 372) rotate(200)"/><use href="#scroll" transform="translate(134 372) scale(-1 1) rotate(200)"/>
+          </g>
+          <g fill="url(#goldV)">
+            <use href="#leaf" transform="translate(262 150) rotate(70) scale(0.8)"/><use href="#leaf" transform="translate(38 150) rotate(-70) scale(0.8)"/>
+            <use href="#leaf" transform="translate(262 262) rotate(110) scale(0.8)"/><use href="#leaf" transform="translate(38 262) rotate(-110) scale(0.8)"/>
+            <!-- colgante -->
+            <g transform="translate(150 372)"><use href="#leaf" transform="rotate(180) scale(1.1)"/><use href="#leaf" transform="rotate(150) scale(0.8)"/><use href="#leaf" transform="rotate(210) scale(0.8)"/><circle cy="46" r="4.5"/></g>
+            <!-- gema carmesí arriba -->
+          </g>
+          <circle cx="150" cy="40" r="4" fill="#ff133a"/>
+        </g>
+      </svg>
+    </div>
+
+    <section class="talk">
+      <span class="talk__who">El Caballero Negro</span>
+      <p class="talk__line" id="line" aria-live="polite"></p>
+      <p class="talk__hint" id="hint">Limpiá el vidrio para leer lo que dice</p>
+      <button class="ember-btn" id="next" type="button"><span class="ember-btn__shine" aria-hidden="true"></span><span class="ember-btn__tx">Continuar</span></button>
+      <button class="again" id="again" type="button">Ver de nuevo</button>
+    </section>
+  </main>
+
+  <script type="module">
+    // La palabra se puede probar con ?palabra=… (por defecto LEALTAD)
+    const WORD = (new URLSearchParams(location.search).get('palabra') || 'LEALTAD').toUpperCase().slice(0, 10);
+    const LINES = [
+      'Ya casi llegás, <b>Juan</b>…',
+      'Falta menos.',
+      '<span class="laugh">Je… je… je…</span>',
+      'Pero lo mejor… lo guardé para <b>el final</b>.',
+    ];
+
+    const $ = (s) => document.querySelector(s);
+    const root = $('#mr'), glass = $('#glass'), cv = $('#fog'), word = $('#word'), line = $('#line'), mirror = $('#mirror');
+    word.innerHTML = [...WORD].map((c, i) => `<span style="animation-delay:${i * 0.08}s">${c}</span>`).join('');
+
+    // ── sonido ──
+    const cache = {};
+    const play = (f, vol = 0.6) => { const a = (cache[f] ||= new Audio(`../assets/sfx/${f}.mp3`)).cloneNode(); a.volume = vol; a.play().catch(() => {}); return a; };
+    const buzz = (p) => navigator.vibrate?.(p);
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    // ── marco: cuentas alrededor ──
+    const beads = $('#beads');
+    for (let i = 0; i < 46; i++) {
+      const a = (i / 46) * Math.PI * 2;
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', 150 + Math.cos(a) * 119); c.setAttribute('cy', 205 + Math.sin(a) * 152.5); c.setAttribute('r', 2.4);
+      beads.append(c);
+    }
+
+    // ── el vaho ──
+    const ctx = cv.getContext('2d');
+    let W, H, dpr, state = 'fog', last = null, wipeSound = 0;
+    function paintFog() {
+      dpr = Math.min(2, devicePixelRatio || 1);
+      const r = glass.getBoundingClientRect();
+      W = cv.width = Math.round(r.width * dpr); H = cv.height = Math.round(r.height * dpr);
+      ctx.globalCompositeOperation = 'source-over';
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, 'rgba(214,214,212,0.93)'); g.addColorStop(1, 'rgba(160,158,156,0.93)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      // manchas y gotitas para que no sea un gris plano
+      for (let i = 0; i < 260; i++) {
+        const x = Math.random() * W, y = Math.random() * H, rr = (4 + Math.random() * 26) * dpr;
+        const s = ctx.createRadialGradient(x, y, 0, x, y, rr);
+        const l = Math.random() < 0.5 ? 255 : 120;
+        s.addColorStop(0, `rgba(${l},${l},${l},${0.05 + Math.random() * 0.08})`); s.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = s; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
+      }
+      for (let i = 0; i < 140; i++) {
+        const x = Math.random() * W, y = Math.random() * H, rr = (0.6 + Math.random() * 1.6) * dpr;
+        ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    const brush = (x, y) => {
+      const rr = Math.max(22, W / dpr * 0.11) * dpr;
+      const s = ctx.createRadialGradient(x, y, rr * 0.25, x, y, rr);
+      s.addColorStop(0, 'rgba(0,0,0,1)'); s.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = s; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
+    };
+    const pt = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; };
+    function wipe(e) {
+      if (state !== 'fog') return;
+      const [x, y] = pt(e);
+      ctx.globalCompositeOperation = 'destination-out';
+      if (last) { const d = Math.hypot(x - last[0], y - last[1]), n = Math.ceil(d / (6 * dpr)); for (let i = 1; i <= n; i++) brush(last[0] + (x - last[0]) * i / n, last[1] + (y - last[1]) * i / n); }
+      else brush(x, y);
+      last = [x, y];
+      root.classList.add('is-wiping');
+      const now = performance.now();
+      if (now - wipeSound > 420) { wipeSound = now; play(Math.random() < 0.5 ? 'cloth1' : 'cloth2', 0.25); }
+    }
+    // cuánto vidrio quedó limpio (sólo dentro del óvalo)
+    function cleared() {
+      const d = ctx.getImageData(0, 0, W, H).data; let tot = 0, clr = 0; const st = 10;
+      for (let y = st / 2; y < H; y += st) for (let x = st / 2; x < W; x += st) {
+        const nx = (x / W - 0.5) * 2, ny = (y / H - 0.5) * 2; if (nx * nx + ny * ny > 0.8) continue;
+        tot++; if (d[(Math.floor(y) * W + Math.floor(x)) * 4 + 3] < 90) clr++;
+      }
+      return clr / tot;
+    }
+    cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); last = null; wipe(e); });
+    cv.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') wipe(e); });
+    const up = () => { last = null; if (state === 'fog' && cleared() > 0.5) reveal(); };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    setInterval(() => { if (state === 'fog' && root.classList.contains('is-wiping') && cleared() > 0.62) reveal(); }, 500);
+
+    // ── la secuencia ──
+    async function type(html) {
+      line.innerHTML = '';
+      const tmp = document.createElement('div'); tmp.innerHTML = html;
+      // escribe letra a letra respetando las etiquetas
+      for (const node of [...tmp.childNodes]) {
+        const target = node.nodeType === 3 ? line : line.appendChild(node.cloneNode(false));
+        const text = node.textContent;
+        for (const ch of text) { target.append(ch); await wait(ch === '…' ? 260 : ch === ' ' ? 30 : 42); }
+      }
+    }
+    async function reveal() {
+      state = 'read';
+      root.classList.add('is-read', 'is-reveal');
+      play('mk_bellpromise', 0.45); buzz([10, 40, 10]);
+      $('#hint').textContent = 'Del otro lado alguien escribió…';
+      await wait(3400);
+      // el vidrio se oscurece y aparece él
+      state = 'knight';
+      root.classList.add('is-dark', 'is-knight');
+      play('px_metalboom', 0.32); buzz([30, 60, 30]);
+      mirror.classList.remove('is-shake'); void mirror.offsetWidth; mirror.classList.add('is-shake');
+      await wait(1500);
+      for (const l of LINES) {
+        if (l.includes('laugh')) { root.classList.add('is-laugh'); play('px_evillaugh', 0.55); buzz([20, 50, 20, 50, 20]); }
+        await type(l);
+        await wait(l.includes('laugh') ? 1100 : 1000);
+        root.classList.remove('is-laugh');
+      }
+      root.classList.add('is-done');
+    }
+    function again() {
+      ['is-read', 'is-reveal', 'is-dark', 'is-knight', 'is-done', 'is-wiping', 'is-laugh'].forEach((c) => root.classList.remove(c));
+      line.innerHTML = ''; $('#hint').textContent = 'Limpiá el vidrio para leer lo que dice';
+      state = 'fog'; paintFog();
+    }
+    $('#again').addEventListener('click', again);
+    $('#next').addEventListener('click', () => { play('mk_swing1', 0.5); again(); });
+    addEventListener('resize', () => { if (state === 'fog') paintFog(); });
+    paintFog();
+  </script>
+</body>
+</html>
