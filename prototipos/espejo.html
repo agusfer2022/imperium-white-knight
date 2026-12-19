@@ -61,18 +61,21 @@
     .glass__red { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 2s; background: radial-gradient(60% 30% at 50% 50%, #ff133a22, transparent 70%); }
     .is-knight .glass__red { opacity: 1; }
 
-    /* la palabra escrita en el vidrio */
-    .word { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 3; pointer-events: none;
-      font: 400 calc(var(--gw) * 0.2)/1 var(--serif); letter-spacing: 0.05em;
-      filter: drop-shadow(0 2px 0 rgba(0,0,0,.7)) drop-shadow(0 0 14px rgba(255,19,58,.7));
-      transform: scaleX(-1); transition: transform 1.1s var(--ease), opacity 1.6s, filter 1.6s, color 0.8s; }
-    .word span { display: inline-block; color: transparent; -webkit-background-clip: text; background-clip: text;
-      background-image: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.95) 50%, transparent 60%), linear-gradient(180deg, #fff3df, #e6d2b5 50%, #b89a76);
-      background-size: 300% 100%, 100% 100%; background-position: 160% 0, 0 0; }
-    .is-read .word span { animation: glowIn 1.4s var(--ease-out) both, wordGleam 2.6s ease-in-out 0.6s infinite; }
-    @keyframes wordGleam { 0% { background-position: 160% 0, 0 0; } 55%, 100% { background-position: -60% 0, 0 0; } }
+    /* la palabra escrita en el vidrio: un antetítulo chico y la palabra que se dibuja trazo a trazo */
+    .word { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--gw) * 0.018); z-index: 3; pointer-events: none;
+      transform: scaleX(-1); transition: transform 1.1s var(--ease), opacity 1.6s, filter 1.6s; }
+    .word__k { font: 600 calc(var(--gw) * 0.034)/1 var(--sans); letter-spacing: 0.42em; margin-right: -0.42em; text-transform: uppercase; color: #c9b8a4; opacity: 0; transition: opacity 0.8s 1.6s; }
+    .word svg { width: 90%; overflow: visible; filter: drop-shadow(0 2px 0 rgba(0,0,0,.75)) drop-shadow(0 0 calc(var(--gw) * 0.04) rgba(255,19,58,.65)); }
+    .word text { font-family: var(--serif); fill: url(#wmetal); fill-opacity: 0.4; stroke: #fff3df; stroke-width: 1.4; stroke-opacity: 0; stroke-dasharray: 1100; stroke-dashoffset: 1100; paint-order: stroke; }
+    .word__r { position: relative; width: 46%; height: 1px; opacity: 0; transform: scaleX(0); transition: opacity 0.6s 2s, transform 0.9s var(--ease-out) 2s;
+      background: linear-gradient(90deg, transparent, rgba(168,131,90,.8) 20%, rgba(168,131,90,.8) 80%, transparent); }
+    .word__r::after { content: ''; position: absolute; left: 50%; top: -3px; width: 7px; height: 7px; margin-left: -3.5px; rotate: 45deg; background: #ff133a; box-shadow: 0 0 10px #ff133a; }
     .is-read .word { transform: none; }
-    @keyframes glowIn { 40% { filter: brightness(1.9); } }
+    .is-read .word__k { opacity: 1; }
+    .is-read .word__r { opacity: 1; transform: none; }
+    .is-read .word text { animation: wDraw 1.7s var(--ease) 0.5s forwards, wFill 1s ease-out 1.6s forwards; }
+    @keyframes wDraw { 0% { stroke-opacity: 1; fill-opacity: 0; } 100% { stroke-dashoffset: 0; stroke-opacity: 1; fill-opacity: 0; } }
+    @keyframes wFill { 0% { stroke-dashoffset: 0; stroke-opacity: 1; fill-opacity: 0; } 100% { stroke-dashoffset: 0; stroke-opacity: 0.35; fill-opacity: 1; } }
     .is-knight .word { opacity: 0; filter: blur(6px); }
     canvas.fog { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; transition: opacity 1.2s; }
     .is-read canvas.fog { opacity: 0; }
@@ -205,15 +208,15 @@
     <section class="talk">
       <span class="talk__who"><span class="metal">El Caballero Negro</span></span>
       <p class="talk__line" id="line" aria-live="polite"></p>
-      <p class="talk__hint" id="hint">Limpiá el vaho con el dedo</p>
+      <p class="talk__hint" id="hint">Frotá el vidrio con el dedo · el vaho vuelve</p>
       <button class="ember-btn" id="next" type="button"><span class="ember-btn__shine" aria-hidden="true"></span><span class="ember-btn__tx">Continuar</span></button>
       <button class="again" id="again" type="button">Ver de nuevo</button>
     </section>
   </main>
 
   <script type="module">
-    // La palabra se puede probar con ?palabra=… (por defecto LEALTAD)
-    const WORD = (new URLSearchParams(location.search).get('palabra') || 'LEALTAD').toUpperCase().slice(0, 10);
+    // La palabra se puede probar con ?palabra=… (por defecto TE VEO)
+    const WORD = (new URLSearchParams(location.search).get('palabra') || 'TE VEO').toUpperCase().slice(0, 12);
     const LINES = [
       'Ya casi llegás, <b>Juan</b>…',
       'Falta menos.',
@@ -226,7 +229,15 @@
 
     const $ = (s) => document.querySelector(s);
     const root = $('#mr'), hall = $('#hall'), close = $('#close'), glass = $('#glass'), cv = $('#fog'), word = $('#word'), line = $('#line'), hold = $('#hold'), swipe = $('#swipe');
-    word.innerHTML = [...WORD].map((c, i) => `<span style="animation-delay:${i * 0.08}s">${c}</span>`).join('');
+    {
+      const fs = Math.min(150, 600 / (WORD.length * 0.66));
+      const esc = WORD.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+      word.innerHTML = `<span class="word__k">Escrito del otro lado</span>
+        <svg viewBox="0 0 600 200"><defs><linearGradient id="wmetal" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff3df"/><stop offset=".5" stop-color="#e6d2b5"/><stop offset="1" stop-color="#b89a76"/></linearGradient></defs>
+          <text x="300" y="${100 + fs * 0.34}" text-anchor="middle" font-size="${fs}" letter-spacing="${fs * 0.06}">${esc}</text></svg>
+        <span class="word__r"></span>`;
+    }
 
     // ── sonido ──
     const cache = {};
@@ -295,7 +306,7 @@
       W = cv.width = Math.round(glass.clientWidth * dpr); H = cv.height = Math.round(glass.clientHeight * dpr);
       ctx.globalCompositeOperation = 'source-over';
       const g = ctx.createLinearGradient(0, 0, W, H);
-      g.addColorStop(0, 'rgba(176,170,164,0.94)'); g.addColorStop(1, 'rgba(110,104,100,0.94)');
+      g.addColorStop(0, 'rgba(176,170,164,0.97)'); g.addColorStop(1, 'rgba(110,104,100,0.97)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       for (let i = 0; i < 240; i++) {
         const x = Math.random() * W, y = Math.random() * H, rr = (4 + Math.random() * 24) * dpr;
@@ -306,16 +317,18 @@
       for (let i = 0; i < 130; i++) { ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.beginPath(); ctx.arc(Math.random() * W, Math.random() * H, (0.6 + Math.random() * 1.5) * dpr, 0, Math.PI * 2); ctx.fill(); }
     }
     const brush = (x, y) => {
-      const rr = Math.max(20, W / dpr * 0.12) * dpr, s = ctx.createRadialGradient(x, y, rr * 0.25, x, y, rr);
-      s.addColorStop(0, 'rgba(0,0,0,1)'); s.addColorStop(1, 'rgba(0,0,0,0)');
+      // trapo chico y cada pasada saca sólo una parte: hay que insistir
+      const rr = BR(), s = ctx.createRadialGradient(x, y, rr * 0.2, x, y, rr);
+      s.addColorStop(0, 'rgba(0,0,0,0.32)'); s.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = s; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
     };
+    const BR = () => Math.max(13, W / dpr * 0.075) * dpr;
     const pt = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
     function wipe(e) {
       if (state !== 'fog') return;
       const [x, y] = pt(e);
       ctx.globalCompositeOperation = 'destination-out';
-      if (last) { const d = Math.hypot(x - last[0], y - last[1]), n = Math.ceil(d / (6 * dpr)); for (let i = 1; i <= n; i++) brush(last[0] + (x - last[0]) * i / n, last[1] + (y - last[1]) * i / n); }
+      if (last) { const d = Math.hypot(x - last[0], y - last[1]), n = Math.ceil(d / (BR() * 0.4)); for (let i = 1; i <= n; i++) brush(last[0] + (x - last[0]) * i / n, last[1] + (y - last[1]) * i / n); }
       else brush(x, y);
       last = [x, y]; root.classList.add('is-wiping');
       const now = performance.now();
@@ -325,15 +338,21 @@
       const d = ctx.getImageData(0, 0, W, H).data; let tot = 0, clr = 0; const st = 10;
       for (let y = st / 2; y < H; y += st) for (let x = st / 2; x < W; x += st) {
         const nx = (x / W - 0.5) * 2, ny = (y / H - 0.5) * 2; if (nx * nx + ny * ny > 0.8) continue;
-        tot++; if (d[(Math.floor(y) * W + Math.floor(x)) * 4 + 3] < 90) clr++;
+        tot++; if (d[(Math.floor(y) * W + Math.floor(x)) * 4 + 3] < 80) clr++;
       }
       return clr / tot;
     }
-    cv.addEventListener('pointerdown', (e) => { if (state !== 'fog') return; cv.setPointerCapture(e.pointerId); last = null; wipe(e); });
+    window.__espejo = { cleared: () => cleared() };
+    cv.addEventListener('pointerdown', (e) => { if (state !== 'fog') return; try { cv.setPointerCapture(e.pointerId); } catch {} last = null; wipe(e); });
     cv.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') wipe(e); });
-    const up = () => { last = null; if (state === 'fog' && cleared() > 0.5) reveal(); };
+    const up = () => { last = null; if (state === 'fog' && cleared() > 0.74) reveal(); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    setInterval(() => { if (state === 'fog' && root.classList.contains('is-wiping') && cleared() > 0.62) reveal(); }, 500);
+    setInterval(() => { if (state === 'fog' && root.classList.contains('is-wiping') && cleared() > 0.8) reveal(); }, 500);
+    // si deja de frotar, el vaho vuelve de a poco
+    setInterval(() => {
+      if (state !== 'fog' || !root.classList.contains('is-wiping')) return;
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(150,145,140,0.006)'; ctx.fillRect(0, 0, W, H);
+    }, 150);
 
     // ── la palabra y él ──
     async function type(html) {
@@ -366,7 +385,7 @@
     function again() {
       ['is-read', 'is-knight', 'is-done', 'is-wiping', 'is-laugh', 'is-fog'].forEach((c) => root.classList.remove(c));
       glass.classList.remove('is-on');
-      line.innerHTML = ''; $('#hint').textContent = 'Limpiá el vaho con el dedo';
+      line.innerHTML = ''; $('#hint').textContent = 'Frotá el vidrio con el dedo · el vaho vuelve';
       state = 'approach'; p = 0; paintFog(); apply();
     }
     $('#again').addEventListener('click', again);
