@@ -80,6 +80,8 @@ export const TEXT = {
     lines: [
       '¿Sorprendido?',
       '^Por fin llegaste | Te estaba esperando, __Juan__.',
+      '^Lo sé… | Esto puede ser | **tétrico**.',
+      'Y puedo dar | algo de **miedo**… | _Espero que __te animes__.',
       'Me **escaneaste**. | _Ya no hay __vuelta atrás__.',
       '^Lo que hay del otro lado | _se gana resolviendo este | **ENIGMA**',
     ],

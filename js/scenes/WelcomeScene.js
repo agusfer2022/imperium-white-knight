@@ -26,6 +26,10 @@ const SHOTS = [
   { yaw: 0, pitch: 0.03, zoom: 1.2, sx: 0, sy: 0.14, at: 'say', dur: 6 },
   // siempre de frente (de costado el render se ve raro): sólo cambian la distancia y el encuadre
   { yaw: -0.06, pitch: -0.1, zoom: 0.95, sx: 0, sy: -0.3, at: 'top' },
+  // «Lo sé… esto puede ser tétrico»: se acerca de golpe a los ojos, el texto abajo
+  { yaw: 0, pitch: 0.02, zoom: 0.7, sx: 0, sy: 0.26, at: 'bottom', dur: 4.2 },
+  // «Y puedo dar algo de miedo… espero que te animes»: se aleja un poco, el texto arriba
+  { yaw: 0.04, pitch: -0.08, zoom: 1.05, sx: 0, sy: -0.32, at: 'top' },
   { yaw: 0.08, pitch: 0.04, zoom: 1.2, sx: 0.46, sy: 0.04, at: 'side' },
   { yaw: 0, pitch: 0.02, zoom: 0.78, sx: 0, sy: 0.3, at: 'bottom' },
 ];
