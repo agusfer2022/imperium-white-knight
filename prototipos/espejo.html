@@ -60,23 +60,38 @@
     .glass__red { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 2s; background: radial-gradient(60% 30% at 50% 50%, #ff133a22, transparent 70%); }
     .is-knight .glass__red { opacity: 1; }
 
-    /* la palabra escrita en el vidrio: un antetítulo chico y la palabra que se dibuja trazo a trazo */
-    .word { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--gw) * 0.018); z-index: 3; pointer-events: none;
-      transform: scaleX(-1); transition: transform 1.1s var(--ease), opacity 1.6s, filter 1.6s; }
-    .word__k { font: 600 calc(var(--gw) * 0.034)/1 var(--sans); letter-spacing: 0.42em; margin-right: -0.42em; text-transform: uppercase; color: #c9b8a4; opacity: 0; transition: opacity 0.8s 1.6s; }
-    .word svg { width: 90%; overflow: visible; filter: drop-shadow(0 2px 0 rgba(0,0,0,.75)) drop-shadow(0 0 calc(var(--gw) * 0.04) rgba(255,19,58,.65)); }
-    .word text { font-family: var(--serif); fill: url(#wmetal); fill-opacity: 0.4; stroke: #fff3df; stroke-width: 1.4; stroke-opacity: 0; stroke-dasharray: 1100; stroke-dashoffset: 1100; paint-order: stroke; }
-    .word__r { position: relative; width: 46%; height: 1px; opacity: 0; transform: scaleX(0); transition: opacity 0.6s 2s, transform 0.9s var(--ease-out) 2s;
+    /* la palabra fantasma: aparece de a poco mientras apretás el espejo, letra por letra, desde la bruma */
+    .word { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--gw) * 0.03); z-index: 3; pointer-events: none;
+      transition: opacity 1.6s, filter 1.6s; }
+    .word__k { font: 600 calc(var(--gw) * 0.034)/1 var(--sans); letter-spacing: 0.42em; margin-right: -0.42em; text-transform: uppercase; color: #c9b8a4; opacity: 0; transition: opacity 1s 0.6s; }
+    .ghost { display: flex; justify-content: center; font: 400 var(--fs, 60px)/1 var(--serif); letter-spacing: 0.08em; margin-right: -0.08em; color: #ece6dc; mix-blend-mode: screen; animation: ghostDrift 6s ease-in-out infinite; }
+    .ghost span { display: inline-block; white-space: pre; opacity: calc(var(--l, 0) * 0.92);
+      filter: blur(calc((1 - var(--l, 0)) * 18px + 0.4px));
+      transform: translateY(calc((1 - var(--l, 0)) * -14px)) scale(calc(1.25 - var(--l, 0) * 0.25));
+      text-shadow: 0 0 12px rgba(255,255,255,.45), 0 0 34px rgba(255,255,255,.18), 0 0 46px rgba(255,19,58,.35); }
+    .ghost span::after { content: attr(data-c); position: absolute; left: 0; top: 0; opacity: .35; filter: blur(6px); transform: translate(3px, -2px); animation: ghostEcho 3.2s ease-in-out infinite; }
+    .ghost span { position: relative; }
+    @keyframes ghostDrift { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+    @keyframes ghostEcho { 0%, 100% { transform: translate(3px, -2px); opacity: .3; } 50% { transform: translate(-3px, 2px); opacity: .12; } }
+    .word__r { position: relative; width: 46%; height: 1px; opacity: 0; transform: scaleX(0); transition: opacity 0.6s 0.9s, transform 0.9s var(--ease-out) 0.9s;
       background: linear-gradient(90deg, transparent, rgba(168,131,90,.8) 20%, rgba(168,131,90,.8) 80%, transparent); }
     .word__r::after { content: ''; position: absolute; left: 50%; top: -3px; width: 7px; height: 7px; margin-left: -3.5px; rotate: 45deg; background: #ff133a; box-shadow: 0 0 10px #ff133a; }
-    .is-read .word { transform: none; }
     .is-read .word__k { opacity: 1; }
     .is-read .word__r { opacity: 1; transform: none; }
-    .is-read .word text { animation: wDraw 1.7s var(--ease) 0.5s forwards, wFill 1s ease-out 1.6s forwards; }
-    @keyframes wDraw { 0% { stroke-opacity: 1; fill-opacity: 0; } 100% { stroke-dashoffset: 0; stroke-opacity: 1; fill-opacity: 0; } }
-    @keyframes wFill { 0% { stroke-dashoffset: 0; stroke-opacity: 1; fill-opacity: 0; } 100% { stroke-dashoffset: 0; stroke-opacity: 0.35; fill-opacity: 1; } }
+    .is-read .ghost span { --l: 1; transition: filter 1.2s, opacity 1.2s; text-shadow: 0 0 8px rgba(255,255,255,.55), 0 0 30px rgba(255,19,58,.55); }
+    .is-read .ghost { animation: ghostDrift 6s ease-in-out infinite, ghostFlash 1.4s ease-out; }
+    @keyframes ghostFlash { 0% { filter: brightness(1.9); } 100% { filter: none; } }
+    /* el punto donde apoyás el dedo: un anillo que se llena */
+    .press { position: absolute; left: var(--fx, 50%); top: var(--fy, 50%); width: calc(var(--gw) * 0.2); aspect-ratio: 1; translate: -50% -50%; z-index: 5; pointer-events: none; border-radius: 50%; opacity: 0; transition: opacity .4s;
+      background: conic-gradient(rgba(255,19,58,.9) calc(var(--g, 0) * 1turn), rgba(255,255,255,.12) 0);
+      -webkit-mask: radial-gradient(closest-side, transparent 88%, #000 90%); mask: radial-gradient(closest-side, transparent 88%, #000 90%); filter: drop-shadow(0 0 6px rgba(255,19,58,.7)); }
+    .is-pressing .press { opacity: 1; }
+    .is-read .press { opacity: 0; }
     .is-knight .word { opacity: 0; filter: blur(6px); }
-    canvas.fog { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; transition: opacity 1.2s; }
+    /* la bruma se abre desde el dedo a medida que apretás */
+    canvas.fog { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; transition: opacity 1.2s; opacity: calc(1 - var(--g, 0) * 0.7);
+      -webkit-mask: radial-gradient(circle at var(--fx, 50%) var(--fy, 50%), rgba(0,0,0,calc(1 - var(--g, 0))) calc(var(--g, 0) * 55%), #000 calc(var(--g, 0) * 55% + 30%));
+      mask: radial-gradient(circle at var(--fx, 50%) var(--fy, 50%), rgba(0,0,0,calc(1 - var(--g, 0))) calc(var(--g, 0) * 55%), #000 calc(var(--g, 0) * 55% + 30%)); }
     .is-read canvas.fog { opacity: 0; }
     /* humo: un shader de ruido que se mueve lento; al acercarse lo atravesás */
     canvas.smoke { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
@@ -157,11 +172,11 @@
     .is-fog .talk__hint { opacity: 1; }
     .is-knight .talk__hint { display: none; }
     .swipe { position: absolute; z-index: 6; pointer-events: none; translate: -50% -50%; display: grid; justify-items: center; gap: 10px; opacity: 0; transition: opacity 0.5s; }
-    .swipe i { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #fff8; background: #fff2; box-shadow: 0 0 18px #fff4; animation: swipe 2.2s var(--ease) infinite; }
+    .swipe i { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #fff8; background: #fff2; box-shadow: 0 0 18px #fff4; animation: pressHint 1.8s ease-out infinite; }
     .swipe b { font: 500 0.6rem/1 var(--sans); letter-spacing: 0.26em; text-transform: uppercase; color: #f4ece0cc; text-shadow: 0 1px 6px #000; }
-    @keyframes swipe { 0% { translate: -46px 0; opacity: 0; } 15% { opacity: 1; } 50% { translate: 46px 6px; } 85% { opacity: 1; } 100% { translate: -46px 12px; opacity: 0; } }
+    @keyframes pressHint { 0% { scale: 1.6; opacity: 0; } 30% { scale: 1; opacity: 1; } 55% { scale: .82; } 100% { scale: 1; opacity: .2; } }
     .is-fog .swipe { opacity: 1; }
-    .is-wiping .swipe, .is-read .swipe { opacity: 0; }
+    .is-pressing .swipe, .is-read .swipe { opacity: 0; }
     .ember-btn { opacity: 0; pointer-events: none !important; translate: 0 10px; transition: opacity 0.8s var(--ease), translate 0.8s var(--ease-out); }
     .is-done .ember-btn { opacity: 1; pointer-events: auto !important; translate: none; }
     .again { appearance: none; background: none; border: 0; font: 500 0.58rem/1 var(--sans); letter-spacing: 0.24em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid #a8835a55; padding: 4px 2px; cursor: pointer; opacity: 0; transition: opacity 0.6s; }
@@ -192,12 +207,13 @@
         </div>
         <div class="glass__red"></div>
         <div class="word" id="word" aria-hidden="true"></div>
-        <canvas class="fog" id="fog" aria-label="Vidrio empañado: deslizá el dedo para limpiarlo"></canvas>
+        <canvas class="fog" id="fog" aria-label="Espejo empañado: mantené el dedo apoyado"></canvas>
+        <span class="press" aria-hidden="true"></span>
         <div class="glass__streak"></div><div class="glass__sheen"></div><div class="glass__rim"></div>
       </div>
     </div>
     <canvas class="smoke" id="smoke" aria-hidden="true"></canvas>
-    <div class="swipe" id="swipe" aria-hidden="true"><i></i><b>Deslizá</b></div>
+    <div class="swipe" id="swipe" aria-hidden="true"><i></i><b>Apoyá el dedo</b></div>
 
     <div class="ui">
       <div class="mr-chrome"><span><b>●</b> Imperium · Archivo secreto</span><span>Prueba · IV</span></div>
@@ -214,7 +230,7 @@
     <section class="talk">
       <span class="talk__who"><span class="metal">El Caballero Negro</span></span>
       <p class="talk__line" id="line" aria-live="polite"></p>
-      <p class="talk__hint" id="hint">Frotá el vidrio con el dedo · el vaho vuelve</p>
+      <p class="talk__hint" id="hint">Apoyá el dedo en el espejo y no lo sueltes</p>
       <button class="ember-btn" id="next" type="button"><span class="ember-btn__shine" aria-hidden="true"></span><span class="ember-btn__tx">Continuar</span></button>
       <button class="again" id="again" type="button">Ver de nuevo</button>
     </section>
@@ -222,8 +238,8 @@
 
   <script type="module">
     import { LiquidMirror } from '../js/fx/LiquidMirror.js';
-    // La palabra se puede probar con ?palabra=… (por defecto TE VEO)
-    const WORD = (new URLSearchParams(location.search).get('palabra') || 'TE VEO').toUpperCase().slice(0, 12);
+    // La palabra se puede probar con ?palabra=… (por defecto JUAN)
+    const WORD = (new URLSearchParams(location.search).get('palabra') || 'JUAN').toUpperCase().slice(0, 12);
     const LINES = [
       'Ya casi llegás, <b>Juan</b>…',
       'Falta menos.',
@@ -238,15 +254,11 @@
     const hallEyes = $('.hall__eyes');
     let smokeZoom = 1;
     const root = $('#mr'), hall = $('#hall'), close = $('#close'), glass = $('#glass'), cv = $('#fog'), word = $('#word'), line = $('#line'), hold = $('#hold'), swipe = $('#swipe');
-    {
-      const fs = Math.min(150, 600 / (WORD.length * 0.66));
-      const esc = WORD.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-      word.innerHTML = `<span class="word__k">Escrito del otro lado</span>
-        <svg viewBox="0 0 600 200"><defs><linearGradient id="wmetal" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#fff3df"/><stop offset=".5" stop-color="#e6d2b5"/><stop offset="1" stop-color="#b89a76"/></linearGradient></defs>
-          <text x="300" y="${100 + fs * 0.34}" text-anchor="middle" font-size="${fs}" letter-spacing="${fs * 0.06}">${esc}</text></svg>
-        <span class="word__r"></span>`;
-    }
+    const esc = (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] || c);
+    word.innerHTML = `<span class="word__k">Alguien te nombra</span>
+      <div class="ghost">${[...WORD].map((c) => `<span data-c="${esc(c)}">${esc(c)}</span>`).join('')}</div>
+      <span class="word__r"></span>`;
+    const letters = [...word.querySelectorAll('.ghost span')];
 
     // ── sonido ──
     const cache = {};
@@ -268,6 +280,7 @@
       hall.style.width = dw + 'px'; hall.style.height = dh + 'px';
       Object.assign(close.style, { width: fw + 'px', height: fh + 'px', left: T[0] - FRAME.cx * fw + 'px', top: T[1] - FRAME.cy * fh + 'px' });
       root.style.setProperty('--gw', FRAME.gw * fw + 'px');
+      root.style.setProperty('--fs', Math.min(FRAME.gw * fw * 0.3, FRAME.gw * fw * 0.82 / (WORD.length * 0.72)) + 'px');
       swipe.style.left = T[0] + 'px'; swipe.style.top = T[1] + 'px';
       apply();
     }
@@ -295,6 +308,7 @@
         apply();
         if (p >= 1) arrive();
       }
+      ghost(dt, t);
       requestAnimationFrame(loop);
     }
     root.addEventListener('pointerdown', (e) => { if (state === 'approach' && !e.target.closest('button')) { holding = true; root.classList.add('is-holding'); } });
@@ -327,43 +341,35 @@
       }
       for (let i = 0; i < 130; i++) { ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.beginPath(); ctx.arc(Math.random() * W, Math.random() * H, (0.6 + Math.random() * 1.5) * dpr, 0, Math.PI * 2); ctx.fill(); }
     }
-    const brush = (x, y) => {
-      // trapo chico y cada pasada saca sólo una parte: hay que insistir
-      const rr = BR(), s = ctx.createRadialGradient(x, y, rr * 0.2, x, y, rr);
-      s.addColorStop(0, 'rgba(0,0,0,0.32)'); s.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = s; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
-    };
-    const BR = () => Math.max(13, W / dpr * 0.075) * dpr;
-    const pt = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
-    function wipe(e) {
+    // ── mantener apretado: la bruma se abre y la palabra se forma como un fantasma ──
+    let g = 0, pressing = false, beatT = 0, rippleT = 0, fx = 0.5, fy = 0.5, whisper = 0;
+    const HOLD_S = 5, FADE_S = 7;
+    const setPress = (e) => { const r = glass.getBoundingClientRect(); fx = clamp((e.clientX - r.left) / r.width, 0.1, 0.9); fy = clamp((e.clientY - r.top) / r.height, 0.1, 0.9);
+      glass.style.setProperty('--fx', fx * 100 + '%'); glass.style.setProperty('--fy', fy * 100 + '%'); };
+    cv.addEventListener('pointerdown', (e) => { if (state !== 'fog') return; try { cv.setPointerCapture(e.pointerId); } catch {} pressing = true; setPress(e); root.classList.add('is-pressing');
+      lm.ripple?.(fx, 1 - fy, 0.8); buzz(10); play('wc_cloth-heavy', 0.18); });
+    cv.addEventListener('pointermove', (e) => { if (pressing) setPress(e); });
+    const unpress = () => { pressing = false; root.classList.remove('is-pressing'); };
+    cv.addEventListener('pointerup', unpress); cv.addEventListener('pointercancel', unpress); cv.addEventListener('lostpointercapture', unpress);
+    function ghost(dt, t) {
       if (state !== 'fog') return;
-      const [x, y] = pt(e);
-      ctx.globalCompositeOperation = 'destination-out';
-      if (last) { const d = Math.hypot(x - last[0], y - last[1]), n = Math.ceil(d / (BR() * 0.4)); for (let i = 1; i <= n; i++) brush(last[0] + (x - last[0]) * i / n, last[1] + (y - last[1]) * i / n); }
-      else brush(x, y);
-      last = [x, y]; root.classList.add('is-wiping');
-      const now = performance.now();
-      if (now - wipeSound > 420) { wipeSound = now; play(Math.random() < 0.5 ? 'cloth1' : 'cloth2', 0.25); }
-    }
-    function cleared() {
-      const d = ctx.getImageData(0, 0, W, H).data; let tot = 0, clr = 0; const st = 10;
-      for (let y = st / 2; y < H; y += st) for (let x = st / 2; x < W; x += st) {
-        const nx = (x / W - 0.5) * 2, ny = (y / H - 0.5) * 2; if (nx * nx + ny * ny > 0.8) continue;
-        tot++; if (d[(Math.floor(y) * W + Math.floor(x)) * 4 + 3] < 80) clr++;
+      g = clamp(g + (pressing ? dt / HOLD_S : -dt / FADE_S), 0, 1);
+      glass.style.setProperty('--g', g.toFixed(3));
+      const n = letters.length;
+      letters.forEach((el, i) => {   // cada letra aparece un poco después que la anterior, y tiembla al formarse
+        const a = n > 1 ? i / (n - 1) * 0.42 : 0;
+        const l = smooth(a + 0.08, a + 0.58, g);
+        const flick = l > 0 && l < 1 ? (Math.sin(t * 0.017 + i * 2.1) * 0.5 + 0.5) * 0.12 : 0;
+        el.style.setProperty('--l', Math.max(0, l - flick).toFixed(3));
+      });
+      if (pressing) {
+        if (t - rippleT > 520) { rippleT = t; lm.ripple?.(fx, 1 - fy, 0.35 + g * 0.5); }
+        if (t - beatT > 900 - g * 450) { beatT = t; buzz(g > 0.6 ? [14, 70, 10] : 10); }
+        if (g > 0.25 && !whisper) { whisper = 1; play('mk_bellpromise', 0.12); }
       }
-      return clr / tot;
+      if (g >= 1) { unpress(); reveal(); }
     }
-    window.__espejo = { cleared: () => cleared() };
-    cv.addEventListener('pointerdown', (e) => { if (state !== 'fog') return; try { cv.setPointerCapture(e.pointerId); } catch {} last = null; wipe(e); });
-    cv.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') wipe(e); });
-    const up = () => { last = null; if (state === 'fog' && cleared() > 0.74) reveal(); };
-    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    setInterval(() => { if (state === 'fog' && root.classList.contains('is-wiping') && cleared() > 0.8) reveal(); }, 500);
-    // si deja de frotar, el vaho vuelve de a poco
-    setInterval(() => {
-      if (state !== 'fog' || !root.classList.contains('is-wiping')) return;
-      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(150,145,140,0.006)'; ctx.fillRect(0, 0, W, H);
-    }, 150);
+    window.__espejo = { g: () => g };
 
     // ── la palabra y él ──
     async function type(html) {
@@ -378,11 +384,11 @@
       state = 'read';
       root.classList.add('is-read');
       play('mk_bellpromise', 0.45); buzz([10, 40, 10]);
-      $('#hint').textContent = 'Del otro lado alguien escribió…';
+      $('#hint').textContent = 'Del otro lado, alguien te nombra…';
       await wait(3400);
       state = 'knight';
       root.classList.add('is-knight');
-      lm.setImage(...KNIGHT); lm.set?.({ intensity: 0.85, amplitude: 0.8, speed: 0.8, accentAmount: 0.85 }); lm.ripple?.(0.5, 0.5, 1.3);
+      lm.setImage(...KNIGHT); lm.set?.({ intensity: 0.85, amplitude: 0.75, speed: 0.7, accentAmount: 0.85, idleDrops: false }); lm.ripple?.(0.5, 0.5, 1.3);
       play('px_metalboom', 0.32); buzz([30, 60, 30]);
       close.classList.remove('is-shake'); void close.offsetWidth; close.classList.add('is-shake');
       await wait(1700);
@@ -396,11 +402,11 @@
       root.classList.add('is-done');
     }
     function again() {
-      ['is-read', 'is-knight', 'is-done', 'is-wiping', 'is-laugh', 'is-fog'].forEach((c) => root.classList.remove(c));
+      ['is-read', 'is-knight', 'is-done', 'is-pressing', 'is-laugh', 'is-fog'].forEach((c) => root.classList.remove(c));
       glass.classList.remove('is-on');
-      line.innerHTML = ''; $('#hint').textContent = 'Frotá el vidrio con el dedo · el vaho vuelve';
-      state = 'approach'; p = 0; paintFog(); apply();
-      lm.setImage?.(...ROOM); lm.set?.(CALM);
+      line.innerHTML = ''; $('#hint').textContent = 'Apoyá el dedo en el espejo y no lo sueltes';
+      state = 'approach'; p = 0; g = 0; whisper = 0; glass.style.setProperty('--g', 0); letters.forEach((el) => el.style.setProperty('--l', 0)); paintFog(); apply();
+      lm.setImage?.(...ROOM); lm.set?.({ ...CALM, idleDrops: true });
     }
     $('#again').addEventListener('click', again);
     $('#next').addEventListener('click', () => { play('mk_swing1', 0.5); again(); });
@@ -413,7 +419,7 @@
 
     // ── el vidrio: mercurio que refleja el salón; cuando aparece él, lo refleja a él ──
     const ROOM = ['../assets/espejo/salon.webp', 0.5, { crop: { cx: 0.5, cy: 0.5, h: 0.42, mirror: true } }];
-    const KNIGHT = ['../assets/welcome/caballero-negro-casco.webp', 0.8, { crop: { cx: 0.4925, cy: 0.515, h: 0.5, mirror: true }, fade: true }];
+    const KNIGHT = ['../assets/welcome/caballero-negro-casco.webp', 0.85, { crop: { cx: 0.4925, cy: 0.515, h: 0.5, mirror: true }, fade: true, gain: 0.42 }];   // más oscuro: sale de las sombras
     const CALM = { intensity: 0.75, amplitude: 0.6, speed: 0.6, accentAmount: 0.55 };
     const lm = new LiquidMirror($('#liquid'), { ...CALM, target: glass, scale: 0.8 });
     lm.setImage(...ROOM);
