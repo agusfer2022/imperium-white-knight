@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050505">
+  <meta name="robots" content="noindex">
+  <title>IMPERIUM — Espejo líquido (demo)</title>
+  <link rel="icon" href="../assets/brand/isotipo-carmesi.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/base.css">
+  <style>
+    body { display: block; background: #050505; }
+    .lq { position: relative; height: 100dvh; overflow: hidden; isolation: isolate; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .lq canvas { display: block; width: 100%; height: 100%; }
+    .lq-full { position: absolute; inset: 0; }
+    .is-framed .lq-full { display: none; }
+
+    /* modo marco: el líquido dentro del óvalo del espejo */
+    .lq-frame { position: absolute; left: 50%; top: 46%; translate: -50% -50%; width: min(94vw, calc(60dvh / 1.3333)); aspect-ratio: 1728 / 2304; display: none; }
+    .is-framed .lq-frame { display: block; }
+    .lq-frame img { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none;
+      filter: grayscale(.8) sepia(.32) contrast(1.4) brightness(.6) drop-shadow(0 40px 50px rgba(0,0,0,.85)) drop-shadow(0 0 6px rgba(255,19,58,.25)); }
+    .lq-glass { position: absolute; left: 21.6%; top: 24%; width: 56.7%; height: 54.4%; clip-path: ellipse(50% 50% at 50% 50%); background: #000; z-index: 1; }
+    .lq-glass::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; box-shadow: inset 0 0 26px 8px #000; }
+
+    .lq-head { position: absolute; z-index: 5; left: 0; right: 0; top: calc(var(--safe-top) + 14px); padding: 0 18px; pointer-events: none;
+      display: flex; justify-content: space-between; font: 400 0.62rem/1 var(--mono); letter-spacing: 0.16em; color: #8a8580; text-transform: uppercase; }
+    .lq-head b { font-weight: 400; color: #ff133a; }
+    .lq-title { position: absolute; z-index: 5; left: 0; right: 0; top: calc(var(--safe-top) + 44px); text-align: center; pointer-events: none; }
+    .lq-title h1 { margin: 0; font: 400 clamp(1.8rem, 8vw, 2.6rem)/1 var(--serif); text-transform: uppercase; letter-spacing: 0.04em;
+      background: linear-gradient(180deg, #fff3df, #e6d2b5 50%, #b89a76); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 rgba(0,0,0,.8)); }
+    .lq-title p { margin: 6px 0 0; font: 500 0.6rem/1 var(--sans); letter-spacing: 0.3em; text-transform: uppercase; color: #ff4560; }
+
+    /* panel de controles */
+    .lq-panel { position: absolute; z-index: 6; left: 50%; translate: -50% 0; bottom: calc(var(--safe-bottom) + 14px); width: min(94vw, 420px);
+      background: #0b0b0cf0; border: 1px solid #2a2622; box-shadow: 0 20px 40px #000c, inset 0 1px 0 #ffffff0d; padding: 12px 14px 10px; font: 500 0.6rem/1 var(--sans);
+      letter-spacing: 0.2em; text-transform: uppercase; color: #cfc6b8; touch-action: auto; transition: translate 0.4s var(--ease); }
+    .lq-panel.is-closed { translate: -50% calc(100% - 34px); }
+    .lq-panel__top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .lq-panel__top button { appearance: none; background: none; border: 0; color: #e6d2b5; font: inherit; letter-spacing: inherit; cursor: pointer; padding: 4px 0; }
+    .lq-fps { font-family: var(--mono); color: #6f6a64; letter-spacing: 0.1em; }
+    .lq-row { display: grid; grid-template-columns: 7.5em 1fr 2.6em; align-items: center; gap: 10px; margin: 8px 0; }
+    .lq-row output { font-family: var(--mono); color: #8a8580; text-align: right; letter-spacing: 0.05em; }
+    input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; }
+    input[type=range]::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, #5c4128, #a8835a); }
+    input[type=range]::-moz-range-track { height: 2px; background: linear-gradient(90deg, #5c4128, #a8835a); }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6px; rotate: 45deg; background: linear-gradient(135deg, #f0d3a4, #a8835a 55%, #5c4128); box-shadow: 0 0 0 1px #000, 0 0 8px #ff133a88; border: 0; }
+    input[type=range]::-moz-range-thumb { width: 12px; height: 12px; rotate: 45deg; background: linear-gradient(135deg, #f0d3a4, #a8835a 55%, #5c4128); border: 0; box-shadow: 0 0 0 1px #000, 0 0 8px #ff133a88; }
+    .lq-modes { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+    .lq-modes button { flex: 1; appearance: none; background: #121212; border: 1px solid #2a2622; color: #a59c90; font: inherit; letter-spacing: 0.16em; padding: 9px 6px; cursor: pointer; }
+    .lq-modes button[aria-pressed=true] { color: #fff3df; border-color: #a8835a; box-shadow: inset 0 0 12px #ff133a33; }
+    .lq-nogl { position: absolute; inset: 0; display: none; place-items: center; text-align: center; padding: 30px; color: #cfc6b8; font: italic 1rem/1.4 var(--text); }
+    canvas.is-nogl ~ .lq-nogl, .lq.nogl .lq-nogl { display: grid; }
+  </style>
+</head>
+<body>
+  <main class="lq" id="lq">
+    <div class="lq-full" id="full"><canvas id="cv"></canvas></div>
+    <div class="lq-frame" id="frame">
+      <div class="lq-glass" id="glassbox"></div>
+      <img src="../assets/espejo/marco.webp" alt="" draggable="false">
+    </div>
+    <div class="lq-head"><span><b>●</b> Imperium · Laboratorio</span><span>Demo · WebGL</span></div>
+    <div class="lq-title"><h1>Espejo líquido</h1><p>Tocá o arrastrá sobre el metal</p></div>
+    <p class="lq-nogl">Este dispositivo no tiene WebGL.</p>
+
+    <section class="lq-panel" id="panel">
+      <div class="lq-panel__top"><button id="toggle" type="button">▾ Controles</button><span class="lq-fps" id="fps">— fps</span></div>
+      <label class="lq-row">Intensidad <input type="range" id="intensity" min="0" max="2" step="0.01" value="1"><output></output></label>
+      <label class="lq-row">Velocidad <input type="range" id="speed" min="0" max="3" step="0.01" value="1"><output></output></label>
+      <label class="lq-row">Amplitud <input type="range" id="amplitude" min="0" max="2" step="0.01" value="1"><output></output></label>
+      <label class="lq-row">Carmesí <input type="range" id="accentAmount" min="0" max="2" step="0.01" value="1"><output></output></label>
+      <div class="lq-modes">
+        <button type="button" id="mFull" aria-pressed="true">Pantalla</button>
+        <button type="button" id="mFrame" aria-pressed="false">En el marco</button>
+        <button type="button" id="mKnight" aria-pressed="false">Reflejo</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { LiquidMirror } from '../js/fx/LiquidMirror.js';
+    const $ = (s) => document.querySelector(s);
+    const cv = $('#cv'), root = $('#lq');
+    const lm = new LiquidMirror(cv, { target: root });
+    if (!lm.supported) root.classList.add('nogl');
+    window.__lm = lm;
+
+    for (const id of ['intensity', 'speed', 'amplitude', 'accentAmount']) {
+      const el = $('#' + id), out = el.nextElementSibling;
+      const upd = () => { out.textContent = (+el.value).toFixed(2); lm.set?.({ [id]: +el.value }); };
+      el.addEventListener('input', upd); upd();
+      el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    }
+    $('#panel').addEventListener('pointerdown', (e) => e.stopPropagation());
+    $('#panel').addEventListener('pointermove', (e) => e.stopPropagation());
+    $('#toggle').onclick = () => { const c = $('#panel').classList.toggle('is-closed'); $('#toggle').textContent = (c ? '▴' : '▾') + ' Controles'; };
+
+    const mode = (framed) => {
+      root.classList.toggle('is-framed', framed);
+      (framed ? $('#glassbox') : $('#full')).appendChild(cv);
+      $('#mFull').setAttribute('aria-pressed', !framed); $('#mFrame').setAttribute('aria-pressed', framed);
+    };
+    $('#mFull').onclick = () => mode(false);
+    $('#mFrame').onclick = () => mode(true);
+    let knight = false;
+    $('#mKnight').onclick = () => {
+      knight = !knight; $('#mKnight').setAttribute('aria-pressed', knight);
+      if (knight) lm.setImage('../assets/welcome/caballero-negro-casco.webp', 0.55); else lm.imgMix = 0;
+    };
+    if (new URLSearchParams(location.search).has('marco')) mode(true);
+
+    // fps, para evaluar el rendimiento
+    let n = 0, t0 = performance.now();
+    (function tick(t) { n++; if (t - t0 > 1000) { $('#fps').textContent = Math.round(n * 1000 / (t - t0)) + ' fps · ' + cv.width + '×' + cv.height; n = 0; t0 = t; } requestAnimationFrame(tick); })(t0);
+  </script>
+</body>
+</html>

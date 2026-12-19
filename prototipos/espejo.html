@@ -18,11 +18,10 @@
     /* ── el salón (se acerca con zoom) ── */
     .hall { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, filter; }
     .hall img { width: 100%; height: 100%; display: block; filter: saturate(.45) contrast(1.08); }
-    .hall__eyes { position: absolute; left: 37.96%; top: 70%; width: 1.6%; height: 0.5%; translate: -50% -50%; transition: opacity 0.9s; }
-    .hall__eyes i { position: absolute; top: 0; width: 46%; height: 100%; border-radius: 50%; background: radial-gradient(#ffd6d6 0%, #ff133a 45%, transparent 75%); box-shadow: 0 0 6px 2px #ff133a88; animation: hallEye 3.4s ease-in-out infinite; }
+    .hall__eyes { position: absolute; left: 37.96%; top: 70%; width: 1.6%; height: 0.5%; translate: -50% -50%; }
+    .hall__eyes i { position: absolute; top: 0; width: 46%; height: 100%; border-radius: 50%; background: radial-gradient(#ff8a9a 0%, #c80f2e 45%, transparent 75%); box-shadow: 0 0 3px 1px #ff133a44; animation: hallEye 3.4s ease-in-out infinite; }
     .hall__eyes i:first-child { left: 0; } .hall__eyes i:last-child { right: 0; }
-    @keyframes hallEye { 0%, 100% { opacity: 0.55; } 45% { opacity: 1; } 47%, 50% { opacity: 0.05; } 52% { opacity: 1; } }
-    .is-near .hall__eyes { opacity: 0; }
+    @keyframes hallEye { 0%, 100% { opacity: 0.3; } 45% { opacity: 0.6; } 47%, 50% { opacity: 0.03; } 52% { opacity: 0.6; } }
     .mr::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(120% 80% at 50% 50%, transparent 45%, #000c 100%); }
 
     /* ── primer plano: marco + vidrio ── */
@@ -48,14 +47,14 @@
     .refl { position: absolute; left: 50%; top: 50%; height: 100%; aspect-ratio: 1; translate: -50% -50%; z-index: 1; opacity: 0; transform: scaleX(-1) scale(1.12);
       transition: opacity 2.4s var(--ease), transform 7s var(--ease-out);
       -webkit-mask: radial-gradient(48% 40% at 50% 52%, #000 25%, #0008 55%, transparent 85%); mask: radial-gradient(48% 40% at 50% 52%, #000 25%, #0008 55%, transparent 85%); }
-    .refl img { position: absolute; width: 200%; height: 200%; left: -48.5%; top: -53%; max-width: none; filter: brightness(0.5) contrast(1.3) saturate(0.85); }
+    .refl img { position: absolute; width: 200%; height: 200%; left: -48.5%; top: -53%; max-width: none; filter: brightness(0.5) contrast(1.3) saturate(0.45); }
     .refl img.ghost { opacity: 0.2; translate: 5px -4px; filter: brightness(0.7) blur(1.5px); mix-blend-mode: screen; }
     .refl .eye { position: absolute; top: 50%; width: 26%; height: 14%; translate: -50% -50%; border-radius: 50%; mix-blend-mode: screen; opacity: 0;
-      background: radial-gradient(closest-side, #fff 0%, #ffb3b3 12%, #ff133a 34%, #ff133a55 60%, transparent 100%); }
+      background: radial-gradient(closest-side, #ffc2c8 0%, #ff4a64 14%, #d0102f 36%, #ff133a33 60%, transparent 100%); }
     .refl .eye.l { left: 29.5%; } .refl .eye.r { left: 70.5%; }
     .is-knight .refl { opacity: 1; transform: scaleX(-1) scale(1); }
     .is-knight .refl .eye { animation: eye 2.8s ease-in-out 1.6s infinite both; }
-    @keyframes eye { 0%, 100% { opacity: 0.55; scale: 0.9; } 50% { opacity: 1; scale: 1.08; } }
+    @keyframes eye { 0%, 100% { opacity: 0.15; scale: 0.9; } 50% { opacity: 0.4; scale: 1.04; } }
     .is-laugh .refl { animation: laugh 0.16s 9 alternate; }
     @keyframes laugh { to { translate: -50% -48.6%; } }
     .glass__red { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 2s; background: radial-gradient(60% 30% at 50% 50%, #ff133a22, transparent 70%); }
@@ -79,6 +78,13 @@
     .is-knight .word { opacity: 0; filter: blur(6px); }
     canvas.fog { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; transition: opacity 1.2s; }
     .is-read canvas.fog { opacity: 0; }
+    /* humo: un shader de ruido que se mueve lento; al acercarse lo atravesás */
+    canvas.smoke { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+    /* el vidrio refleja el salón (espejado, oscuro, con un poco de profundidad que sigue al dedo) */
+    .glass__room { position: absolute; inset: -12%; z-index: 0; pointer-events: none; overflow: hidden; transform: translate(var(--rx, 0px), var(--ry, 0px)); transition: transform 0.6s var(--ease-out); }
+    .glass__room img { position: absolute; left: 50%; top: 50%; width: 260%; max-width: none; translate: -50% -58%; transform: scaleX(-1); filter: brightness(0.3) saturate(0.3) contrast(1.15) blur(1.6px); }
+    .glass__room::after { content: ''; position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 50%, transparent 30%, #000 95%), linear-gradient(180deg, #0008, transparent 40%, #1c040866); }
+    .is-knight .glass__room { opacity: 0.5; transition: opacity 2s, transform 0.6s var(--ease-out); }
     .close.is-shake { animation: shake 0.5s; }
     @keyframes shake { 20%, 60% { margin-left: -4px; } 40%, 80% { margin-left: 4px; } }
 
@@ -180,6 +186,7 @@
       <div class="close__redge" aria-hidden="true"></div>
       <span class="close__gem" aria-hidden="true"></span>
       <div class="glass" id="glass">
+        <div class="glass__room" id="room" aria-hidden="true"><img src="../assets/espejo/salon.webp" alt="" draggable="false"></div>
         <div class="refl" aria-hidden="true">
           <img src="../assets/welcome/caballero-negro-casco.webp" alt="" draggable="false">
           <img class="ghost" src="../assets/welcome/caballero-negro-casco.webp" alt="" draggable="false">
@@ -191,6 +198,7 @@
         <div class="glass__streak"></div><div class="glass__sheen"></div><div class="glass__rim"></div>
       </div>
     </div>
+    <canvas class="smoke" id="smoke" aria-hidden="true"></canvas>
     <div class="swipe" id="swipe" aria-hidden="true"><i></i><b>Deslizá</b></div>
 
     <div class="ui">
@@ -228,6 +236,8 @@
     const FRAME = { ar: 2304 / 1728, cx: 0.4995, cy: 0.5117, gw: 0.567 };                 // vidrio en el marco de cerca
 
     const $ = (s) => document.querySelector(s);
+    const hallEyes = $('.hall__eyes'), room = $('#room');
+    let smokeZoom = 1;
     const root = $('#mr'), hall = $('#hall'), close = $('#close'), glass = $('#glass'), cv = $('#fog'), word = $('#word'), line = $('#line'), hold = $('#hold'), swipe = $('#swipe');
     {
       const fs = Math.min(150, 600 / (WORD.length * 0.66));
@@ -275,6 +285,8 @@
       root.classList.toggle('is-moving', p > 0.02);
       root.classList.toggle('is-near', p > 0.45);
       hold.style.setProperty('--p', p.toFixed(3));
+      hallEyes.style.opacity = 1 - smooth(0.04, 0.32, p);   // a medida que te acercás, los ojos se apagan
+      smokeZoom = 1 + e * 2.2;
     }
     function loop(t) {
       const dt = Math.min(0.05, (t - (lastT || t)) / 1000); lastT = t;
@@ -394,8 +406,62 @@
     // la luz sobre el hierro sigue al dedo (como en /about)
     addEventListener('pointermove', (e) => { const r = close.getBoundingClientRect(); if (!r.width) return;
       close.style.setProperty('--lx', clamp((e.clientX - r.left) / r.width * 100, 10, 90) + '%');
-      close.style.setProperty('--ly', clamp((e.clientY - r.top) / r.height * 100, 8, 60) + '%'); });
+      close.style.setProperty('--ly', clamp((e.clientY - r.top) / r.height * 100, 8, 60) + '%');
+      room.style.setProperty('--rx', ((e.clientX - r.left) / r.width - 0.5) * -14 + 'px');
+      room.style.setProperty('--ry', ((e.clientY - r.top) / r.height - 0.5) * -10 + 'px'); });
     layout(); paintFog(); requestAnimationFrame(loop);
+
+    // ── humo (WebGL, media resolución) ──
+    (() => {
+      const c = $('#smoke'), gl = c.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
+      if (!gl) return;
+      const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; };
+      const pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float;
+        uniform vec2 uRes; uniform float uT, uZoom, uDens, uClear; uniform vec2 uHole;
+        float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+        float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f);
+          return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y); }
+        float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*noise(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return v; }
+        void main(){
+          vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
+          vec2 q = p / uZoom;
+          float t = uT;
+          vec2 w = vec2(fbm(q * 1.4 + vec2(t * 0.035, 0.)), fbm(q * 1.4 + vec2(4.1, -t * 0.03)));
+          float d = fbm(q * 2.2 + w * 1.8 + vec2(t * 0.02, t * 0.045));
+          float dens = smoothstep(0.36, 0.68, d);
+          dens *= mix(0.55, 1.2, smoothstep(0.35, -0.55, p.y));                 // más espeso abajo, a ras del piso
+          dens *= 1. - uClear * (1. - smoothstep(0.1, 0.3, length((p - uHole) * vec2(1.25, 0.8)))); // se abre frente al vidrio
+          vec3 col = mix(vec3(0.68, 0.66, 0.64), vec3(0.36, 0.1, 0.12), smoothstep(0.1, -0.6, p.y) * 0.6);
+          col *= 0.75 + 0.35 * smoothstep(0.3, 0.9, fbm(q * 3. + w - t * 0.02));   // luz irregular dentro del humo
+          float a = dens * uDens;
+          gl_FragColor = vec4(col * a, a);
+        }`));
+      gl.linkProgram(pr); gl.useProgram(pr);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      const U = (n) => gl.getUniformLocation(pr, n);
+      const uRes = U('uRes'), uT = U('uT'), uZoom = U('uZoom'), uDens = U('uDens'), uClear = U('uClear'), uHole = U('uHole');
+      let clear = 0, dens = 0.95;
+      const size = () => { const k = Math.min(devicePixelRatio || 1, 2) * 0.5; c.width = Math.round(innerWidth * k); c.height = Math.round(innerHeight * k); gl.viewport(0, 0, c.width, c.height); };
+      size(); addEventListener('resize', size);
+      const t0 = performance.now();
+      (function draw(now) {
+        const near = state !== 'approach';
+        clear += ((near ? 1 : 0) - clear) * 0.03;
+        dens += ((root.classList.contains('is-knight') ? 1.0 : 0.95) - dens) * 0.02;
+        gl.uniform2f(uRes, c.width, c.height);
+        gl.uniform1f(uT, (now - t0) / 1000);
+        gl.uniform1f(uZoom, smokeZoom);
+        gl.uniform1f(uDens, dens);
+        gl.uniform1f(uClear, clear * 0.6);
+        gl.uniform2f(uHole, 0, (0.5 - 0.43) * 1);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        requestAnimationFrame(draw);
+      })(t0);
+    })();
   </script>
 </body>
 </html>
