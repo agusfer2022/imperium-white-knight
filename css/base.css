@@ -184,7 +184,7 @@ body[data-scene="ready"] .nav__btn { display: none; }
     linear-gradient(180deg, #2b080d 0%, #120305 55%, #1d0509 100%);
   transition: background 0.3s;
 }
-.ember-btn__tx { position: relative; display: inline-flex; align-items: center; gap: 14px; text-shadow: 0 0 12px rgba(255, 19, 58, 0.55); white-space: nowrap; }
+.ember-btn__tx { position: relative; display: inline-flex; align-items: center; gap: 14px; text-shadow: 0 0 6px rgba(255, 19, 58, 0.25); white-space: nowrap; }
 .ember-btn__tx::before, .ember-btn__tx::after {
   content: ''; width: 6px; height: 6px; flex: none; background: #ff2b4d; transform: rotate(45deg);
   box-shadow: 0 0 6px #ff133a, 0 0 14px #ff133a99; animation: emberRune 2.8s ease-in-out infinite;
