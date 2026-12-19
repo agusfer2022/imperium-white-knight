@@ -70,6 +70,7 @@ export class WhiteKnightScene {
         </div>
         <p class="knight__shout" aria-live="polite"><span></span></p>
         ${hint('tap', T.openNote, 'knight__tapnote')}
+        ${hint('sound', T.listenNote, 'knight__tapnote knight__listen')}
         ${hint('tap', T.liftNote, 'knight__lift', { tag: 'button', attrs: `type="button" tabindex="-1" aria-label="${T.liftLabel}"` })}
         <p class="sr-only knight__status" aria-live="polite"></p>
       </section>`);
@@ -87,7 +88,8 @@ export class WhiteKnightScene {
     return root;
   }
 
-  async enter() {
+  async enter(payload) {
+    this._revisit = !!payload?.revisit;
     const reduced = reducedMotion();
     const root = this.root;
     // humo de fondo, detrás del cofre (el lienzo 3D es transparente)
@@ -164,18 +166,28 @@ export class WhiteKnightScene {
       this.openBtn.tabIndex = 0;
       this.stage.releaseIntroYaw();
       // Adentro, el Caballero quiere salir: la tapa salta, el cofre se sacude y grita.
+      // El cofre queda trabado hasta que dijo sus primeras 3 frases, así Juan las escucha.
       this._shoutN = 0;
+      this._locked = true;
       const tryEscape = () => {
         if (this._opening || !this.root) return;
         this._escape();
       };
-      setTimeout(tryEscape, reduced ? 600 : 1000);
-      // el insulto (segundo grito) llega enseguida: a los ~4 segundos
-      setTimeout(() => {
-        if (this._opening || !this.root) return;
-        tryEscape();
+      const sequence = async () => {
+        await wait(reduced ? 600 : 1000);
+        // si vuelve a pasar por acá ya las escuchó: alcanza con la primera
+        for (let i = 0; i < (this._revisit ? 1 : 3); i++) {   // trabado hasta la 3ª frase
+          if (this._opening || !this.root) return;
+          const said = this._escape();
+          await wait(Math.max(2900, said * 1000 + 1300));
+        }
+        if (!this.root) return;
+        this._locked = false;
+        root.classList.add('is-unlocked');
+        audio.play('unlock'); haptic([10, 30, 10]);
         this._knock = setInterval(tryEscape, reduced ? 6000 : 4600);
-      }, 4000);
+      };
+      sequence();
       await new Promise((r) => { this._opened = r; });
       if (!this.root) return;
     } else if (this.stage) {
@@ -267,11 +279,16 @@ export class WhiteKnightScene {
     if (!said && bleep) setTimeout(() => audio.play('bleep'), 180);
     clearTimeout(this._shoutT);
     this._shoutT = setTimeout(() => bub.classList.remove('is-on'), Math.max(bleep ? 3400 : 2600, said * 1000 + 1000));
+    return said;
   }
 
   /** Abrir el cofre (toque sobre el cofre o el botón). */
   async _open() {
     if (!this.root?.classList.contains('is-closed') || this._opening) return;
+    if (this._locked) {   // todavía trabado: el cofre se sacude pero no abre
+      if (performance.now() - (this._lockT || 0) > 700) { this._lockT = performance.now(); audio.play('rattle'); haptic(14); }
+      return;
+    }
     this._opening = true;
     clearInterval(this._knock);
     clearTimeout(this._shoutT);

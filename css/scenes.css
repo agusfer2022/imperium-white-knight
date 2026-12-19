@@ -837,7 +837,10 @@ body.is-reading .nav__btn { opacity: 0; pointer-events: none; transform: transla
   pointer-events: none;
   opacity: 0; transition: opacity 1s var(--ease);
 }
-.is-closed .knight__tapnote { opacity: 1; transition-delay: 1.2s; }
+.is-closed.is-unlocked .knight__tapnote:not(.knight__listen) { opacity: 1; transition-delay: 0.6s; }
+/* mientras el Caballero habla el cofre está trabado */
+.is-closed:not(.is-unlocked) .knight__listen { opacity: 1; transition-delay: 1.2s; }
+.is-closed:not(.is-unlocked) .knight__open:focus-visible { opacity: .4; }
 /* el Caballero grita desde adentro del cofre */
 .knight__shout {
   position: absolute; z-index: 3; left: 50%; top: calc(9% + var(--safe-top)); margin: 0; translate: -50% 0; pointer-events: none;

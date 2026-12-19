@@ -212,6 +212,7 @@ export const TEXT = {
     cta: 'CERRAR EL ARCHIVO',
     open: 'ABRIR EL COFRE',
     openNote: 'Tocá el cofre',
+    listenNote: 'Escuchá…',
     // lo que grita el Caballero desde adentro del cofre (se repiten en orden).
     // Lo que va entre [[ ]] sale tapado con una barra negra y un pitido de censura.
     shouts: ['¡Juan, abrime!', '¡La p[[uta]] madre! ¡Abrí la caja ya, nene!', '¡Dale, nene!', '¡Sacame de acá!', '¡Está oscuro acá adentro!'],
