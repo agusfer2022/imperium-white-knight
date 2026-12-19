@@ -6,6 +6,7 @@
 //   lm.set({ intensity: 1.4 });        // cambiar parámetros en vivo
 //   lm.ripple(0.5, 0.5, 1);            // ripple a mano (coordenadas 0..1 del canvas)
 //   lm.setImage('foto.webp', 0.6);     // opcional: algo reflejado dentro del metal
+//   lm.setImage('casco.webp', 0.7, { crop: { cx: .5, cy: .5, h: .5, mirror: true }, fade: true });
 //   lm.destroy();
 //
 // La altura del líquido es la suma de: una ondulación orgánica (ruido con
@@ -183,21 +184,28 @@ export class LiquidMirror {
   set(params) { Object.assign(this.o, params); if (params.accent) this.accentRgb = hexToRgb(params.accent); }
 
   ripple(x, y, strength = 1) {
+    if (!this.supported) return;
     const i = this.ri++ % MAX_RIPPLES * 4;
     this.rip[i] = x; this.rip[i + 1] = y; this.rip[i + 2] = this._clock(); this.rip[i + 3] = strength;
   }
 
-  setImage(src, mix = 0.5) {
-    this.imgSrc = src; this.imgMixTarget = mix;
+  // crop: { cx, cy (centro, 0..1 de la imagen, y hacia abajo), w o h (fracción visible), mirror }
+  // fade: entra desde 0 en vez de aparecer de golpe
+  setImage(src, mix = 0.5, { crop = null, fade = false } = {}) {
+    this.imgSrc = src; this.imgMixTarget = mix; this.imgCrop = crop; this.imgFadeIn = fade;
+    if (!this.gl) return;
     const img = new Image();
     img.onload = () => {
-      const { gl } = this; if (!gl || this.lost) return;
+      const { gl } = this; if (!gl || this.lost || this.imgSrc !== src) return;
       gl.bindTexture(gl.TEXTURE_2D, this.tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      this.imgAr = img.width / img.height; this.imgMix = mix; this._cover();
+      this.imgAr = img.width / img.height; this.imgMix = fade ? 0 : mix; this._cover(); this._kick();
     };
     img.src = src;
   }
+
+  // cambia cuánto se ve la imagen reflejada, con transición
+  setImageMix(mix) { this.imgMixTarget = mix; this.imgFadeIn = true; }
 
   destroy() {
     cancelAnimationFrame(this.raf); this.dead = true;
@@ -246,8 +254,12 @@ export class LiquidMirror {
 
   _cover() {
     if (!this.imgAr) return;
-    const car = this.canvas.width / this.canvas.height;
-    this.imgRect = car > this.imgAr ? [1, this.imgAr / car, 0, 0] : [car / this.imgAr, 1, 0, 0];
+    const car = this.canvas.width / this.canvas.height, iar = this.imgAr, c = this.imgCrop;
+    if (c) {
+      let sx = c.w, sy;
+      if (sx == null) { sy = c.h ?? 1; sx = sy * car / iar; } else sy = sx * iar / car;
+      this.imgRect = [c.mirror ? -sx : sx, sy, (c.cx ?? 0.5) - 0.5, 0.5 - (c.cy ?? 0.5)];
+    } else this.imgRect = car > iar ? [1, iar / car, 0, 0] : [car / iar, 1, 0, 0];
   }
 
   _bindPointer() {
@@ -297,6 +309,7 @@ export class LiquidMirror {
     gl.uniform1f(u.uAccentAmt, o.accentAmount);
     gl.uniform3fv(u.uAccent, this.accentRgb);
     gl.uniform4fv(u.uRip, this.rip);
+    if (this.imgFadeIn && this.imgAr) this.imgMix += (this.imgMixTarget - this.imgMix) * (1 - Math.pow(0.25, dt));
     gl.uniform1f(u.uImgMix, this.imgMix);
     gl.uniform4fv(u.uImgRect, this.imgRect);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex);

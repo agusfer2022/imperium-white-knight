@@ -80,11 +80,9 @@
     .is-read canvas.fog { opacity: 0; }
     /* humo: un shader de ruido que se mueve lento; al acercarse lo atravesás */
     canvas.smoke { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
-    /* el vidrio refleja el salón (espejado, oscuro, con un poco de profundidad que sigue al dedo) */
-    .glass__room { position: absolute; inset: -12%; z-index: 0; pointer-events: none; overflow: hidden; transform: translate(var(--rx, 0px), var(--ry, 0px)); transition: transform 0.6s var(--ease-out); }
-    .glass__room img { position: absolute; left: 50%; top: 50%; width: 260%; max-width: none; translate: -50% -58%; transform: scaleX(-1); filter: brightness(0.3) saturate(0.3) contrast(1.15) blur(1.6px); }
-    .glass__room::after { content: ''; position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 50%, transparent 30%, #000 95%), linear-gradient(180deg, #0008, transparent 40%, #1c040866); }
-    .is-knight .glass__room { opacity: 0.5; transition: opacity 2s, transform 0.6s var(--ease-out); }
+    /* el vidrio es mercurio: espejo líquido en WebGL (js/fx/LiquidMirror.js) que refleja el salón y después al Caballero */
+    canvas.glass__liquid { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+    .refl img { display: none; }
     .close.is-shake { animation: shake 0.5s; }
     @keyframes shake { 20%, 60% { margin-left: -4px; } 40%, 80% { margin-left: 4px; } }
 
@@ -186,7 +184,7 @@
       <div class="close__redge" aria-hidden="true"></div>
       <span class="close__gem" aria-hidden="true"></span>
       <div class="glass" id="glass">
-        <div class="glass__room" id="room" aria-hidden="true"><img src="../assets/espejo/salon.webp" alt="" draggable="false"></div>
+        <canvas class="glass__liquid" id="liquid" aria-hidden="true"></canvas>
         <div class="refl" aria-hidden="true">
           <img src="../assets/welcome/caballero-negro-casco.webp" alt="" draggable="false">
           <img class="ghost" src="../assets/welcome/caballero-negro-casco.webp" alt="" draggable="false">
@@ -223,6 +221,7 @@
   </main>
 
   <script type="module">
+    import { LiquidMirror } from '../js/fx/LiquidMirror.js';
     // La palabra se puede probar con ?palabra=… (por defecto TE VEO)
     const WORD = (new URLSearchParams(location.search).get('palabra') || 'TE VEO').toUpperCase().slice(0, 12);
     const LINES = [
@@ -236,7 +235,7 @@
     const FRAME = { ar: 2304 / 1728, cx: 0.4995, cy: 0.5117, gw: 0.567 };                 // vidrio en el marco de cerca
 
     const $ = (s) => document.querySelector(s);
-    const hallEyes = $('.hall__eyes'), room = $('#room');
+    const hallEyes = $('.hall__eyes');
     let smokeZoom = 1;
     const root = $('#mr'), hall = $('#hall'), close = $('#close'), glass = $('#glass'), cv = $('#fog'), word = $('#word'), line = $('#line'), hold = $('#hold'), swipe = $('#swipe');
     {
@@ -383,11 +382,13 @@
       await wait(3400);
       state = 'knight';
       root.classList.add('is-knight');
+      lm.setImage(...KNIGHT); lm.set?.({ intensity: 0.85, amplitude: 0.8, speed: 0.8, accentAmount: 0.85 }); lm.ripple?.(0.5, 0.5, 1.3);
       play('px_metalboom', 0.32); buzz([30, 60, 30]);
       close.classList.remove('is-shake'); void close.offsetWidth; close.classList.add('is-shake');
       await wait(1700);
       for (const l of LINES) {
-        if (l.includes('laugh')) { root.classList.add('is-laugh'); play('px_evillaugh', 0.55); buzz([20, 50, 20, 50, 20]); }
+        if (l.includes('laugh')) { root.classList.add('is-laugh'); play('px_evillaugh', 0.55); buzz([20, 50, 20, 50, 20]);
+          for (let i = 0; i < 6; i++) setTimeout(() => lm.ripple?.(0.5 + (Math.random() - 0.5) * 0.3, 0.45 + (Math.random() - 0.5) * 0.2, 0.9), i * 230); }   // la risa hace temblar el mercurio
         await type(l);
         await wait(l.includes('laugh') ? 1100 : 1000);
         root.classList.remove('is-laugh');
@@ -399,6 +400,7 @@
       glass.classList.remove('is-on');
       line.innerHTML = ''; $('#hint').textContent = 'Frotá el vidrio con el dedo · el vaho vuelve';
       state = 'approach'; p = 0; paintFog(); apply();
+      lm.setImage?.(...ROOM); lm.set?.(CALM);
     }
     $('#again').addEventListener('click', again);
     $('#next').addEventListener('click', () => { play('mk_swing1', 0.5); again(); });
@@ -406,10 +408,16 @@
     // la luz sobre el hierro sigue al dedo (como en /about)
     addEventListener('pointermove', (e) => { const r = close.getBoundingClientRect(); if (!r.width) return;
       close.style.setProperty('--lx', clamp((e.clientX - r.left) / r.width * 100, 10, 90) + '%');
-      close.style.setProperty('--ly', clamp((e.clientY - r.top) / r.height * 100, 8, 60) + '%');
-      room.style.setProperty('--rx', ((e.clientX - r.left) / r.width - 0.5) * -14 + 'px');
-      room.style.setProperty('--ry', ((e.clientY - r.top) / r.height - 0.5) * -10 + 'px'); });
+      close.style.setProperty('--ly', clamp((e.clientY - r.top) / r.height * 100, 8, 60) + '%'); });
     layout(); paintFog(); requestAnimationFrame(loop);
+
+    // ── el vidrio: mercurio que refleja el salón; cuando aparece él, lo refleja a él ──
+    const ROOM = ['../assets/espejo/salon.webp', 0.5, { crop: { cx: 0.5, cy: 0.5, h: 0.42, mirror: true } }];
+    const KNIGHT = ['../assets/welcome/caballero-negro-casco.webp', 0.8, { crop: { cx: 0.4925, cy: 0.515, h: 0.5, mirror: true }, fade: true }];
+    const CALM = { intensity: 0.75, amplitude: 0.6, speed: 0.6, accentAmount: 0.55 };
+    const lm = new LiquidMirror($('#liquid'), { ...CALM, target: glass, scale: 0.8 });
+    lm.setImage(...ROOM);
+    window.__liquid = lm;
 
     // ── humo (WebGL, media resolución) ──
     (() => {
