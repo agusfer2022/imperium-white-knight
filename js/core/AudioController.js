@@ -1106,7 +1106,7 @@ export class AudioController {
   /** Dice `text` con una voz inventada de muñeco a cuerda: sílabas agudas con las vocales
       del texto (síntesis de formantes), apagada por la madera del cofre. Lo que va entre
       [[ ]] se tapa con el pitido de censura. Devuelve la duración en segundos. */
-  voice(text, { pitch = 430, muffled = true, gain = 0.14 } = {}) {
+  voice(text, { pitch = 430, muffled = true, gain = 0.85 } = {}) {
     if (!this.ready) return 0;
     const ctx = this.ctx;
     const VOW = { a: [1150, 1750, 3500], e: [650, 2700, 3700], i: [420, 3300, 4100], o: [720, 1150, 3300], u: [480, 1000, 3200] };
@@ -1145,10 +1145,17 @@ export class AudioController {
       o.connect(f).connect(fg).connect(env);
       return f;
     });
+    // un poco del diente de sierra directo (filtrado) para que tenga cuerpo y se oiga sobre los golpes
+    const body = ctx.createBiquadFilter();
+    body.type = 'lowpass';
+    body.frequency.value = 1400;
+    const bg = ctx.createGain();
+    bg.gain.value = 0.35;
+    o.connect(body).connect(bg).connect(env);
     env.connect(sum);
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = muffled ? 2600 : 6000;
+    lp.frequency.value = muffled ? 3800 : 7000;
     const out = ctx.createGain();
     out.gain.value = gain;
     sum.connect(lp).connect(out);
@@ -1160,7 +1167,7 @@ export class AudioController {
       if (s.pause) { env.gain.setTargetAtTime(0.0001, t, 0.015); t += s.pause; continue; }
       if (s.bleep) {
         env.gain.setTargetAtTime(0.0001, t, 0.01);
-        this._tone({ t: t - ctx.currentTime, freq: 1000, dur: s.bleep, gain: 0.06, type: 'sine', attack: 0.004, wet: false });
+        this._tone({ t: t - ctx.currentTime, freq: 1000, dur: s.bleep, gain: 0.16, type: 'sine', attack: 0.004, wet: false });
         t += s.bleep + 0.05; continue;
       }
       n++;
@@ -1174,8 +1181,8 @@ export class AudioController {
       // consonante: un golpecito de ruido (s, z, c, j, f…) o un corte breve
       if (s.c) {
         const fric = /[szcjfxh]/.test(s.c), stop = /[ptkbdgq]/.test(s.c), nasal = /[mn]/.test(s.c);
-        if (fric) this._noise1({ t: t - ctx.currentTime, dur: 0.05, type: 'highpass', freq: 3800, gain: gain * 0.12, wet: false });
-        if (stop) this._noise1({ t: t - ctx.currentTime, dur: 0.018, type: 'bandpass', freq: 1800, q: 1, gain: gain * 0.18, wet: false });
+        if (fric) this._noise1({ t: t - ctx.currentTime, dur: 0.05, type: 'highpass', freq: 3800, gain: gain * 0.05, wet: false });
+        if (stop) this._noise1({ t: t - ctx.currentTime, dur: 0.018, type: 'bandpass', freq: 1800, q: 1, gain: gain * 0.07, wet: false });
         env.gain.setTargetAtTime(nasal ? 0.25 : 0.0001, t, 0.006);
         t += fric ? 0.04 : stop ? 0.025 : 0.02;
       }
