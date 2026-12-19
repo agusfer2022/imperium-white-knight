@@ -17,7 +17,7 @@
 
     /* ── el salón (se acerca con zoom) ── */
     .hall { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, filter; }
-    .hall img { width: 100%; height: 100%; display: block; }
+    .hall img { width: 100%; height: 100%; display: block; filter: saturate(.45) contrast(1.08); }
     .hall__eyes { position: absolute; left: 37.96%; top: 70%; width: 1.6%; height: 0.5%; translate: -50% -50%; transition: opacity 0.9s; }
     .hall__eyes i { position: absolute; top: 0; width: 46%; height: 100%; border-radius: 50%; background: radial-gradient(#ffd6d6 0%, #ff133a 45%, transparent 75%); box-shadow: 0 0 6px 2px #ff133a88; animation: hallEye 3.4s ease-in-out infinite; }
     .hall__eyes i:first-child { left: 0; } .hall__eyes i:last-child { right: 0; }
@@ -27,7 +27,7 @@
 
     /* ── primer plano: marco + vidrio ── */
     .close { position: absolute; z-index: 2; opacity: 0; transform-origin: 49.95% 51.17%; will-change: transform, opacity; --mask: url(../assets/espejo/marco.webp) center / 100% 100% no-repeat; }
-    .close__frame { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: drop-shadow(0 16px 22px rgba(0,0,0,.85)) drop-shadow(0 0 6px rgba(255,19,58,.28)); }
+    .close__frame { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: grayscale(.8) sepia(.32) contrast(1.4) brightness(.6) drop-shadow(0 40px 50px rgba(0,0,0,.85)) drop-shadow(0 0 6px rgba(255,19,58,.25)); }
     .glass {
       position: absolute; left: 21.6%; top: 24%; width: 56.7%; height: 54.4%;
       clip-path: ellipse(50% 50% at 50% 50%); overflow: hidden; background: #000;
@@ -64,10 +64,10 @@
     /* la palabra escrita en el vidrio */
     .word { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 3; pointer-events: none;
       font: 400 calc(var(--gw) * 0.2)/1 var(--serif); letter-spacing: 0.05em;
-      filter: drop-shadow(0 0 6px rgba(255,180,90,.8)) drop-shadow(0 0 16px rgba(255,19,58,.75));
+      filter: drop-shadow(0 2px 0 rgba(0,0,0,.7)) drop-shadow(0 0 14px rgba(255,19,58,.7));
       transform: scaleX(-1); transition: transform 1.1s var(--ease), opacity 1.6s, filter 1.6s, color 0.8s; }
     .word span { display: inline-block; color: transparent; -webkit-background-clip: text; background-clip: text;
-      background-image: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.95) 50%, transparent 60%), linear-gradient(180deg, #fff3df, #f0d3a4 45%, #a8835a 100%);
+      background-image: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.95) 50%, transparent 60%), linear-gradient(180deg, #fff3df, #e6d2b5 50%, #b89a76);
       background-size: 300% 100%, 100% 100%; background-position: 160% 0, 0 0; }
     .is-read .word span { animation: glowIn 1.4s var(--ease-out) both, wordGleam 2.6s ease-in-out 0.6s infinite; }
     @keyframes wordGleam { 0% { background-position: 160% 0, 0 0; } 55%, 100% { background-position: -60% 0, 0 0; } }
@@ -82,22 +82,24 @@
 
     /* ── tonos IMPERIUM sobre el marco: bronce, carmesí y el brillo metalizado de la web ── */
     /* (los modos color/overlay/color-dodge dejan el fondo negro intacto: sólo pintan el metal) */
-    .close__tone, .close__shine { position: absolute; inset: 0; pointer-events: none; -webkit-mask: var(--mask); mask: var(--mask); }
-    .close__tone { mix-blend-mode: color; opacity: 0.7; background: linear-gradient(160deg, #f0d3a4 0%, #a8835a 45%, #5c4128 100%); }
-    .close__shine { mix-blend-mode: screen;
-      background: linear-gradient(105deg, transparent 42%, rgba(255,228,196,.6) 50%, transparent 58%); background-size: 260% 100%; background-position: 160% 0;
-      animation: armorSweep 6s ease-in-out 1s infinite; }
-    @keyframes armorSweep { 0%, 62% { background-position: 160% 0; } 92%, 100% { background-position: -60% 0; } }
+    /* hierro forjado, como el cuervo y la rosa de /about: el metal oscuro y frío con tres luces enmascaradas encima */
+    .close__gleam, .close__light, .close__redge { position: absolute; inset: 0; pointer-events: none; -webkit-mask: var(--mask); mask: var(--mask); }
+    .close__gleam { mix-blend-mode: overlay; background-image: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / .85) 47%, rgb(255 255 255 / .15) 53%, transparent 62%);
+      background-size: 300% 100%; animation: relicGleam 5.5s ease-in-out infinite; }
+    @keyframes relicGleam { 0% { background-position: 100% 0; } 60%, 100% { background-position: 0% 0; } }
+    .close__light { mix-blend-mode: soft-light; background: radial-gradient(60% 40% at var(--lx, 50%) var(--ly, 22%), rgb(255 255 255 / .7), transparent 70%); }
+    .close__redge { mix-blend-mode: overlay; opacity: .5; background: linear-gradient(to top, rgb(255 19 58 / .6), transparent 30%); }
+    .is-knight .close__redge { animation: armorPulse 1.1s ease-in-out infinite; opacity: .8; }
     /* el aura carmesí detrás del marco, como en la web */
     .close__aura { position: absolute; left: 8%; right: 8%; top: 10%; bottom: 8%; pointer-events: none; border-radius: 50%;
-      background: radial-gradient(closest-side, transparent 62%, rgba(255,19,58,.38) 80%, rgba(255,19,58,.08) 92%, transparent); filter: blur(10px);
+      background: radial-gradient(closest-side, transparent 66%, rgba(255,19,58,.22) 82%, rgba(255,19,58,.05) 92%, transparent); filter: blur(12px);
       animation: armorPulse 3.2s ease-in-out infinite; }
     @keyframes armorPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
-    .is-knight .close__aura { animation-duration: 1.1s; background: radial-gradient(closest-side, transparent 58%, rgba(255,19,58,.6) 80%, rgba(255,19,58,.12) 92%, transparent); }
+    .is-knight .close__aura { animation-duration: 1.1s; background: radial-gradient(closest-side, transparent 62%, rgba(255,19,58,.42) 80%, rgba(255,19,58,.1) 92%, transparent); }
     .close__gem { position: absolute; left: 50%; top: 16%; width: 9%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none; mix-blend-mode: screen;
       background: radial-gradient(closest-side, #ffd6dc 0%, #ff133a 35%, rgba(255,19,58,.25) 65%, transparent); animation: gem 3.2s ease-in-out infinite; }
     @keyframes gem { 0%, 100% { opacity: .55; scale: .85; } 50% { opacity: 1; scale: 1.1; } }
-    .is-knight .close__shine { animation: armorSweep 6s ease-in-out infinite, armorFlash 1.4s ease-out; }
+    .is-knight .close__gleam { animation: relicGleam 5.5s ease-in-out infinite, armorFlash 1.4s ease-out; }
     @keyframes armorFlash { 0% { filter: brightness(2.2); } 100% { filter: none; } }
     /* el salón con la bruma carmesí de la marca */
     .hall::after { content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -170,8 +172,9 @@
     <div class="close" id="close">
       <div class="close__aura" aria-hidden="true"></div>
       <img class="close__frame" src="../assets/espejo/marco.webp" alt="" draggable="false">
-      <div class="close__tone" aria-hidden="true"></div>
-      <div class="close__shine" aria-hidden="true"></div>
+      <div class="close__gleam" aria-hidden="true"></div>
+      <div class="close__light" aria-hidden="true"></div>
+      <div class="close__redge" aria-hidden="true"></div>
       <span class="close__gem" aria-hidden="true"></span>
       <div class="glass" id="glass">
         <div class="refl" aria-hidden="true">
@@ -369,6 +372,10 @@
     $('#again').addEventListener('click', again);
     $('#next').addEventListener('click', () => { play('mk_swing1', 0.5); again(); });
     addEventListener('resize', () => { layout(); if (state === 'approach' || state === 'fog') paintFog(); });
+    // la luz sobre el hierro sigue al dedo (como en /about)
+    addEventListener('pointermove', (e) => { const r = close.getBoundingClientRect(); if (!r.width) return;
+      close.style.setProperty('--lx', clamp((e.clientX - r.left) / r.width * 100, 10, 90) + '%');
+      close.style.setProperty('--ly', clamp((e.clientY - r.top) / r.height * 100, 8, 60) + '%'); });
     layout(); paintFog(); requestAnimationFrame(loop);
   </script>
 </body>
