@@ -60,13 +60,7 @@ const SFX = {
   // «ENTRAR»: se desenvaina una espada y retumba un golpe de metal grave
   gate: { f: ['mk_unsheathe2'], g: 0.6, l: [{ f: ['px_metalboom'], g: 0.32, d: 0.12 }] },
   close: { f: ['mk_churchbell'], g: 0.66, l: [{ f: ['mk_horn2'], g: 0.4, d: 0.4 }] },
-  // el espejo
-  mstep: { f: ['stones_03', 'stones_04'], g: 0.26 },
-  marrive: { f: ['px_metalhit'], g: 0.3 },
-  mpress: { f: ['wc_cloth-heavy'], g: 0.24 },
-  mwhisper: { f: ['mk_bellpromise'], g: 0.14 },
-  mbell: { f: ['mk_bellpromise'], g: 0.5 },
-  mboom: { f: ['px_metalboom'], g: 0.36 },
+  // el espejo: todo es agua y se sintetiza (ver _mstep … _mboom y water()), muy bajito
   // el cofre y el Caballero
   creak: { f: ['creak1', 'creak2', 'creak3'], g: 0.44 },
   bang: { f: ['mk_knockdoor', 'mk_slam', 'wc_wood_slam_01', 'wc_wood_slam_02'], g: 0.81 },
@@ -1001,6 +995,203 @@ export class AudioController {
     this._bell(2.2, 196, 0.07, 4.5);
   }
 
+  /* ------------------------------------------------------------ agua (el espejo) */
+  /** Una gota: un seno que sube rápido de tono («plip»). */
+  _drop(t = 0, f = 800, gain = 0.02, wet = true) {
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + t;
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f * 0.5, t0);
+    o.frequency.exponentialRampToValueAtTime(f * 1.6, t0 + 0.055);
+    o.frequency.exponentialRampToValueAtTime(f * 1.75, t0 + 0.16);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.004);
+    g.gain.exponentialRampToValueAtTime(gain * 0.25, t0 + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.17);
+    o.connect(g);
+    this._out(g, wet);
+    o.start(t0);
+    o.stop(t0 + 0.2);
+  }
+
+  /** Un oleaje sordo: ruido grave que se abre y se cierra. */
+  _swell(t = 0, dur = 1.4, gain = 0.03, lo = 160, hi = 700) {
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + t;
+    const src = ctx.createBufferSource();
+    src.buffer = this._noiseBuffer();
+    src.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.Q.value = 3;
+    f.frequency.setValueAtTime(lo, t0);
+    f.frequency.exponentialRampToValueAtTime(hi, t0 + dur * 0.45);
+    f.frequency.exponentialRampToValueAtTime(lo, t0 + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + dur * 0.4);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f).connect(g);
+    this._out(g, true);
+    src.start(t0, Math.random() * 1.5);
+    src.stop(t0 + dur + 0.05);
+  }
+
+  _bubbles(t = 0, n = 6, gain = 0.008, f = 900) {
+    for (let i = 0; i < n; i++) this._drop(t + i * (0.04 + Math.random() * 0.07), f * (0.7 + Math.random() * 0.9), gain * (0.5 + Math.random() * 0.6));
+  }
+
+  // caminar hacia el espejo: gotitas en vez de pasos
+  _mstep() { this._drop(0, 650 + Math.random() * 600, 0.012 + Math.random() * 0.006); }
+  // llegar: el agua se mueve
+  _marrive() { this._swell(0, 1.6, 0.022); this._drop(0.25, 520, 0.014); this._drop(0.7, 880, 0.009); }
+  // apoyar el dedo en el vidrio
+  _mpress() { this._drop(0, 480, 0.02); this._drop(0.08, 950, 0.008); }
+  // cada onda mientras se aprieta
+  _mdrip() { this._drop(0, 700 + Math.random() * 700, 0.006 + Math.random() * 0.004); }
+  // la palabra empieza a formarse
+  _mwhisper() { this._bubbles(0, 7, 0.007, 1100); }
+  // la palabra aparece entera: una gota grave que resuena
+  _mbell() { this._drop(0, 260, 0.03); this._swell(0.05, 2.2, 0.014, 140, 520); this._bubbles(0.3, 5, 0.006, 1300); }
+  // el Caballero aparece en el agua
+  _mboom() {
+    this._swell(0, 2.4, 0.045, 90, 420);
+    this._tone({ freq: 62, freqEnd: 40, dur: 1.4, gain: 0.04, type: 'sine', attack: 0.08 });
+    this._bubbles(0.1, 10, 0.007, 700);
+  }
+
+  /** Fondo de agua muy bajo mientras se está en el espejo: un rumor grave y gotas sueltas. */
+  water(on) {
+    if (!on) {
+      clearTimeout(this._waterT); this._waterT = 0;
+      if (this._waterBed) {
+        const { src, g } = this._waterBed; this._waterBed = null;
+        try { g.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.4); src.stop(this.ctx.currentTime + 2); } catch (e) { /* ya parado */ }
+      }
+      return;
+    }
+    if (!this.ready || this._waterBed) return;
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this._noiseBuffer();
+    src.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 340;
+    f.Q.value = 1.5;
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.13;
+    const lg = ctx.createGain();
+    lg.gain.value = 120;
+    lfo.connect(lg).connect(f.frequency);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.setTargetAtTime(0.012, ctx.currentTime, 1.2);
+    src.connect(f).connect(g);
+    this._out(g, true);
+    src.start(); lfo.start();
+    src.onended = () => { try { lfo.stop(); } catch (e) { /* nada */ } };
+    this._waterBed = { src, g };
+    const drip = () => {
+      if (!this._waterBed) return;
+      if (this.ready) this._drop(0, 600 + Math.random() * 900, 0.005 + Math.random() * 0.006);
+      this._waterT = setTimeout(drip, 900 + Math.random() * 2600);
+    };
+    this._waterT = setTimeout(drip, 1200);
+  }
+
+  /* ------------------------------------------------------------ voz de muñeco */
+  /** Dice `text` con una voz inventada de muñeco a cuerda: sílabas agudas con las vocales
+      del texto (síntesis de formantes), apagada por la madera del cofre. Lo que va entre
+      [[ ]] se tapa con el pitido de censura. Devuelve la duración en segundos. */
+  voice(text, { pitch = 430, muffled = true, gain = 0.14 } = {}) {
+    if (!this.ready) return 0;
+    const ctx = this.ctx;
+    const VOW = { a: [1150, 1750, 3500], e: [650, 2700, 3700], i: [420, 3300, 4100], o: [720, 1150, 3300], u: [480, 1000, 3200] };
+    const plain = (c) => c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    // sílabas: consonantes + grupo de vocales; marca los cortes y la censura
+    const seq = [];
+    text.split(/(\[\[.+?\]\])/).forEach((part) => {
+      if (part.startsWith('[[')) { seq.push({ bleep: Math.max(0.22, part.length * 0.045) }); return; }
+      const re = /([^aeiouáéíóúü!?¡¿,.…\s]*)([aeiouáéíóúü]+)|([,.…])|([!?])|(\s+)/gi;
+      let m;
+      while ((m = re.exec(part))) {
+        if (m[2]) seq.push({ c: plain(m[1]), v: plain(m[2]).replace(/[^aeiou]/g, '').slice(-1) || 'a', loud: /[A-ZÁÉÍÓÚ]/.test(m[0]) });
+        else if (m[3]) seq.push({ pause: 0.16 });
+        else if (m[4]) { if (m[4] === '!' || m[4] === '?') { const last = [...seq].reverse().find((x) => x.v); if (last) last.end = m[4]; } seq.push({ pause: 0.12 }); }
+        else if (m[5]) seq.push({ pause: 0.035 });
+      }
+    });
+    const t0 = ctx.currentTime + 0.03;
+    // fuente: diente de sierra agudo con vibrato, como un muñeco de plástico
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    const vib = ctx.createOscillator();
+    vib.frequency.value = 7.5;
+    const vg = ctx.createGain();
+    vg.gain.value = pitch * 0.025;
+    vib.connect(vg).connect(o.frequency);
+    const env = ctx.createGain();
+    env.gain.value = 0.0001;
+    const sum = ctx.createGain();
+    const forms = [0, 1, 2].map((k) => {
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.value = [7, 11, 13][k];
+      const fg = ctx.createGain();
+      fg.gain.value = [1.6, 1.0, 0.45][k];
+      o.connect(f).connect(fg).connect(env);
+      return f;
+    });
+    env.connect(sum);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = muffled ? 2600 : 6000;
+    const out = ctx.createGain();
+    out.gain.value = gain;
+    sum.connect(lp).connect(out);
+    this._out(out, true);
+    let t = t0;
+    o.frequency.setValueAtTime(pitch, t0);
+    let n = 0;
+    for (const s of seq) {
+      if (s.pause) { env.gain.setTargetAtTime(0.0001, t, 0.015); t += s.pause; continue; }
+      if (s.bleep) {
+        env.gain.setTargetAtTime(0.0001, t, 0.01);
+        this._tone({ t: t - ctx.currentTime, freq: 1000, dur: s.bleep, gain: 0.06, type: 'sine', attack: 0.004, wet: false });
+        t += s.bleep + 0.05; continue;
+      }
+      n++;
+      const dur = 0.085 + Math.random() * 0.045 + (s.end ? 0.09 : 0);
+      // tono: salta un poco entre sílabas; los gritos suben al final
+      const p = pitch * (0.92 + Math.random() * 0.2) * (n % 3 === 0 ? 1.08 : 1);
+      o.frequency.setTargetAtTime(p, t, 0.02);
+      if (s.end) { o.frequency.setTargetAtTime(p * 1.35, t + dur * 0.25, 0.03); o.frequency.setTargetAtTime(p * 0.9, t + dur * 0.7, 0.04); }
+      const [f1, f2, f3] = VOW[s.v] || VOW.a;
+      [f1, f2, f3].forEach((fr, k) => forms[k].frequency.setTargetAtTime(fr * (0.97 + Math.random() * 0.06), t, 0.012));
+      // consonante: un golpecito de ruido (s, z, c, j, f…) o un corte breve
+      if (s.c) {
+        const fric = /[szcjfxh]/.test(s.c), stop = /[ptkbdgq]/.test(s.c), nasal = /[mn]/.test(s.c);
+        if (fric) this._noise1({ t: t - ctx.currentTime, dur: 0.05, type: 'highpass', freq: 3800, gain: gain * 0.12, wet: false });
+        if (stop) this._noise1({ t: t - ctx.currentTime, dur: 0.018, type: 'bandpass', freq: 1800, q: 1, gain: gain * 0.18, wet: false });
+        env.gain.setTargetAtTime(nasal ? 0.25 : 0.0001, t, 0.006);
+        t += fric ? 0.04 : stop ? 0.025 : 0.02;
+      }
+      const a = s.end ? 1 : 0.8;
+      env.gain.setTargetAtTime(a, t, 0.012);
+      env.gain.setTargetAtTime(a * 0.6, t + dur * 0.6, 0.03);
+      t += dur;
+      env.gain.setTargetAtTime(0.05, t, 0.012);
+      t += 0.012;
+    }
+    env.gain.setTargetAtTime(0.0001, t, 0.03);
+    o.start(t0); vib.start(t0);
+    o.stop(t + 0.3); vib.stop(t + 0.3);
+    return t - t0;
+  }
 }
+
 
 export const audio = new AudioController();

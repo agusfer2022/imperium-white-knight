@@ -19,7 +19,7 @@ const TORCHES = [
   [0.8533, 0.590, 1], [0.7511, 0.620, 0.62], [0.6960, 0.645, 0.42], [0.6596, 0.655, 0.32],
 ];
 const ROOM = [HALL_URL, 0.45, { crop: { cx: 0.5, cy: 0.5, h: 0.42, mirror: true } }];
-const KNIGHT = ['assets/welcome/caballero-negro-casco.webp', 0.85, { crop: { cx: 0.4925, cy: 0.515, h: 0.5, mirror: true }, fade: true, gain: 0.42 }];
+const KNIGHT = ['assets/espejo/caballero-reflejo.webp', 0.92, { crop: { cx: 0.5, cy: 0.43, h: 0.6, mirror: true }, fade: true, gain: 0.6, feather: 0.3 }];
 const CALM = { intensity: 0.7, amplitude: 0.55, speed: 0.6, accentAmount: 0.5, idleDrops: true };
 const HOLD_S = 5, FADE_S = 7, WALK_S = 4.2;
 
@@ -226,6 +226,7 @@ export class MirrorScene {
     this._stopSmoke = startSmoke(root.querySelector('.mirror__smoke'), () => this._smokeState);
 
     this._bindInput();
+    audio.water(true);
     await wait(30);
     root.classList.add('is-in');
     this._loop = this._loop.bind(this);
@@ -274,7 +275,7 @@ export class MirrorScene {
     // caminar: mantener apretado en cualquier lado
     root.addEventListener('pointerdown', (ev) => {
       if (this.state !== 'approach' || ev.target.closest('button')) return;
-      audio.unlock(); this.holding = true; box.classList.add('is-holding');
+      audio.unlock(); audio.water(true); this.holding = true; box.classList.add('is-holding');
     });
     this._release = () => { this.holding = false; box.classList.remove('is-holding'); };
     addEventListener('pointerup', this._release); addEventListener('pointercancel', this._release);
@@ -290,6 +291,7 @@ export class MirrorScene {
     g.addEventListener('pointerdown', (ev) => {
       if (this.state !== 'fog') return;
       try { g.setPointerCapture(ev.pointerId); } catch (err) { /* sin captura */ }
+      audio.unlock(); audio.water(true);
       this.pressing = true; setPress(ev); box.classList.add('is-pressing');
       this.lm.ripple(this.fx, 1 - this.fy, 0.8); haptic(10); audio.play('mpress');
     });
@@ -331,7 +333,7 @@ export class MirrorScene {
         s.style.setProperty('--l', Math.max(0, l - flick).toFixed(3));
       });
       if (this.pressing) {
-        if (t - (this._ripT || 0) > 520) { this._ripT = t; this.lm.ripple(this.fx, 1 - this.fy, 0.35 + this.g * 0.5); }
+        if (t - (this._ripT || 0) > 520) { this._ripT = t; this.lm.ripple(this.fx, 1 - this.fy, 0.35 + this.g * 0.5); audio.play('mdrip'); }
         if (t - (this._beatT || 0) > 900 - this.g * 450) { this._beatT = t; haptic(this.g > 0.6 ? [14, 70, 10] : 10); }
         if (this.g > 0.25 && !this._whisper) { this._whisper = true; audio.play('mwhisper'); }
       }
@@ -412,12 +414,14 @@ export class MirrorScene {
 
   async leave() {
     this.state = 'gone';
+    audio.water(false);
     this.root.classList.add('is-leaving');
     await wait(700);
   }
 
   destroy() {
     cancelAnimationFrame(this.raf);
+    audio.water(false);
     removeEventListener('resize', this._layout);
     removeEventListener('pointerup', this._release); removeEventListener('pointercancel', this._release);
     this.lm?.destroy(); this.lm = null;

@@ -262,9 +262,11 @@ export class WhiteKnightScene {
     void bub.offsetWidth;
     bub.classList.add('is-on');
     bub.style.setProperty('--tilt', `${(this._shoutN % 2 ? -1 : 1) * (2 + Math.random() * 3)}deg`);
-    if (bleep) setTimeout(() => audio.play('bleep'), 180);
+    // la voz de muñeco dice la frase (con el pitido de censura adentro); sin audio, sólo el globo
+    const said = audio.voice(text);
+    if (!said && bleep) setTimeout(() => audio.play('bleep'), 180);
     clearTimeout(this._shoutT);
-    this._shoutT = setTimeout(() => bub.classList.remove('is-on'), bleep ? 3400 : 2600);
+    this._shoutT = setTimeout(() => bub.classList.remove('is-on'), Math.max(bleep ? 3400 : 2600, said * 1000 + 1000));
   }
 
   /** Abrir el cofre (toque sobre el cofre o el botón). */

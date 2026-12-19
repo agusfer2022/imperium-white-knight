@@ -53,12 +53,12 @@
 .mirror__glass { position: absolute; left: 21.6%; top: 24%; width: 56.7%; height: 54.4%; clip-path: ellipse(50% 50% at 50% 50%); overflow: hidden; background: #000; }
 .mirror__glass.is-on { cursor: pointer; }
 .mirror__liquid { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
-.mirror__eyes { position: absolute; left: 50%; top: 50%; height: 100%; aspect-ratio: 1; translate: -50% -50%; z-index: 1; pointer-events: none; }
-.mirror__eyes i { position: absolute; top: 50%; width: 26%; height: 14%; translate: -50% -50%; border-radius: 50%; mix-blend-mode: screen; opacity: 0;
+.mirror__eyes { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.mirror__eyes i { position: absolute; top: 38.8%; width: 13%; height: 6%; translate: -50% -50%; border-radius: 50%; mix-blend-mode: screen; opacity: 0;
   background: radial-gradient(closest-side, #ffc2c8 0%, #ff4a64 14%, #d0102f 36%, #ff133a22 60%, transparent 100%); }
-.mirror__eyes i:first-child { left: 29.5%; } .mirror__eyes i:last-child { left: 70.5%; }
+.mirror__eyes i:first-child { left: 41.7%; } .mirror__eyes i:last-child { left: 60.7%; }
 .is-knight .mirror__eyes i { animation: mirrorEye 2.8s ease-in-out 1.6s infinite both; }
-@keyframes mirrorEye { 0%, 100% { opacity: 0.12; } 50% { opacity: 0.32; } }
+@keyframes mirrorEye { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.26; } }
 .is-laugh .mirror__eyes { animation: mirrorLaugh 0.16s 9 alternate; }
 @keyframes mirrorLaugh { to { translate: -50% -48.6%; } }
 

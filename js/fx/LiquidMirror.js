@@ -42,6 +42,7 @@ uniform vec4  uRip[MAXR];   // x, y (0..1), t0, fuerza
 uniform sampler2D uImg;
 uniform float uImgMix;
 uniform float uImgGain;
+uniform float uImgFeather;
 uniform vec4  uImgRect;     // escala xy, offset zw (cover)
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -109,7 +110,9 @@ void main() {
   if (uImgMix > 0.0) {
     vec2 iu = (uv - 0.5) * uImgRect.xy + 0.5 + uImgRect.zw + n.xy * 0.12 * (0.6 + uIntensity * 0.5);
     vec3 im = texture2D(uImg, vec2(iu.x, 1.0 - iu.y)).rgb;
-    col = mix(col, col * 0.35 + im * uImgGain, uImgMix);
+    // feather: el reflejo se funde hacia el borde del vidrio (0 = sin fundido)
+    float fe = uImgFeather > 0.0 ? 1.0 - smoothstep(0.5 - uImgFeather, 0.5, length(uv - 0.5)) : 1.0;
+    col = mix(col, col * 0.35 + im * uImgGain * fe, uImgMix);
   }
 
   // fresnel: las laderas de las ondas brillan más
@@ -193,8 +196,8 @@ export class LiquidMirror {
   // gain: brillo de la imagen reflejada (0.9 por defecto)
   // crop: { cx, cy (centro, 0..1 de la imagen, y hacia abajo), w o h (fracción visible), mirror }
   // fade: entra desde 0 en vez de aparecer de golpe
-  setImage(src, mix = 0.5, { crop = null, fade = false, gain = 0.9 } = {}) {
-    this.imgGain = gain; this.imgSrc = src; this.imgMixTarget = mix; this.imgCrop = crop; this.imgFadeIn = fade;
+  setImage(src, mix = 0.5, { crop = null, fade = false, gain = 0.9, feather = 0 } = {}) {
+    this.imgGain = gain; this.imgFeather = feather; this.imgSrc = src; this.imgMixTarget = mix; this.imgCrop = crop; this.imgFadeIn = fade;
     if (!this.gl) return;
     const img = new Image();
     img.onload = () => {
@@ -234,7 +237,7 @@ export class LiquidMirror {
     const loc = gl.getAttribLocation(pr, 'aPos');
     gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     this.u = {};
-    for (const k of ['uRes', 'uFlow', 'uClock', 'uMouse', 'uHover', 'uIntensity', 'uAmp', 'uAccentAmt', 'uAccent', 'uRip', 'uImg', 'uImgMix', 'uImgRect', 'uImgGain'])
+    for (const k of ['uRes', 'uFlow', 'uClock', 'uMouse', 'uHover', 'uIntensity', 'uAmp', 'uAccentAmt', 'uAccent', 'uRip', 'uImg', 'uImgMix', 'uImgRect', 'uImgGain', 'uImgFeather'])
       this.u[k] = gl.getUniformLocation(pr, k);
     this.tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
@@ -314,6 +317,7 @@ export class LiquidMirror {
     if (this.imgFadeIn && this.imgAr) this.imgMix += (this.imgMixTarget - this.imgMix) * (1 - Math.pow(0.25, dt));
     gl.uniform1f(u.uImgMix, this.imgMix);
     gl.uniform1f(u.uImgGain, this.imgGain ?? 0.9);
+    gl.uniform1f(u.uImgFeather, this.imgFeather ?? 0);
     gl.uniform4fv(u.uImgRect, this.imgRect);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
