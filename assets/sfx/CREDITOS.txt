@@ -35,3 +35,4 @@ PIXABAY (Licencia de contenido de Pixabay: uso libre, sin atribución obligatori
 - px_metalhit: «Metal hit» de soundreality (botones)
 - px_metalboom: «Metal boom» de soundreality (cambio de escena)
   (recortados, con fundido y nivelados)
+voz_1..voz_5.mp3: voz grabada por Agus para el regalo (procesada).

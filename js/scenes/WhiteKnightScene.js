@@ -274,8 +274,9 @@ export class WhiteKnightScene {
     void bub.offsetWidth;
     bub.classList.add('is-on');
     bub.style.setProperty('--tilt', `${(this._shoutN % 2 ? -1 : 1) * (2 + Math.random() * 3)}deg`);
-    // la voz de muñeco dice la frase (con el pitido de censura adentro); sin audio, sólo el globo
-    const said = audio.voice(text);
+    // la voz dice la frase (con el pitido de censura adentro); sin audio, sólo el globo
+    // la voz grabada de cada frase (si no cargó, la voz de muñeco sintetizada)
+    const said = audio.clip(`voz${((this._shoutN - 1) % lines.length) + 1}`) || audio.voice(text);
     if (!said && bleep) setTimeout(() => audio.play('bleep'), 180);
     clearTimeout(this._shoutT);
     this._shoutT = setTimeout(() => bub.classList.remove('is-on'), Math.max(bleep ? 3400 : 2600, said * 1000 + 1000));

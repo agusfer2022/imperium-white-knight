@@ -62,6 +62,8 @@ const SFX = {
   close: { f: ['mk_churchbell'], g: 0.66, l: [{ f: ['mk_horn2'], g: 0.4, d: 0.4 }] },
   // el espejo: todo es agua y se sintetiza (ver _mstep … _mboom y water()), muy bajito
   // el cofre y el Caballero
+  // la voz de Agus encerrada en el cofre (grabada y procesada: un poco más aguda y apagada por la madera)
+  voz1: { f: ['voz_1'], g: 1.25 }, voz2: { f: ['voz_2'], g: 1.25 }, voz3: { f: ['voz_3'], g: 1.25 }, voz4: { f: ['voz_4'], g: 1.25 }, voz5: { f: ['voz_5'], g: 1.25 },
   creak: { f: ['creak1', 'creak2', 'creak3'], g: 0.44 },
   bang: { f: ['mk_knockdoor', 'mk_slam', 'wc_wood_slam_01', 'wc_wood_slam_02'], g: 0.81 },
   glass: { f: ['item_gem_01', 'item_gem_02', 'item_gem_03'], g: 0.66 },
@@ -1100,6 +1102,20 @@ export class AudioController {
       this._waterT = setTimeout(drip, 900 + Math.random() * 2600);
     };
     this._waterT = setTimeout(drip, 1200);
+  }
+
+  /** Toca un audio grabado tal cual (sin variar el tono) y devuelve su duración; 0 si no está listo. */
+  clip(name) {
+    if (!this.ready) return 0;
+    const n = SFX[name]?.f[0], b = this._buf?.[n];
+    if (!b) return 0;
+    const src = this.ctx.createBufferSource();
+    src.buffer = b;
+    const g = this.ctx.createGain();
+    g.gain.value = SFX[name].g ?? 1;
+    src.connect(g).connect(this.master);
+    src.start();
+    return b.duration;
   }
 
   /* ------------------------------------------------------------ voz de muñeco */
