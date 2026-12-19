@@ -377,6 +377,7 @@ export class AudioController {
     if (this._buf) return;
     this._buf = {};
     const names = [...new Set(Object.values(SFX).flatMap((x) => [...x.f, ...(x.l || []).flatMap((y) => y.f)]))];
+    names.sort((x, y) => /^voz_/.test(y) - /^voz_/.test(x));   // las voces del cofre primero
     const decode = (ab) => new Promise((res, rej) => {
       const p = this.ctx.decodeAudioData(ab, res, rej); // Safari viejo sólo acepta callbacks
       if (p && p.then) p.then(res, rej);
@@ -1104,6 +1105,20 @@ export class AudioController {
     this._waterT = setTimeout(drip, 1200);
   }
 
+  /** Espera (hasta `ms`) a que un audio grabado esté cargado; resuelve true si llegó. */
+  whenClip(name, ms = 4000) {
+    const n = SFX[name]?.f[0];
+    return new Promise((res) => {
+      const t0 = performance.now();
+      const check = () => {
+        if (this._buf?.[n]) return res(true);
+        if (performance.now() - t0 > ms) return res(false);
+        setTimeout(check, 100);
+      };
+      check();
+    });
+  }
+
   /** Toca un audio grabado tal cual (sin variar el tono) y devuelve su duración; 0 si no está listo. */
   clip(name) {
     if (!this.ready) return 0;
@@ -1117,104 +1132,6 @@ export class AudioController {
     src.start();
     return b.duration;
   }
-
-  /* ------------------------------------------------------------ voz de muñeco */
-  /** Dice `text` con una voz inventada de muñeco a cuerda: sílabas agudas con las vocales
-      del texto (síntesis de formantes), apagada por la madera del cofre. Lo que va entre
-      [[ ]] se tapa con el pitido de censura. Devuelve la duración en segundos. */
-  voice(text, { pitch = 430, muffled = true, gain = 0.85 } = {}) {
-    if (!this.ready) return 0;
-    const ctx = this.ctx;
-    const VOW = { a: [1150, 1750, 3500], e: [650, 2700, 3700], i: [420, 3300, 4100], o: [720, 1150, 3300], u: [480, 1000, 3200] };
-    const plain = (c) => c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    // sílabas: consonantes + grupo de vocales; marca los cortes y la censura
-    const seq = [];
-    text.split(/(\[\[.+?\]\])/).forEach((part) => {
-      if (part.startsWith('[[')) { seq.push({ bleep: Math.max(0.22, part.length * 0.045) }); return; }
-      const re = /([^aeiouáéíóúü!?¡¿,.…\s]*)([aeiouáéíóúü]+)|([,.…])|([!?])|(\s+)/gi;
-      let m;
-      while ((m = re.exec(part))) {
-        if (m[2]) seq.push({ c: plain(m[1]), v: plain(m[2]).replace(/[^aeiou]/g, '').slice(-1) || 'a', loud: /[A-ZÁÉÍÓÚ]/.test(m[0]) });
-        else if (m[3]) seq.push({ pause: 0.16 });
-        else if (m[4]) { if (m[4] === '!' || m[4] === '?') { const last = [...seq].reverse().find((x) => x.v); if (last) last.end = m[4]; } seq.push({ pause: 0.12 }); }
-        else if (m[5]) seq.push({ pause: 0.035 });
-      }
-    });
-    const t0 = ctx.currentTime + 0.03;
-    // fuente: diente de sierra agudo con vibrato, como un muñeco de plástico
-    const o = ctx.createOscillator();
-    o.type = 'sawtooth';
-    const vib = ctx.createOscillator();
-    vib.frequency.value = 7.5;
-    const vg = ctx.createGain();
-    vg.gain.value = pitch * 0.025;
-    vib.connect(vg).connect(o.frequency);
-    const env = ctx.createGain();
-    env.gain.value = 0.0001;
-    const sum = ctx.createGain();
-    const forms = [0, 1, 2].map((k) => {
-      const f = ctx.createBiquadFilter();
-      f.type = 'bandpass';
-      f.Q.value = [7, 11, 13][k];
-      const fg = ctx.createGain();
-      fg.gain.value = [1.6, 1.0, 0.45][k];
-      o.connect(f).connect(fg).connect(env);
-      return f;
-    });
-    // un poco del diente de sierra directo (filtrado) para que tenga cuerpo y se oiga sobre los golpes
-    const body = ctx.createBiquadFilter();
-    body.type = 'lowpass';
-    body.frequency.value = 1400;
-    const bg = ctx.createGain();
-    bg.gain.value = 0.35;
-    o.connect(body).connect(bg).connect(env);
-    env.connect(sum);
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = muffled ? 3800 : 7000;
-    const out = ctx.createGain();
-    out.gain.value = gain;
-    sum.connect(lp).connect(out);
-    this._out(out, true);
-    let t = t0;
-    o.frequency.setValueAtTime(pitch, t0);
-    let n = 0;
-    for (const s of seq) {
-      if (s.pause) { env.gain.setTargetAtTime(0.0001, t, 0.015); t += s.pause; continue; }
-      if (s.bleep) {
-        env.gain.setTargetAtTime(0.0001, t, 0.01);
-        this._tone({ t: t - ctx.currentTime, freq: 1000, dur: s.bleep, gain: 0.16, type: 'sine', attack: 0.004, wet: false });
-        t += s.bleep + 0.05; continue;
-      }
-      n++;
-      const dur = 0.085 + Math.random() * 0.045 + (s.end ? 0.09 : 0);
-      // tono: salta un poco entre sílabas; los gritos suben al final
-      const p = pitch * (0.92 + Math.random() * 0.2) * (n % 3 === 0 ? 1.08 : 1);
-      o.frequency.setTargetAtTime(p, t, 0.02);
-      if (s.end) { o.frequency.setTargetAtTime(p * 1.35, t + dur * 0.25, 0.03); o.frequency.setTargetAtTime(p * 0.9, t + dur * 0.7, 0.04); }
-      const [f1, f2, f3] = VOW[s.v] || VOW.a;
-      [f1, f2, f3].forEach((fr, k) => forms[k].frequency.setTargetAtTime(fr * (0.97 + Math.random() * 0.06), t, 0.012));
-      // consonante: un golpecito de ruido (s, z, c, j, f…) o un corte breve
-      if (s.c) {
-        const fric = /[szcjfxh]/.test(s.c), stop = /[ptkbdgq]/.test(s.c), nasal = /[mn]/.test(s.c);
-        if (fric) this._noise1({ t: t - ctx.currentTime, dur: 0.05, type: 'highpass', freq: 3800, gain: gain * 0.05, wet: false });
-        if (stop) this._noise1({ t: t - ctx.currentTime, dur: 0.018, type: 'bandpass', freq: 1800, q: 1, gain: gain * 0.07, wet: false });
-        env.gain.setTargetAtTime(nasal ? 0.25 : 0.0001, t, 0.006);
-        t += fric ? 0.04 : stop ? 0.025 : 0.02;
-      }
-      const a = s.end ? 1 : 0.8;
-      env.gain.setTargetAtTime(a, t, 0.012);
-      env.gain.setTargetAtTime(a * 0.6, t + dur * 0.6, 0.03);
-      t += dur;
-      env.gain.setTargetAtTime(0.05, t, 0.012);
-      t += 0.012;
-    }
-    env.gain.setTargetAtTime(0.0001, t, 0.03);
-    o.start(t0); vib.start(t0);
-    o.stop(t + 0.3); vib.stop(t + 0.3);
-    return t - t0;
-  }
 }
-
 
 export const audio = new AudioController();

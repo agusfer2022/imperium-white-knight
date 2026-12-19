@@ -16,27 +16,35 @@ import { Envelope } from './Envelope.js';
    - bloque corto que termina en coma ("Juan,"): saludo;
    - bloques cortos del final ("Te quiero…", "— Agus"): despedida y firma. */
 function inkWords(block) {
-  let i = 0;
+  let i = 0, inEm = false;
   return block.split('\n').map((line) => line.split(/(\s+)/).map((w) => {
     if (!w) return '';
     if (/^\s+$/.test(w)) return w;
-    return `<span class="w" style="--i:${Math.min(i++, 90)}">${e(w)}</span>`;
-  }).join('')).join('<br>');
+    // __frase__ = destacada: medium y subrayada; el subrayado se dibuja cuando aparece su última palabra
+    let pre = '', post = '';
+    if (w.startsWith('__')) { w = w.slice(2); pre = '<span class="em" style="--ie:@IE@">'; inEm = true; }
+    if (inEm && w.includes('__')) { w = w.replace('__', ''); post = '</span>'; inEm = false; }
+    const n = Math.min(i++, 90);
+    if (post) pre = pre.replace('@IE@', n);
+    return pre + `<span class="w" style="--i:${n}">${e(w)}</span>` + post;
+  }).join('')).join('<br>')
+    .replace(/@IE@([\s\S]*?)--i:(\d+)">[^<]*<\/span><\/span>/g, (all, mid, n) => all.replace('@IE@', n));
 }
 
 function letterToHTML(raw) {
   const blocks = String(raw).replace(/\r\n?/g, '\n').trim().split(/\n[ \t]*\n+/);
+  const plain = blocks.map((b) => b.replace(/__/g, ''));   // las marcas de énfasis no cuentan para la forma
   const roles = blocks.map(() => 'p');
   let k = 0;
   const isTitle = (b) => /\p{Lu}/u.test(b) && b === b.toUpperCase() && b.length < 60;
-  if (blocks.length > 3 && isTitle(blocks[0])) {
+  if (blocks.length > 3 && isTitle(plain[0])) {
     roles[0] = 'title'; k = 1;
-    if (blocks[1].length < 90 && !/[.!?:]$/.test(blocks[1])) { roles[1] = 'subtitle'; k = 2; }
+    if (plain[1].length < 90 && !/[.!?:]$/.test(plain[1])) { roles[1] = 'subtitle'; k = 2; }
   }
-  if (blocks[k] && blocks[k].length < 30 && /,$/.test(blocks[k])) roles[k] = 'salute';
+  if (plain[k] && plain[k].length < 30 && /,$/.test(plain[k])) roles[k] = 'salute';
   let end = blocks.length;
-  while (end - 1 > k + 1 && blocks[end - 1].length <= 24 && !blocks[end - 1].includes('\n')) end--;
-  for (let j = end; j < blocks.length; j++) roles[j] = j === blocks.length - 1 && /^[—–-]/.test(blocks[j]) ? 'signature' : 'closing';
+  while (end - 1 > k + 1 && plain[end - 1].length <= 24 && !plain[end - 1].includes('\n')) end--;
+  for (let j = end; j < blocks.length; j++) roles[j] = j === blocks.length - 1 && /^[—–-]/.test(plain[j]) ? 'signature' : 'closing';
   const first = roles.indexOf('p');
   if (first >= 0) roles[first] = 'first';
 

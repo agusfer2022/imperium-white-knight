@@ -3,7 +3,6 @@
    Funciona igual con la figura procedural o con un GLB real (ver js/config.js). */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildKnight } from './KnightFigure.js';
 import { KNIGHT_MODEL_URL, KNIGHT_HEIGHT, CHEST_MODEL_URL } from '../config.js';
 import { makeGlow, Smoke, Ornaments } from './ChestFX.js';
 
@@ -147,53 +146,25 @@ async function loadChest() {
   return wrap;
 }
 
-/** Figura de pie (GLB del Funko o, si falla, la procedural). */
-async function loadStanding() {
-  if (KNIGHT_MODEL_URL) {
-    try {
-      const funko = await loadFunko(await gltfLoader());
-      funko.rotation.x = -Math.PI / 2; // Z arriba -> Y arriba
-      const model = new THREE.Group();
-      model.add(funko);
-      const box = new THREE.Box3().setFromObject(model);
-      const s = KNIGHT_HEIGHT / ((box.max.y - box.min.y) || 1);
-      model.scale.setScalar(s);
-      box.setFromObject(model);
-      const c = box.getCenter(new THREE.Vector3());
-      model.position.set(-c.x, -box.min.y, -c.z);
-      const wrap = new THREE.Group();
-      wrap.add(model);
-      wrap.userData.source = 'glb';
-      return wrap;
-    } catch (e) {
-      loadErrors.push(`funko: ${errText(e)}`);
-      console.warn('[imperium] No se pudo cargar el Funko; se usa la figura procedural.', e);
-    }
-  }
-  const knight = buildKnight();
-  knight.userData.source = 'procedural';
-  return knight;
-}
-
 /* Errores de carga (para el diagnóstico de ?dev). */
 export const loadErrors = [];
 const errText = (e) => `${e?.name || 'Error'}: ${e?.message || e}`.slice(0, 220);
 
 async function loadModel() {
-  if (CHEST_MODEL_URL && KNIGHT_MODEL_URL) {
-    // En el teléfono la carga a veces falla una vez (memoria o red): se reintenta antes de rendirse.
-    for (let i = 0; i < 3; i++) {
-      try {
-        return await loadChest();
-      } catch (e) {
-        loadErrors.push(`cofre ${i + 1}: ${errText(e)}`);
-        console.warn('[imperium] No se pudo cargar el cofre (intento ' + (i + 1) + ').', e);
-        _loader = null;
-        await new Promise((r) => setTimeout(r, 600 * (i + 1)));
-      }
+  // Sólo el cofre: en el teléfono la carga a veces falla una vez (memoria o red), así que se reintenta.
+  let last;
+  for (let i = 0; i < 5; i++) {
+    try {
+      return await loadChest();
+    } catch (e) {
+      last = e;
+      loadErrors.push(`cofre ${i + 1}: ${errText(e)}`);
+      console.warn('[imperium] No se pudo cargar el cofre (intento ' + (i + 1) + ').', e);
+      _loader = null;
+      await new Promise((r) => setTimeout(r, 500 * (i + 1)));
     }
   }
-  return loadStanding();
+  throw last;
 }
 
 export function webglAvailable() {

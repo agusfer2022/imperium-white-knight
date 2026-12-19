@@ -70,7 +70,6 @@ export class WhiteKnightScene {
         </div>
         <p class="knight__shout" aria-live="polite"><span></span></p>
         ${hint('tap', T.openNote, 'knight__tapnote')}
-        ${hint('sound', T.listenNote, 'knight__tapnote knight__listen')}
         ${hint('tap', T.liftNote, 'knight__lift', { tag: 'button', attrs: `type="button" tabindex="-1" aria-label="${T.liftLabel}"` })}
         <p class="sr-only knight__status" aria-live="polite"></p>
       </section>`);
@@ -88,8 +87,7 @@ export class WhiteKnightScene {
     return root;
   }
 
-  async enter(payload) {
-    this._revisit = !!payload?.revisit;
+  async enter() {
     const reduced = reducedMotion();
     const root = this.root;
     // humo de fondo, detrás del cofre (el lienzo 3D es transparente)
@@ -143,13 +141,6 @@ export class WhiteKnightScene {
       stage.showPrimer();
       await stage.load();
       if (!this.root) { stage.dispose(); return; } // la escena ya se fue
-      // diagnóstico: con ?dev, si no apareció el cofre, se muestra por qué
-      if (stage.mode !== 'chest' && /[?&]dev\b/.test(location.search) && mod.loadErrors?.length) {
-        const d = document.createElement('pre');
-        d.style.cssText = 'position:fixed;left:8px;right:8px;top:60px;z-index:99;margin:0;padding:8px;font:11px/1.35 monospace;white-space:pre-wrap;color:#ffb3bf;background:#000c;border:1px solid #ff133a66;border-radius:6px';
-        d.textContent = mod.loadErrors.join('\n') + '\n' + navigator.userAgent;
-        this.root.append(d);
-      }
       stage.start();
     } catch (e) {
       console.warn('[imperium] la reliquia 3D no está disponible:', e);
@@ -172,29 +163,19 @@ export class WhiteKnightScene {
       root.classList.add('is-lit', 'is-closed');
       this.openBtn.tabIndex = 0;
       this.stage.releaseIntroYaw();
-      // Adentro, el Caballero quiere salir: la tapa salta, el cofre se sacude y grita.
-      // El cofre queda trabado hasta que dijo sus primeras 3 frases, así Juan las escucha.
+      // Adentro, el Caballero quiere salir: la tapa salta, el cofre se sacude y grita con la voz
+      // grabada de Agus. Cada globo aparece justo cuando empieza su audio y dura lo que dura la frase.
+      // Juan puede abrir el cofre cuando quiera.
       this._shoutN = 0;
-      this._locked = true;
-      const tryEscape = () => {
-        if (this._opening || !this.root) return;
-        this._escape();
-      };
-      const sequence = async () => {
-        await wait(reduced ? 600 : 1000);
-        // si vuelve a pasar por acá ya las escuchó: alcanza con la primera
-        for (let i = 0; i < (this._revisit ? 1 : 3); i++) {   // trabado hasta la 3ª frase
+      (async () => {
+        await wait(reduced ? 500 : 900);
+        while (!this._opening && this.root) {
+          await audio.whenClip(`voz${(this._shoutN % T.shouts.length) + 1}`, 5000);
           if (this._opening || !this.root) return;
           const said = this._escape();
-          await wait(Math.max(2900, said * 1000 + 1300));
+          await wait(said ? said * 1000 + 1800 : 4200);
         }
-        if (!this.root) return;
-        this._locked = false;
-        root.classList.add('is-unlocked');
-        audio.play('unlock'); haptic([10, 30, 10]);
-        this._knock = setInterval(tryEscape, reduced ? 6000 : 4600);
-      };
-      sequence();
+      })();
       await new Promise((r) => { this._opened = r; });
       if (!this.root) return;
     } else if (this.stage) {
@@ -281,22 +262,16 @@ export class WhiteKnightScene {
     void bub.offsetWidth;
     bub.classList.add('is-on');
     bub.style.setProperty('--tilt', `${(this._shoutN % 2 ? -1 : 1) * (2 + Math.random() * 3)}deg`);
-    // la voz dice la frase (con el pitido de censura adentro); sin audio, sólo el globo
-    // la voz grabada de cada frase (si no cargó, la voz de muñeco sintetizada)
-    const said = audio.clip(`voz${((this._shoutN - 1) % lines.length) + 1}`) || audio.voice(text);
-    if (!said && bleep) setTimeout(() => audio.play('bleep'), 180);
+    // la voz grabada de Agus dice la frase (el pitido de censura ya está en el audio); sin sonido, sólo el globo
+    const said = audio.clip(`voz${((this._shoutN - 1) % lines.length) + 1}`);
     clearTimeout(this._shoutT);
-    this._shoutT = setTimeout(() => bub.classList.remove('is-on'), Math.max(bleep ? 3400 : 2600, said * 1000 + 1000));
+    this._shoutT = setTimeout(() => bub.classList.remove('is-on'), said ? said * 1000 + 500 : (bleep ? 3400 : 2600));
     return said;
   }
 
   /** Abrir el cofre (toque sobre el cofre o el botón). */
   async _open() {
     if (!this.root?.classList.contains('is-closed') || this._opening) return;
-    if (this._locked) {   // todavía trabado: el cofre se sacude pero no abre
-      if (performance.now() - (this._lockT || 0) > 700) { this._lockT = performance.now(); audio.play('rattle'); haptic(14); }
-      return;
-    }
     this._opening = true;
     clearInterval(this._knock);
     clearTimeout(this._shoutT);
@@ -321,6 +296,14 @@ export class WhiteKnightScene {
 
   _fallback() {
     this.root.classList.add('is-fallback');
+    // diagnóstico: con ?dev se muestra por qué no cargó el cofre
+    import('../three/KnightStage.js').then((mod) => {
+      if (!this.root || !/[?&]dev\b/.test(location.search) || !mod.loadErrors?.length) return;
+      const d = document.createElement('pre');
+      d.style.cssText = 'position:fixed;left:8px;right:8px;top:60px;z-index:99;margin:0;padding:8px;font:11px/1.35 monospace;white-space:pre-wrap;color:#ffb3bf;background:#000c;border:1px solid #ff133a66;border-radius:6px';
+      d.textContent = mod.loadErrors.join('\n') + '\n' + navigator.userAgent;
+      this.root.append(d);
+    }).catch(() => {});
     this.gl.replaceChildren(el(`
       <div class="knight__fallback paper">
         ${iso('knight__fallbackiso', '#FF133A')}
