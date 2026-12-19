@@ -60,6 +60,13 @@ const SFX = {
   // «ENTRAR»: se desenvaina una espada y retumba un golpe de metal grave
   gate: { f: ['mk_unsheathe2'], g: 0.6, l: [{ f: ['px_metalboom'], g: 0.32, d: 0.12 }] },
   close: { f: ['mk_churchbell'], g: 0.66, l: [{ f: ['mk_horn2'], g: 0.4, d: 0.4 }] },
+  // el espejo
+  mstep: { f: ['stones_03', 'stones_04'], g: 0.26 },
+  marrive: { f: ['px_metalhit'], g: 0.3 },
+  mpress: { f: ['wc_cloth-heavy'], g: 0.24 },
+  mwhisper: { f: ['mk_bellpromise'], g: 0.14 },
+  mbell: { f: ['mk_bellpromise'], g: 0.5 },
+  mboom: { f: ['px_metalboom'], g: 0.36 },
   // el cofre y el Caballero
   creak: { f: ['creak1', 'creak2', 'creak3'], g: 0.44 },
   bang: { f: ['mk_knockdoor', 'mk_slam', 'wc_wood_slam_01', 'wc_wood_slam_02'], g: 0.81 },

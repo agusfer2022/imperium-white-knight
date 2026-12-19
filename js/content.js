@@ -180,6 +180,28 @@ export const TEXT = {
     lines: ['Las palabras desaparecen.', 'Lo que construimos permanece.'],
   },
 
+  mirror: {
+    kicker: 'Del otro lado',
+    title: 'El',
+    titleEm: 'espejo',
+    sub: 'Al fondo del archivo, algo te espera.',
+    subEm: 'Acercate.',
+    hold: 'Mantené apretado\npara acercarte',
+    press: 'Apoyá el dedo',
+    tip: 'Apoyá el dedo en el espejo y no lo sueltes',
+    named: 'Del otro lado, alguien te nombra…',
+    // la palabra que aparece en el espejo, y lo que dice arriba
+    word: 'JUAN',
+    wordKicker: 'Alguien te nombra',
+    who: 'El Caballero Negro',
+    // *así* sale en rojo; una línea que empieza con ~ es la risa
+    lines: ['Ya casi llegás, *Juan*…', 'Falta menos.', '~Je… je… je…', 'Pero lo mejor… lo guardé para *el final*.'],
+    cta: 'CONTINUAR',
+    again: 'Ver de nuevo',
+    hallLabel: 'Un pasillo oscuro con columnas; al fondo, un espejo de hierro',
+    glassLabel: 'Espejo sucio: mantené el dedo apoyado',
+  },
+
   knight: {
     tag: 'RELIQUIA Nº 13',
     title: 'EL CABALLERO BLANCO',

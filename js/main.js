@@ -6,6 +6,7 @@ import { ReadyScene } from './scenes/ReadyScene.js';
 import { StatuesScene } from './scenes/StatuesScene.js';
 import { SecretCodeScene } from './scenes/SecretCodeScene.js';
 import { LetterScene } from './scenes/LetterScene.js';
+import { MirrorScene } from './scenes/MirrorScene.js';
 import { WhiteKnightScene } from './scenes/WhiteKnightScene.js';
 import { FinalScene } from './scenes/FinalScene.js';
 
@@ -18,8 +19,8 @@ for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEve
 document.addEventListener('touchmove', (ev) => { if (ev.touches.length > 1) ev.preventDefault(); }, { passive: false });
 document.addEventListener('dblclick', (ev) => ev.preventDefault(), { passive: false });
 
-const ORDER = ['welcome', 'ready', 'statues', 'code', 'letter', 'knight', 'final'];
-const FOLIO = { welcome: '00', ready: '00', statues: '01', code: '02', letter: '03', knight: '05', final: '06' };
+const ORDER = ['welcome', 'ready', 'statues', 'code', 'letter', 'mirror', 'knight', 'final'];
+const FOLIO = { welcome: '00', ready: '00', statues: '01', code: '02', letter: '03', mirror: '05', knight: '06', final: '07' };
 
 // Textos fijos del cromo
 document.title = TEXT.meta.title;
@@ -75,6 +76,7 @@ manager
   .register('statues', new StatuesScene())
   .register('code', new SecretCodeScene())
   .register('letter', new LetterScene())
+  .register('mirror', new MirrorScene())
   .register('knight', new WhiteKnightScene())
   .register('final', new FinalScene());
 

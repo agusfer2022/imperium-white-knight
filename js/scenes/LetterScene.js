@@ -209,7 +209,7 @@ export class LetterScene {
     document.body.classList.remove('is-reading');
     this.root.classList.add('is-leaving');
     // hacia atrás (con las flechas) la carta sólo se desvanece
-    if (nextName !== 'knight') {
+    if (nextName !== 'mirror' && nextName !== 'knight') {
       this.root.style.transition = 'opacity 0.6s';
       this.root.style.opacity = '0';
       await wait(600);
