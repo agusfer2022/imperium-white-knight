@@ -40,7 +40,8 @@ const SFX = {
   // cambio de escena (de «sector»): un boom metálico grave
   sector: { f: ['px_metalboom'], g: 0.43 },
   // el Caballero Negro se mueve: la armadura cruje y la cota de malla tintinea, bajito
-  armor: { f: ['wc_armor-light'], g: 0.42, l: [{ f: ['wc_chainmail1', 'wc_chainmail2'], g: 0.3, d: 0.07 }], synth: true },
+  // (8 movimientos distintos de armadura, recortados de una grabación; nunca el mismo dos veces seguidas)
+  armor: { f: ['armor_1', 'armor_2', 'armor_3', 'armor_4', 'armor_5', 'armor_6', 'armor_7', 'armor_8'], g: 0.5 },
   rattle: { f: ['wc_chainmail1', 'wc_chainmail2'], g: 0.34, l: [{ f: ['wc_chainmail1', 'wc_chainmail2'], g: 0.26, d: 0.32 }, { f: ['wc_armor-light'], g: 0.22, d: 0.62 }] },
   error: { f: ['wc_clash2', 'wc_clash4', 'wc_clash5'], g: 0.48, synth: true },
   lift: { f: ['wc_metal-small1', 'wc_armor-light'], g: 0.98 },
@@ -63,6 +64,9 @@ const SFX = {
   // el espejo: todo es agua y se sintetiza (ver _mstep … _mboom y water()), muy bajito.
   // Al apoyar el dedo en el vidrio: agua de verdad (Pixabay), en loop y bajita (ver loop()).
   mwater: { f: ['espejo_agua'], g: 0.42 },
+  // el salón: antorchas que crepitan (loop) y los pasos de Juan acercándose al espejo
+  fire: { f: ['fuego'], g: 0.3 },
+  mstep: { f: ['paso_1', 'paso_2', 'paso_3', 'paso_4', 'paso_5', 'paso_6', 'paso_7', 'paso_8'], g: 0.4 },
   // la intro: lluvia de fondo en loop (Pixabay), con truenos sintetizados (_thunder)
   rain: { f: ['lluvia'], g: 0.2 },
   // el cofre y el Caballero
@@ -408,7 +412,13 @@ export class AudioController {
   _sample(sx) {
     const one = (list) => {
       const ok = list.filter((n) => this._buf?.[n]);
-      return ok.length ? ok[Math.floor(Math.random() * ok.length)] : null;
+      if (!ok.length) return null;
+      // nunca la misma variante dos veces seguidas
+      const last = (this._last ||= {})[list[0]];
+      const pool = ok.length > 1 ? ok.filter((n) => n !== last) : ok;
+      const n = pool[Math.floor(Math.random() * pool.length)];
+      this._last[list[0]] = n;
+      return n;
     };
     const main = one(sx.f);
     if (!main) return false;
@@ -1060,9 +1070,9 @@ export class AudioController {
   }
 
   // caminar hacia el espejo: gotitas en vez de pasos
-  _mstep() { this._drop(0, 650 + Math.random() * 600, 0.012 + Math.random() * 0.006); }
+  _mstep() { /* los pasos son grabados (paso_N); si todavía no bajaron, silencio: nada de gotas */ }
   // llegar: el agua se mueve
-  _marrive() { this._swell(0, 1.6, 0.022); this._drop(0.25, 520, 0.014); this._drop(0.7, 880, 0.009); }
+  _marrive() { this._swell(0, 1.6, 0.022); }
   // apoyar el dedo en el vidrio
   _mpress() { this._drop(0, 480, 0.02); this._drop(0.08, 950, 0.008); }
   // cada onda mientras se aprieta
@@ -1078,7 +1088,7 @@ export class AudioController {
     this._bubbles(0.1, 10, 0.007, 700);
   }
 
-  /** Fondo de agua muy bajo mientras se está en el espejo: un rumor grave y gotas sueltas. */
+  /** Fondo de agua muy bajo frente al espejo: un rumor grave. */
   water(on) {
     if (!on) {
       clearTimeout(this._waterT); this._waterT = 0;
@@ -1109,13 +1119,7 @@ export class AudioController {
     this._out(g, true);
     src.start(); lfo.start();
     src.onended = () => { try { lfo.stop(); } catch (e) { /* nada */ } };
-    this._waterBed = { src, g };
-    const drip = () => {
-      if (!this._waterBed) return;
-      if (this.ready) this._drop(0, 600 + Math.random() * 900, 0.005 + Math.random() * 0.006);
-      this._waterT = setTimeout(drip, 900 + Math.random() * 2600);
-    };
-    this._waterT = setTimeout(drip, 1200);
+    this._waterBed = { src, g };   // (sin gotas sueltas: sólo el rumor)
   }
 
   /** Como play(), pero si el audio grabado todavía se está bajando (el primer toque de todos)

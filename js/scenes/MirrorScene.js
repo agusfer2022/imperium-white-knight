@@ -226,7 +226,7 @@ export class MirrorScene {
     this._stopSmoke = startSmoke(root.querySelector('.mirror__smoke'), () => this._smokeState);
 
     this._bindInput();
-    audio.water(true);
+    audio.loop('fire', true, { fade: 2 });   // las antorchas crepitan en el salón
     await wait(30);
     root.classList.add('is-in');
     this._loop = this._loop.bind(this);
@@ -275,10 +275,13 @@ export class MirrorScene {
     // caminar: mantener apretado en cualquier lado
     root.addEventListener('pointerdown', (ev) => {
       if (this.state !== 'approach' || ev.target.closest('button')) return;
-      audio.unlock(); audio.water(true); this.holding = true; box.classList.add('is-holding');
+      audio.unlock(); audio.loop('fire', true, { fade: 2 }); this.holding = true; box.classList.add('is-holding');
     });
     this._release = () => { this.holding = false; box.classList.remove('is-holding'); };
     addEventListener('pointerup', this._release); addEventListener('pointercancel', this._release);
+    // que mantener apretado en el iPhone no abra el menú de «guardar imagen»
+    root.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    root.addEventListener('selectstart', (ev) => ev.preventDefault());
     root.addEventListener('wheel', (ev) => { if (this.state !== 'approach') return; this.p = clamp(this.p - ev.deltaY / 1600, this.p, 1); }, { passive: true });
 
     // apretar el espejo
@@ -350,6 +353,9 @@ export class MirrorScene {
     this.glass.classList.add('is-on');
     this._smokeState.visible = true;
     this._apply();
+    // frente al espejo el fuego queda atrás y aparece el rumor del agua
+    audio.loop('fire', true, { gain: 0.13, fade: 2.5 });
+    audio.water(true);
     if (!instant) { audio.play('marrive'); haptic([12, 40, 12]); }
   }
 
@@ -417,6 +423,7 @@ export class MirrorScene {
     this.state = 'gone';
     audio.water(false);
     audio.loop('mwater', false);
+    audio.loop('fire', false, { fade: 1.5 });
     this.root.classList.add('is-leaving');
     await wait(700);
   }
@@ -425,6 +432,7 @@ export class MirrorScene {
     cancelAnimationFrame(this.raf);
     audio.water(false);
     audio.loop('mwater', false);
+    audio.loop('fire', false, { fade: 1.5 });
     removeEventListener('resize', this._layout);
     removeEventListener('pointerup', this._release); removeEventListener('pointercancel', this._release);
     this.lm?.destroy(); this.lm = null;

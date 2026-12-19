@@ -4,7 +4,9 @@
    marco dorado con las luces de /about, vidrio de mercurio (WebGL),
    suciedad que se abre al apretar y la palabra que aparece como un fantasma.
    ========================================================================== */
-.scene--mirror { background: #030303; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.scene--mirror { background: #030303; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+/* mantener apretado no debe ofrecer «guardar imagen» (iOS): las imágenes no reciben el toque */
+.scene--mirror img { pointer-events: none; -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
 .mirror { position: absolute; inset: 0; isolation: isolate; }
 .mirror__hall { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, filter; transition: opacity 1.4s var(--ease); }
 .mirror__hall > img { width: 100%; height: 100%; display: block; filter: saturate(.9) contrast(1.05); }
