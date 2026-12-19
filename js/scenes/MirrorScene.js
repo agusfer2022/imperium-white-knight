@@ -1,6 +1,6 @@
 /* ESCENA 05 — EL ESPEJO
-   Después de la carta, Juan camina por un pasillo oscuro (3D) hasta un espejo de
-   hierro. El vidrio está sucio: apoya el dedo y no lo suelta, la mugre se abre
+   Después de la carta, Juan camina por la nave (la imagen del salón, con las
+   antorchas vivas) hasta un espejo dorado. El vidrio está sucio: apoya el dedo y no lo suelta, la mugre se abre
    desde el dedo y aparece su nombre como un fantasma. Después, en el mercurio
    del espejo, aparece el Caballero Negro: «Ya casi llegás, Juan…». Sigue el cofre. */
 import { TEXT } from '../content.js';
@@ -11,7 +11,14 @@ import { LiquidMirror } from '../fx/LiquidMirror.js';
 const T = TEXT.mirror;
 const FRAME_URL = 'assets/espejo/marco.webp';
 const FRAME = { ar: 2304 / 1728, cx: 0.4995, cy: 0.5117, gw: 0.567 };   // vidrio dentro del marco
-const ROOM = ['assets/espejo/salon.webp', 0.45, { crop: { cx: 0.5, cy: 0.5, h: 0.42, mirror: true } }];
+const HALL_URL = 'assets/espejo/salon-antorchas.webp';
+const HALL = { w: 1449, h: 2576, mx: 726.5 / 1449, my: 1633.5 / 2576, gw: 233 };   // vidrio del espejo dentro del salón
+// antorchas del salón: [x, y] del fuego (fracción de la imagen) y tamaño relativo
+const TORCHES = [
+  [0.1467, 0.5925, 1], [0.2462, 0.6225, 0.62], [0.3049, 0.645, 0.42], [0.3387, 0.655, 0.32],
+  [0.8533, 0.590, 1], [0.7511, 0.620, 0.62], [0.6960, 0.645, 0.42], [0.6596, 0.655, 0.32],
+];
+const ROOM = [HALL_URL, 0.45, { crop: { cx: 0.5, cy: 0.5, h: 0.42, mirror: true } }];
 const KNIGHT = ['assets/welcome/caballero-negro-casco.webp', 0.85, { crop: { cx: 0.4925, cy: 0.515, h: 0.5, mirror: true }, fade: true, gain: 0.42 }];
 const CALM = { intensity: 0.7, amplitude: 0.55, speed: 0.6, accentAmount: 0.5, idleDrops: true };
 const HOLD_S = 5, FADE_S = 7, WALK_S = 4.2;
@@ -130,13 +137,11 @@ export class MirrorScene {
   announce = `${T.title} ${T.titleEm}. ${T.sub}`;
 
   preload() {
-    this._mod ||= import('../three/MirrorHall.js').catch((err) => {
-      console.warn('[imperium] no se pudo cargar el pasillo 3D', err);
-      return null;
-    });
-    // las imágenes del primer plano, de antemano
-    [FRAME_URL, ROOM[0], KNIGHT[0]].forEach((u) => { const i = new Image(); i.src = u; });
-    return this._mod;
+    // el salón y el primer plano, de antemano
+    this._pre ||= Promise.all([HALL_URL, FRAME_URL, KNIGHT[0]].map((u) => new Promise((res) => {
+      const i = new Image(); i.onload = i.onerror = res; i.src = u;
+    })));
+    return this._pre;
   }
 
   mount() {
@@ -144,7 +149,11 @@ export class MirrorScene {
     const root = el(`
       <section aria-labelledby="mirror-title">
         <div class="mirror">
-          <div class="mirror__hall"></div>
+          <div class="mirror__hall">
+            <img src="${HALL_URL}" alt="${e(T.hallLabel)}" draggable="false">
+            ${TORCHES.map(([x, y, s], i) => `<span class="mirror__torch" style="--x:${x * 100}%;--y:${y * 100}%;--s:${s};--d:${(-i * 0.37 - Math.random()).toFixed(2)}s;--r:${(0.9 + Math.random() * 0.5).toFixed(2)}"><i></i></span>`).join('')}
+            <span class="mirror__heyes" aria-hidden="true"><i></i><i></i></span>
+          </div>
           <div class="mirror__close">
             <img class="mirror__frame" src="${FRAME_URL}" alt="" draggable="false">
             <div class="mirror__gleam" aria-hidden="true"></div>
@@ -186,7 +195,7 @@ export class MirrorScene {
       </section>`);
     const $ = (s) => root.querySelector(s);
     Object.assign(this, {
-      box: $('.mirror'), hallHost: $('.mirror__hall'), close: $('.mirror__close'), glass: $('.mirror__glass'), grime: $('.mirror__grime'),
+      box: $('.mirror'), hall: $('.mirror__hall'), hallEyes: $('.mirror__heyes'), close: $('.mirror__close'), glass: $('.mirror__glass'), grime: $('.mirror__grime'),
       line: $('.mirror__line'), tip: $('.mirror__tip'), ring: $('.mirror__hold'), hintEl: $('.mirror__hint'),
       letters: [...root.querySelectorAll('.mirror__ghost span')],
     });
@@ -213,7 +222,7 @@ export class MirrorScene {
     this.lm = new LiquidMirror(root.querySelector('.mirror__liquid'), { ...CALM, target: this.glass, scale: 0.8 });
     this.lm.setImage(...ROOM);
     // humo del primer plano
-    this._smokeState = { visible: false, dens: 0.55 };
+    this._smokeState = { visible: true, dens: 0.55 };
     this._stopSmoke = startSmoke(root.querySelector('.mirror__smoke'), () => this._smokeState);
 
     this._bindInput();
@@ -222,19 +231,8 @@ export class MirrorScene {
     this._loop = this._loop.bind(this);
     this.raf = requestAnimationFrame(this._loop);
 
-    // el pasillo 3D (si no hay WebGL, se va directo al espejo)
-    let hallOk = false;
-    if (!this.revisit) {
-      try {
-        const mod = await this.preload();
-        if (mod && mod.webglAvailable() && this.root) {
-          this.hall = new mod.MirrorHall(this.hallHost, { reduced: this.reduced, frameUrl: FRAME_URL, label: T.hallLabel });
-          hallOk = true;
-        }
-      } catch (err) { console.warn('[imperium] pasillo 3D', err); }
-    }
-    if (!hallOk) this._arrive(true);
-    if (this.revisit) this.box.classList.add('is-done');
+    this._apply();
+    if (this.revisit) { this._arrive(true); this.box.classList.add('is-done'); }
   }
 
   _layout() {
@@ -242,10 +240,33 @@ export class MirrorScene {
     const fw = Math.min(W * 0.94, H * 0.6 / FRAME.ar), fh = fw * FRAME.ar;
     const T0 = [W / 2, H * 0.43];
     Object.assign(this.close.style, { width: fw + 'px', height: fh + 'px', left: T0[0] - FRAME.cx * fw + 'px', top: T0[1] - FRAME.cy * fh + 'px' });
+    // el salón cubre la pantalla; desde ahí se hace zoom hasta que su espejo coincide con el primer plano
+    const s0 = Math.max(W / HALL.w, H / HALL.h);
+    const dw = HALL.w * s0, dh = HALL.h * s0;
+    this.L = { T: T0, ox: (W - dw) / 2, oy: (H - dh) / 2, ml: [HALL.mx * dw, HALL.my * dh], k1: (FRAME.gw * fw) / (HALL.gw * s0) };
+    this.hall.style.width = dw + 'px'; this.hall.style.height = dh + 'px';
+    this.hall.style.setProperty('--hw', dw + 'px');
+    if (this.state) this._apply();
     this.box.style.setProperty('--gw', FRAME.gw * fw + 'px');
     this.box.style.setProperty('--fs', Math.min(FRAME.gw * fw * 0.3, FRAME.gw * fw * 0.82 / (T.word.length * 0.72)) + 'px');
     this.hintEl.style.left = T0[0] + 'px'; this.hintEl.style.top = T0[1] + 'px';
     if (this.state === 'fog' || this.state === 'approach') paintGrime(this.grime);
+  }
+
+  /* zoom del salón al espejo según el avance p (0..1) */
+  _apply() {
+    const L = this.L, p = this.state === 'approach' ? this.p : 1;
+    const e2 = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    const k = Math.pow(L.k1, e2);
+    const m = [L.ox + L.ml[0], L.oy + L.ml[1]];
+    const tg = [m[0] + (L.T[0] - m[0]) * e2, m[1] + (L.T[1] - m[1]) * e2];
+    this.hall.style.transform = `translate(${tg[0] - L.ml[0] * k}px, ${tg[1] - L.ml[1] * k}px) scale(${k})`;
+    this.hall.style.filter = `brightness(${1 - 0.55 * smooth(0.55, 1, e2)})`;
+    this.hall.style.opacity = this.state === 'approach' ? 1 : 0.55;
+    const c = this.state === 'approach' ? smooth(0.62, 0.97, e2) : 1;
+    this.close.style.opacity = c;
+    this.close.style.transform = `translate(${tg[0] - L.T[0]}px, ${tg[1] - L.T[1]}px) scale(${k / L.k1})`;
+    this.hallEyes.style.opacity = 1 - smooth(0.04, 0.32, p);   // a medida que te acercás, los ojos se apagan
   }
 
   _bindInput() {
@@ -294,7 +315,7 @@ export class MirrorScene {
         this.p = Math.min(1, this.p + dt / WALK_S);
         if (t - (this._stepT || 0) > 560) { this._stepT = t; audio.play('mstep'); haptic(8); }
       }
-      if (this.hall) { this.hall.walking = this.holding; this.hall.setProgress(this.p); }
+      this._apply();
       box.classList.toggle('is-moving', this.p > 0.02);
       box.classList.toggle('is-near', this.p > 0.45);
       this.ring.style.setProperty('--p', this.p.toFixed(3));
@@ -325,9 +346,8 @@ export class MirrorScene {
     box.classList.add('is-moving', 'is-near', 'is-close', 'is-fog');
     this.glass.classList.add('is-on');
     this._smokeState.visible = true;
+    this._apply();
     if (!instant) { audio.play('marrive'); haptic([12, 40, 12]); }
-    // el 3D ya no se ve: se libera después del fundido
-    setTimeout(() => { this.hall?.destroy(); this.hall = null; }, 1300);
   }
 
   async _reveal() {
@@ -400,7 +420,6 @@ export class MirrorScene {
     cancelAnimationFrame(this.raf);
     removeEventListener('resize', this._layout);
     removeEventListener('pointerup', this._release); removeEventListener('pointercancel', this._release);
-    this.hall?.destroy(); this.hall = null;
     this.lm?.destroy(); this.lm = null;
     this._stopSmoke?.();
     this.root = null;

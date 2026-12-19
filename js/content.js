@@ -198,7 +198,7 @@ export const TEXT = {
     lines: ['Ya casi llegás, *Juan*…', 'Falta menos.', '~Je… je… je…', 'Pero lo mejor… lo guardé para *el final*.'],
     cta: 'CONTINUAR',
     again: 'Ver de nuevo',
-    hallLabel: 'Un pasillo oscuro con columnas; al fondo, un espejo de hierro',
+    hallLabel: 'Una nave gótica con antorchas; al fondo, un espejo dorado',
     glassLabel: 'Espejo sucio: mantené el dedo apoyado',
   },
 
