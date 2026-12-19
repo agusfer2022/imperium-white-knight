@@ -196,7 +196,8 @@ export class WelcomeScene {
     const r = this.root;
     if (!r || !this._gated) return;
     this._gated = false;
-    audio.play('gate');
+    audio.unlock();
+    audio.playSoon('gate');   // en el primer toque los sonidos todavía se están bajando
     haptic([14, 30, 14]);
     r.classList.add('is-entered');
     this._wakeUp();

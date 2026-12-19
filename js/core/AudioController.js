@@ -72,6 +72,14 @@ const SFX = {
   paint: { f: ['mk_bubbles'], g: 0.75, l: [{ f: ['mk_coins'], g: 0.4 }] },
 };
 const SFX_DIR = 'assets/sfx/';
+/* Los sonidos del botón ENTRAR se bajan apenas abre la página (bajar no necesita un toque;
+   decodificar sí): así suenan en el primer toque sin demora. */
+const FIRST = ['mk_unsheathe2', 'px_metalhit', 'px_metalboom'];
+const PREFETCH = {};
+FIRST.forEach((n) => {
+  PREFETCH[n] = fetch(`${SFX_DIR}${n}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)));
+  PREFETCH[n].catch(() => {});
+});
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && 'ontouchend' in document);
 
 export class AudioController {
@@ -377,14 +385,15 @@ export class AudioController {
     if (this._buf) return;
     this._buf = {};
     const names = [...new Set(Object.values(SFX).flatMap((x) => [...x.f, ...(x.l || []).flatMap((y) => y.f)]))];
-    names.sort((x, y) => /^voz_/.test(y) - /^voz_/.test(x));   // las voces del cofre primero
+    // primero lo del botón ENTRAR (es el primer toque), después las voces del cofre, después el resto
+    const rank = (n) => (FIRST.includes(n) ? 2 : /^voz_/.test(n) ? 1 : 0);
+    names.sort((x, y) => rank(y) - rank(x));
     const decode = (ab) => new Promise((res, rej) => {
       const p = this.ctx.decodeAudioData(ab, res, rej); // Safari viejo sólo acepta callbacks
       if (p && p.then) p.then(res, rej);
     });
     names.forEach((n) => {
-      fetch(`${SFX_DIR}${n}.mp3`)
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+      (PREFETCH[n] || fetch(`${SFX_DIR}${n}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))))
         .then(decode)
         .then((b) => { this._buf[n] = b; })
         .catch(() => { /* sin ese archivo: queda el sintetizado */ });
@@ -1103,6 +1112,23 @@ export class AudioController {
       this._waterT = setTimeout(drip, 900 + Math.random() * 2600);
     };
     this._waterT = setTimeout(drip, 1200);
+  }
+
+  /** Como play(), pero si el audio grabado todavía se está bajando (el primer toque de todos)
+      lo espera hasta `ms`; si no llega a tiempo suena el golpe de metal sintetizado. */
+  playSoon(name, ms = 900) {
+    if (!this.ready) return;
+    const sx = SFX[name];
+    const all = sx ? [sx.f[0], ...(sx.l || []).map((y) => y.f[0])] : [];
+    const ok = () => all.every((n) => this._buf?.[n]);
+    if (!sx || ok()) { this.play(name); return; }
+    const t0 = performance.now();
+    const check = () => {
+      if (ok()) this.play(name);
+      else if (performance.now() - t0 > ms) { try { this._anvil(0, 1240, 0.12); this._thump(0.04, 0.4, 80); } catch (e) { /* sin audio */ } }
+      else setTimeout(check, 40);
+    };
+    check();
   }
 
   /** Espera (hasta `ms`) a que un audio grabado esté cargado; resuelve true si llegó. */
