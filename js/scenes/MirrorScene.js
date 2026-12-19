@@ -19,7 +19,7 @@ const TORCHES = [
   [0.8533, 0.590, 1], [0.7511, 0.620, 0.62], [0.6960, 0.645, 0.42], [0.6596, 0.655, 0.32],
 ];
 const ROOM = [HALL_URL, 0.45, { crop: { cx: 0.5, cy: 0.5, h: 0.42, mirror: true } }];
-const KNIGHT = ['assets/espejo/caballero-reflejo.webp', 0.92, { crop: { cx: 0.5, cy: 0.43, h: 0.6, mirror: true }, fade: true, gain: 0.6, feather: 0.3 }];
+const KNIGHT = ['assets/welcome/caballero-negro-arte.webp', 0.92, { crop: { cx: 0.5, cy: 0.36, h: 0.6, mirror: true }, fade: true, gain: 0.5, feather: 0.3 }];   // el Caballero de la primera parte
 const CALM = { intensity: 0.7, amplitude: 0.55, speed: 0.6, accentAmount: 0.5, idleDrops: true };
 const HOLD_S = 5, FADE_S = 7, WALK_S = 4.2;
 
