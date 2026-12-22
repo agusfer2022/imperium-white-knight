@@ -61,8 +61,9 @@ export const TEXT = {
     kicker: 'IMPERIUM · ACCESO RESTRINGIDO',
     title: 'Todavía <em>no</em>, Juan.',
     lead: 'Llegaste antes de tiempo. El archivo se abre en',
-    units: { d: 'días', h: 'horas', m: 'min', s: 'seg' },
+    units: { d: 'días', h: 'horas', m: 'minutos', s: 'segundos' },
     foot: 'Volvé cuando el reloj llegue a cero. Te estaré esperando.',
+    sound: 'Tocá para oír el reloj',
   },
   meta: {
     title: 'IMPERIUM — El Protocolo del Caballero Blanco',

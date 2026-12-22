@@ -804,6 +804,16 @@ export class AudioController {
   }
 
   /** Un control que se habilita: tic metálico mínimo. */
+  /** Reloj antiguo (el contador de Navidad): un tic seco de madera y metal; el tac, un poco más grave. */
+  _clock({ tock = false } = {}) {
+    const f = tock ? 1500 : 1900;
+    this._noise1({ dur: 0.035, type: 'bandpass', freq: f * 1.6, q: 4, gain: 0.16, wet: true });
+    this._tone({ freq: f, freqEnd: f * 0.92, dur: 0.05, gain: 0.03, type: 'triangle', wet: true });
+    this._tone({ freq: tock ? 170 : 210, freqEnd: 120, dur: 0.09, gain: 0.05, type: 'sine', wet: true });   // el cuerpo de la caja
+  }
+  /** Cada minuto: una campanada grave del reloj. */
+  _clockbell() { this._bell(0, 147, 0.05, 4.5); }
+
   _tick() {
     this._tone({ freq: 2400, freqEnd: 1900, dur: 0.06, gain: 0.025, wet: true });
     this._noise1({ dur: 0.02, type: 'highpass', freq: 4500, gain: 0.04, wet: false });
