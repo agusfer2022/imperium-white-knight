@@ -264,7 +264,7 @@ export class MirrorScene {
     this.hall.style.transform = `translate(${tg[0] - L.ml[0] * k}px, ${tg[1] - L.ml[1] * k}px) scale(${k})`;
     this.hall.style.filter = `brightness(${1 - 0.55 * smooth(0.55, 1, e2)})`;
     this.hall.style.opacity = this.state === 'approach' ? 1 : 0.55;
-    const c = this.state === 'approach' ? smooth(0.62, 0.97, e2) : 1;
+    const c = this.state === 'approach' ? smooth(0.84, 0.99, e2) : 1;   // el marco de cerca entra recién al final: sin «fantasma»
     this.close.style.opacity = c;
     this.close.style.transform = `translate(${tg[0] - L.T[0]}px, ${tg[1] - L.T[1]}px) scale(${k / L.k1})`;
     this.hallEyes.style.opacity = 1 - smooth(0.04, 0.32, p);   // a medida que te acercás, los ojos se apagan

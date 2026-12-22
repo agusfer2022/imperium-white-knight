@@ -31,7 +31,7 @@ const SFX = {
   grab: { f: ['item_stone_02', 'item_stone_04'], g: 0.67 },
   thud: { f: ['stones_04', 'item_stone_03'], g: 0.9 },
   stone: { f: ['stones_01', 'stones_02'], g: 0.9, l: [{ f: ['mk_forge'], g: 0.45 }] },
-  restore: { f: ['mk_drums2'], g: 0.69, l: [{ f: ['mk_trumpet'], g: 0.6, d: 0.4 }, { f: ['stones_03'], g: 0.7 }] },
+  restore: { f: ['mk_drums2'], g: 0.69, l: [{ f: ['estatuas_trompeta'], g: 1.1, d: 0.4 }, { f: ['stones_03'], g: 0.7 }] },
   // cerradura y letras de metal
   // la risa grave del Caballero Negro («¿Sorprendido?»): bajita, que no tape lo demás
   laugh: { f: ['px_evillaugh'], g: 0.47 },
@@ -47,7 +47,7 @@ const SFX = {
   lift: { f: ['wc_metal-small1', 'wc_armor-light'], g: 0.98 },
   clink: { f: ['wc_anvil'], g: 1.7, l: [{ f: ['wc_metal-ringing'], g: 0.35 }] },
   knock: { f: ['wc_wood_hit_01', 'wc_wood_hit_02', 'wc_wood_hit_03', 'wc_wood_hit_04'], g: 0.89 },
-  unlock: { f: ['wc_lock_open_01'], g: 0.76, l: [{ f: ['mk_fanfare'], g: 0.8, d: 0.25 }] },
+  unlock: { f: ['wc_lock_open_01'], g: 0.76, l: [{ f: ['cofre_fanfarria'], g: 1.1, d: 0.25 }] },
   // el cofre: sólo el cerrojo, y al abrirse UNA fanfarria (antes sonaban dos trompetas distintas encimadas)
   chestlock: { f: ['wc_lock_open_01'], g: 0.7 },
   chestopen: { f: ['mk_treasure'], g: 0.62, l: [{ f: ['cofre_fanfarria'], g: 1.2, d: 0.2 }] },
@@ -64,7 +64,7 @@ const SFX = {
   // «ENTRAR»: el golpe de metal de los botones, se desenvaina una espada y retumba un golpe grave
   gate: { f: ['mk_unsheathe2'], g: 0.6, l: [{ f: ['px_metalhit'], g: 0.45 }, { f: ['px_metalboom'], g: 0.32, d: 0.12 }] },
   close: { f: ['mk_churchbell'], g: 0.66, l: [{ f: ['mk_horn2'], g: 0.4, d: 0.4 }] },
-  // el espejo: todo es agua y se sintetiza (ver _mstep … _mboom y water()), muy bajito.
+  // el espejo: fuego y pasos grabados; el agua grabada al apoyar el dedo, y swells graves sintetizados (sin gotas).
   // Al apoyar el dedo en el vidrio: agua de verdad (Pixabay), en loop y bajita (ver loop()).
   mwater: { f: ['espejo_agua'], g: 0.42 },
   // el salón: antorchas que crepitan (loop) y los pasos de Juan acercándose al espejo
@@ -79,7 +79,7 @@ const SFX = {
   bang: { f: ['mk_knockdoor', 'mk_slam', 'wc_wood_slam_01', 'wc_wood_slam_02'], g: 0.81 },
   glass: { f: ['item_gem_01', 'item_gem_02', 'item_gem_03'], g: 0.66 },
   woodtap: { f: ['mk_woodhit', 'wc_wood_hit_01', 'wc_wood_hit_02'], g: 0.97 },
-  reveal: { f: ['mk_treasure'], g: 0.88, l: [{ f: ['mk_trumpet'], g: 0.55, d: 0.3 }] },
+  reveal: { f: ['mk_treasure'], g: 0.62, l: [{ f: ['cofre_fanfarria'], g: 1.2, d: 0.2 }] },
   paint: { f: ['mk_bubbles'], g: 0.75, l: [{ f: ['mk_coins'], g: 0.4 }] },
 };
 const SFX_DIR = 'assets/sfx/';
@@ -592,10 +592,6 @@ export class AudioController {
   }
 
   /** Debajo de la armadura: un roce grave, como si el caballero respirara al moverse. */
-  _armor() {
-    this._noise1({ dur: 0.9, type: 'lowpass', freq: 160, freqEnd: 420, q: 0.6, gain: 0.05, attack: 0.25 });
-  }
-
   /**
    * Viento: una ráfaga que cruza de un lado al otro (en estéreo, con el humo).
    * dir: 1 = de izquierda a derecha, −1 = al revés.
@@ -1025,26 +1021,6 @@ export class AudioController {
   }
 
   /* ------------------------------------------------------------ agua (el espejo) */
-  /** Una gota: un seno que sube rápido de tono («plip»). */
-  _drop(t = 0, f = 800, gain = 0.02, wet = true) {
-    const ctx = this.ctx;
-    const t0 = ctx.currentTime + t;
-    const o = ctx.createOscillator();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(f * 0.5, t0);
-    o.frequency.exponentialRampToValueAtTime(f * 1.6, t0 + 0.055);
-    o.frequency.exponentialRampToValueAtTime(f * 1.75, t0 + 0.16);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.004);
-    g.gain.exponentialRampToValueAtTime(gain * 0.25, t0 + 0.05);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.17);
-    o.connect(g);
-    this._out(g, wet);
-    o.start(t0);
-    o.stop(t0 + 0.2);
-  }
-
   /** Un oleaje sordo: ruido grave que se abre y se cierra. */
   _swell(t = 0, dur = 1.4, gain = 0.03, lo = 160, hi = 700) {
     const ctx = this.ctx;
@@ -1068,33 +1044,21 @@ export class AudioController {
     src.stop(t0 + dur + 0.05);
   }
 
-  _bubbles(t = 0, n = 6, gain = 0.008, f = 900) {
-    for (let i = 0; i < n; i++) this._drop(t + i * (0.04 + Math.random() * 0.07), f * (0.7 + Math.random() * 0.9), gain * (0.5 + Math.random() * 0.6));
-  }
-
-  // caminar hacia el espejo: gotitas en vez de pasos
-  _mstep() { /* los pasos son grabados (paso_N); si todavía no bajaron, silencio: nada de gotas */ }
   // llegar: el agua se mueve
   _marrive() { this._swell(0, 1.6, 0.022); }
-  // apoyar el dedo en el vidrio
-  _mpress() { this._drop(0, 480, 0.02); this._drop(0.08, 950, 0.008); }
-  // cada onda mientras se aprieta
-  _mdrip() { this._drop(0, 700 + Math.random() * 700, 0.006 + Math.random() * 0.004); }
   // la palabra empieza a formarse
-  _mwhisper() { this._bubbles(0, 7, 0.007, 1100); }
-  // la palabra aparece entera: una gota grave que resuena
-  _mbell() { this._drop(0, 260, 0.03); this._swell(0.05, 2.2, 0.014, 140, 520); this._bubbles(0.3, 5, 0.006, 1300); }
+  _mwhisper() { this._swell(0, 1.8, 0.012, 160, 600); }
+  // la palabra aparece entera: un swell grave con una nota que resuena
+  _mbell() { this._swell(0, 2.2, 0.016, 140, 520); this._tone({ freq: 196, freqEnd: 190, dur: 2.2, gain: 0.012, type: 'sine', attack: 0.05 }); }
   // el Caballero aparece en el agua
   _mboom() {
     this._swell(0, 2.4, 0.045, 90, 420);
     this._tone({ freq: 62, freqEnd: 40, dur: 1.4, gain: 0.04, type: 'sine', attack: 0.08 });
-    this._bubbles(0.1, 10, 0.007, 700);
   }
 
   /** Fondo de agua muy bajo frente al espejo: un rumor grave. */
   water(on) {
     if (!on) {
-      clearTimeout(this._waterT); this._waterT = 0;
       if (this._waterBed) {
         const { src, g } = this._waterBed; this._waterBed = null;
         try { g.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.4); src.stop(this.ctx.currentTime + 2); } catch (e) { /* ya parado */ }
