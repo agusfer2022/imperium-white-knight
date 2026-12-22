@@ -230,64 +230,56 @@ body[data-scene="ready"] .nav__btn { display: none; }
 /* ------------------------------------------------------------ el reloj de Navidad (core/Gate.js) */
 body.is-gated .chrome, body.is-gated .nav { visibility: hidden; }
 .gate { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1vh; overflow: hidden;
-  background: radial-gradient(110% 60% at 50% 28%, #1c0b0d 0%, #0a0807 58%, #050505 100%); color: var(--bone); text-align: center;
+  background: radial-gradient(110% 60% at 50% 28%, #120607 0%, #070505 58%, #030303 100%); color: #d6cdb9; text-align: center;
   opacity: 0; transition: opacity 1.6s ease; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: default; }
 .gate.is-on { opacity: 1; }
 .gate.is-opening { opacity: 0; transition-duration: 1.8s; }
 
-/* cuadrante + casco */
+/* cuadrante + caballero 3D */
 .gate__top { position: relative; width: min(90vw, 50vh, 500px); aspect-ratio: 1; margin-top: env(safe-area-inset-top); flex: none; }
 .gate__dial { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.gate__ring { fill: none; stroke: #6b5a4566; stroke-width: 1.5; }
-.gate__ring--in { stroke: #6b5a4533; stroke-width: 1; }
-.gate__ticks line { stroke: #8a7350aa; }
-.gate__nums text { fill: #a88a50; opacity: .7; font: 400 17px var(--serif); letter-spacing: .06em; text-anchor: middle; dominant-baseline: central; }
+.gate__ring { fill: none; stroke: #4a3e3044; stroke-width: 1.5; }
+.gate__ring--in { stroke: #4a3e3022; stroke-width: 1; }
+.gate__ticks line { stroke: #5e4e3877; }
+.gate__nums text { fill: #7a6440; opacity: .55; font: 400 17px var(--serif); letter-spacing: .06em; text-anchor: middle; dominant-baseline: central; }
 .gate__hand { transition: transform .25s cubic-bezier(.3, 1.8, .5, 1); }
-.gate__hand line { stroke: #9e0820; stroke-width: 1.6; }
-.gate__hand path { fill: #ff133a; filter: drop-shadow(0 0 4px #ff133a); }
-.gate__helm { position: absolute; left: 50%; top: 50%; width: 82%; translate: -50% -50%; pointer-events: none;
-  -webkit-mask: radial-gradient(closest-side, #000 50%, transparent 100%); mask: radial-gradient(closest-side, #000 50%, transparent 100%);
-  animation: gateBreath 7s ease-in-out infinite; }
-.gate__helm img { width: 100%; display: block; filter: brightness(.5) contrast(1.15) saturate(.75); }
-@keyframes gateBreath { 0%, 100% { scale: 1; } 50% { scale: 1.025; } }
-/* los ojos: laten, titilan y parpadean */
-.gate__eye { position: absolute; left: var(--x); top: var(--y); width: 15%; height: 9%; translate: -50% -50%; border-radius: 50%; mix-blend-mode: screen;
-  background: radial-gradient(closest-side, #ffd6db 0%, #ff4a64 18%, #d0102f 42%, #ff133a33 70%, transparent 100%);
-  animation: gateEye 3.2s ease-in-out infinite, gateBlink 7.5s linear infinite; }
-.gate__eye + .gate__eye { animation-delay: -.12s, 0s; }
-@keyframes gateEye { 0%, 100% { opacity: .55; scale: .9; } 45% { opacity: 1; scale: 1.12; } 52% { opacity: .75; } 58% { opacity: 1; } }
-@keyframes gateBlink { 0%, 92%, 96.5%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.05); } }
+.gate__hand line { stroke: #6e0616; stroke-width: 1.6; }
+.gate__hand path { fill: #c40d2c; filter: drop-shadow(0 0 3px #ff133a88); }
+.gate__knight { position: absolute; inset: 7%; border-radius: 50%; overflow: hidden; pointer-events: none;
+  -webkit-mask: radial-gradient(closest-side, #000 55%, transparent 96%); mask: radial-gradient(closest-side, #000 55%, transparent 96%); }
+.gate__knight canvas { filter: brightness(.82) saturate(.9); }
+.gate__knight.is-flat img { width: 100%; display: block; filter: brightness(.42) contrast(1.15) saturate(.7); }
 
 /* textos */
 .gate__body { position: relative; padding: 0 16px env(safe-area-inset-bottom); width: 100%; max-width: 480px; }
-.gate__kicker { font: 500 10px/1 var(--mono); letter-spacing: .32em; color: var(--red); margin: 0 0 12px; }
+.gate__kicker { font: 500 10px/1 var(--mono); letter-spacing: .32em; color: #b30f2c; margin: 0 0 12px; }
 .gate__title { font: 400 clamp(34px, 10vw, 52px)/1 var(--serif); margin: 0 0 10px; }
-.gate__title em { color: var(--gold); }
-.gate__lead { font: italic 400 18px/1.35 var(--serif); color: var(--muted); margin: 0 0 18px; }
+.gate__title em { color: #8f7546; }
+.gate__lead { font: italic 400 18px/1.35 var(--serif); color: #8a8377; margin: 0 0 18px; }
 
 /* el contador: placas de bronce con los números grabados */
 .gate__clock { display: flex; justify-content: center; align-items: center; gap: 4px; margin: 0 0 18px; padding: 10px 8px;
-  border: 1px solid #6b5a4588; border-radius: 10px; background: linear-gradient(#17110c, #0b0806);
-  box-shadow: inset 0 1px 0 #a88a5033, inset 0 0 22px #000, 0 10px 30px #000a, 0 0 0 4px #0c0907, 0 0 0 5px #6b5a4544; }
+  border: 1px solid #4a3e3077; border-radius: 10px; background: linear-gradient(#0e0a07, #060403);
+  box-shadow: inset 0 1px 0 #a88a501a, inset 0 0 22px #000, 0 10px 30px #000c, 0 0 0 4px #070504, 0 0 0 5px #4a3e3033; }
 .gate__unit { position: relative; display: grid; gap: 7px; flex: 1; max-width: 92px; padding: 10px 2px 8px; border-radius: 5px;
-  background: radial-gradient(120% 90% at 50% 0%, #2a1f16, #120d09 70%); border: 1px solid #3d3427;
-  box-shadow: inset 0 2px 6px #000, inset 0 -1px 0 #a88a5022; }
+  background: radial-gradient(120% 90% at 50% 0%, #19120c, #0a0705 70%); border: 1px solid #2a231b;
+  box-shadow: inset 0 2px 8px #000, inset 0 -1px 0 #a88a5014; }
 .gate__unit::before, .gate__unit::after { content: ''; position: absolute; top: 5px; width: 4px; height: 4px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #d8bf8a, #5a4936 70%); }
+  background: radial-gradient(circle at 35% 35%, #8f7a55, #3a2f22 70%); }
 .gate__unit::before { left: 5px; } .gate__unit::after { right: 5px; }
 .gate__val { position: relative; height: clamp(40px, 12vw, 54px); }
 .gate__val b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 clamp(40px, 12vw, 56px)/1 var(--serif); font-variant-numeric: lining-nums;
-  background: linear-gradient(180deg, #f6e6bd 0%, #c9a865 45%, #7a6038 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  background: linear-gradient(180deg, #cdb582 0%, #94773f 48%, #4f3d22 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0 10px #ff133a26); }
 .gate__val b.is-in { animation: gateIn .8s ease-out both; }
 .gate__val b.is-out { animation: gateOut .85s ease-in both; }
 @keyframes gateIn { from { opacity: 0; filter: blur(6px); transform: translateY(6px) scale(.96); } to { opacity: 1; filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0 10px #ff133a26); transform: none; } }
 @keyframes gateOut { from { opacity: 1; } to { opacity: 0; filter: blur(7px); transform: translateY(-8px) scale(1.06); } }
-.gate__unit small { font: 500 10px/1 var(--text); letter-spacing: .2em; text-transform: uppercase; color: #a88a50cc; }
-.gate__sep { font-style: normal; font-size: 8px; color: #9e0820; flex: none; animation: gateSep 2s ease-in-out infinite; }
+.gate__unit small { font: 500 10px/1 var(--text); letter-spacing: .2em; text-transform: uppercase; color: #7a6440; }
+.gate__sep { font-style: normal; font-size: 8px; color: #6e0616; flex: none; animation: gateSep 2s ease-in-out infinite; }
 @keyframes gateSep { 50% { opacity: .3; } }
-.gate__foot { font: 400 12px/1.6 var(--sans); letter-spacing: .04em; color: var(--muted); margin: 0 0 12px; }
+.gate__foot { font: 400 12px/1.6 var(--sans); letter-spacing: .04em; color: #7d776c; margin: 0 0 12px; }
 .gate__sound { min-height: 34px; font: 500 10px/1 var(--mono); letter-spacing: .24em; text-transform: uppercase; color: var(--gold); background: none;
   border: 1px solid #a88a5055; border-radius: 99px; padding: 10px 16px; animation: gateSep 2.4s ease-in-out infinite; }
 .gate__sound[hidden] { display: block; visibility: hidden; }   /* deja su lugar: nada salta */
-@media (prefers-reduced-motion: reduce) { .gate__helm, .gate__eye, .gate__sep, .gate__sound { animation: none; } .gate__val b { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .gate__sep, .gate__sound { animation: none; } .gate__val b { animation: none !important; } }

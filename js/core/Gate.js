@@ -40,6 +40,36 @@ function dial() {
   </svg>`;
 }
 
+/* el Caballero Negro en 3D (el mismo de la bienvenida): mira hacia el dedo, parpadea y cada tanto ladea la cabeza */
+async function knight(el) {
+  const host = el.querySelector('.gate__knight');
+  try {
+    const mod = await import('../three/BlackKnightStage.js');
+    if (!mod.webglAvailable()) throw new Error('sin WebGL');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const st = new mod.BlackKnightStage(host, { reduced, label: 'El Caballero Negro te mira desde el reloj.' });
+    await st.load();
+    if (!el.isConnected) { st.dispose(); return null; }
+    st.setShot({ yaw: 0, pitch: 0.02, zoom: 0.66, sx: 0, sy: -0.04 }, { instant: true });
+    st.idle = 1;
+    st.onGesture = (n) => audio.play(n === 'laugh' ? 'laugh' : 'armor');
+    st.start();
+    el.classList.add('is-loaded');
+    const look = (ev) => {
+      const r = host.getBoundingClientRect();
+      st.setLook(((ev.clientX - r.left) / r.width) * 2 - 1, 1 - ((ev.clientY - r.top) / r.height) * 2);
+    };
+    el.addEventListener('pointermove', look);
+    el.addEventListener('pointerdown', look);
+    return st;
+  } catch (err) {
+    // sin 3D: el casco pintado
+    host.innerHTML = '<img src="assets/welcome/caballero-negro-casco.webp" alt="" draggable="false">';
+    host.classList.add('is-flat');
+    return null;
+  }
+}
+
 /** Muestra el reloj y resuelve cuando llega a cero. */
 export function showGate() {
   const T = TEXT.gate;
@@ -49,8 +79,7 @@ export function showGate() {
   el.innerHTML = `
     <div class="gate__top">
       ${dial()}
-      <div class="gate__helm" aria-hidden="true"><img src="assets/welcome/caballero-negro-casco.webp" alt="" draggable="false">
-        <i class="gate__eye" style="--x:38.5%;--y:52%"></i><i class="gate__eye" style="--x:60.9%;--y:51.5%"></i></div>
+      <div class="gate__knight"></div>
     </div>
     <div class="gate__body">
       <p class="gate__kicker">${T.kicker}</p>
@@ -64,6 +93,7 @@ export function showGate() {
     </div>`;
   document.body.append(el);
   requestAnimationFrame(() => el.classList.add('is-on'));
+  const stage = knight(el);
   const cells = Object.fromEntries([...el.querySelectorAll('[data-u]')].map((b) => [b.dataset.u, b]));
   const hand = el.querySelector('.gate__hand');
   const soundBtn = el.querySelector('.gate__sound');
@@ -102,6 +132,7 @@ export function showGate() {
       paintSound();
       if (ms > 0) return;
       clearInterval(iv);
+      stage.then((st) => st?.dispose?.());
       audio.play('clockbell'); audio.play('sector');
       el.classList.add('is-opening');
       setTimeout(() => { el.remove(); document.body.classList.remove('is-gated'); resolve(); }, 1800);
