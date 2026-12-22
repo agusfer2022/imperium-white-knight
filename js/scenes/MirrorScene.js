@@ -9,7 +9,7 @@ import { el, wait, haptic, reducedMotion, escapeHTML as e, emberButton } from '.
 import { LiquidMirror } from '../fx/LiquidMirror.js';
 
 const T = TEXT.mirror;
-const FRAME_URL = 'assets/espejo/marco.webp';
+const FRAME_URL = 'assets/espejo/marco-bronce.webp';
 const FRAME = { ar: 2304 / 1728, cx: 0.4995, cy: 0.5117, gw: 0.567 };   // vidrio dentro del marco
 const HALL_URL = 'assets/espejo/salon-antorchas.webp';
 const HALL = { w: 1449, h: 2576, mx: 726.5 / 1449, my: 1633.5 / 2576, gw: 233 };   // vidrio del espejo dentro del salón
@@ -291,18 +291,39 @@ export class MirrorScene {
       this.glass.style.setProperty('--fx', this.fx * 100 + '%'); this.glass.style.setProperty('--fy', this.fy * 100 + '%');
     };
     const g = this.grime;
+    const press = (ev) => {
+      if (this.state !== 'fog' || this.pressing) return;
+      audio.unlock(); audio.water(true);
+      this.pressing = true; setPress(ev); box.classList.add('is-pressing');
+      this._rp = [this.fx, this.fy];
+      this.lm.ripple(this.fx, 1 - this.fy, 0.8); haptic(10);
+      audio.loop('mwater', true, { fade: 0.5 });   // el agua suena mientras el dedo está apoyado
+    };
     g.addEventListener('pointerdown', (ev) => {
       if (this.state !== 'fog') return;
       try { g.setPointerCapture(ev.pointerId); } catch (err) { /* sin captura */ }
-      audio.unlock(); audio.water(true);
-      this.pressing = true; setPress(ev); box.classList.add('is-pressing');
-      this.lm.ripple(this.fx, 1 - this.fy, 0.8); haptic(10);
-      audio.loop('mwater', true, { fade: 0.5 });   // el agua suena mientras el dedo está apoyado
+      press(ev);
     });
-    g.addEventListener('pointermove', (ev) => { if (this.pressing) setPress(ev); });
-    const unpress = () => { this.pressing = false; box.classList.remove('is-pressing'); audio.loop('mwater', false, { fade: 1.2 }); };
+    // pasar el dedo por encima del vidrio (aunque se haya apoyado afuera) también despierta el agua,
+    // y las ondas siguen al dedo
+    const inGlass = (ev) => {
+      const r = this.glass.getBoundingClientRect();
+      const x = (ev.clientX - r.left) / r.width - 0.5, y = (ev.clientY - r.top) / r.height - 0.5;
+      return x * x + y * y < 0.25;
+    };
+    root.addEventListener('pointermove', (ev) => {
+      if (this.state !== 'fog') return;
+      const down = ev.pointerType === 'touch' || ev.buttons > 0;
+      if (!this.pressing) { if (down && inGlass(ev)) press(ev); return; }
+      setPress(ev);
+      const d = Math.hypot(this.fx - this._rp[0], this.fy - this._rp[1]);
+      if (d > 0.07) { this._rp = [this.fx, this.fy]; this.lm.ripple(this.fx, 1 - this.fy, 0.45); }
+    });
+    const unpress = () => { if (!this.pressing) return; this.pressing = false; box.classList.remove('is-pressing'); audio.loop('mwater', false, { fade: 1.2 }); };
     this._unpress = unpress;
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => g.addEventListener(t, unpress));
+    this._unpressAll = unpress;
+    addEventListener('pointerup', unpress); addEventListener('pointercancel', unpress);
     // la luz sobre el hierro sigue al dedo (como en /about)
     root.addEventListener('pointermove', (ev) => {
       const r = this.close.getBoundingClientRect(); if (!r.width) return;
@@ -354,7 +375,7 @@ export class MirrorScene {
     this._smokeState.visible = true;
     this._apply();
     // frente al espejo el fuego queda atrás y aparece el rumor del agua
-    audio.loop('fire', true, { gain: 0.13, fade: 2.5 });
+    audio.loop('fire', true, { gain: 0.045, fade: 2.5 });
     audio.water(true);
     if (!instant) { audio.play('marrive'); haptic([12, 40, 12]); }
   }
@@ -435,6 +456,7 @@ export class MirrorScene {
     audio.loop('fire', false, { fade: 1.5 });
     removeEventListener('resize', this._layout);
     removeEventListener('pointerup', this._release); removeEventListener('pointercancel', this._release);
+    if (this._unpressAll) { removeEventListener('pointerup', this._unpressAll); removeEventListener('pointercancel', this._unpressAll); }
     this.lm?.destroy(); this.lm = null;
     this._stopSmoke?.();
     this.root = null;

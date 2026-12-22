@@ -48,6 +48,9 @@ const SFX = {
   clink: { f: ['wc_anvil'], g: 1.7, l: [{ f: ['wc_metal-ringing'], g: 0.35 }] },
   knock: { f: ['wc_wood_hit_01', 'wc_wood_hit_02', 'wc_wood_hit_03', 'wc_wood_hit_04'], g: 0.89 },
   unlock: { f: ['wc_lock_open_01'], g: 0.76, l: [{ f: ['mk_fanfare'], g: 0.8, d: 0.25 }] },
+  // el cofre: sólo el cerrojo, y al abrirse UNA fanfarria (antes sonaban dos trompetas distintas encimadas)
+  chestlock: { f: ['wc_lock_open_01'], g: 0.7 },
+  chestopen: { f: ['mk_treasure'], g: 0.62, l: [{ f: ['cofre_fanfarria'], g: 1.2, d: 0.2 }] },
   metal: { f: ['wc_metal_hit_01', 'wc_metal_hit_02'], g: 0.59 },
   grit: { f: ['chain_01'], g: 0.66 },
   // sobre, carta, telegrama
@@ -65,7 +68,7 @@ const SFX = {
   // Al apoyar el dedo en el vidrio: agua de verdad (Pixabay), en loop y bajita (ver loop()).
   mwater: { f: ['espejo_agua'], g: 0.42 },
   // el salón: antorchas que crepitan (loop) y los pasos de Juan acercándose al espejo
-  fire: { f: ['fuego'], g: 0.3 },
+  fire: { f: ['fuego'], g: 0.1 },
   mstep: { f: ['paso_1', 'paso_2', 'paso_3', 'paso_4', 'paso_5', 'paso_6', 'paso_7', 'paso_8'], g: 0.4 },
   // la intro: lluvia de fondo en loop (Pixabay), con truenos sintetizados (_thunder)
   rain: { f: ['lluvia'], g: 0.2 },
@@ -394,7 +397,7 @@ export class AudioController {
     this._buf = {};
     const names = [...new Set(Object.values(SFX).flatMap((x) => [...x.f, ...(x.l || []).flatMap((y) => y.f)]))];
     // primero lo del botón ENTRAR (es el primer toque), después las voces del cofre, después el resto
-    const rank = (n) => (FIRST.includes(n) ? 3 : n === 'lluvia' ? 2 : /^voz_/.test(n) ? 1 : 0);
+    const rank = (n) => (FIRST.includes(n) ? 3 : n === 'lluvia' ? 2 : /^(voz_|fuego|paso_|armor_)/.test(n) ? 1 : 0);
     names.sort((x, y) => rank(y) - rank(x));
     const decode = (ab) => new Promise((res, rej) => {
       const p = this.ctx.decodeAudioData(ab, res, rej); // Safari viejo sólo acepta callbacks
@@ -1157,15 +1160,16 @@ export class AudioController {
       }
       return;
     }
-    if (!this.ready) return;
+    // sin audio todavía (nadie tocó la pantalla): queda pedido y arranca apenas se habilite
+    if (!this.ready || !this._buf?.[SFX[name]?.f[0]]) {
+      clearTimeout(this['_loopT' + name]);
+      this['_loopT' + name] = setTimeout(() => { if (this._want[name]) this.loop(name, true, { gain, fade }); }, 150);
+      if (!this.ready) return;
+    }
     const level = gain ?? SFX[name]?.g ?? 0.3;
     if (cur) { cur.g.gain.setTargetAtTime(level, ctx.currentTime, fade / 3); return; }
     const b = this._buf?.[SFX[name]?.f[0]];
-    if (!b) {
-      clearTimeout(this['_loopT' + name]);
-      this['_loopT' + name] = setTimeout(() => { if (this._want[name]) this.loop(name, true, { gain, fade }); }, 150);
-      return;
-    }
+    if (!b) return;
     const src = ctx.createBufferSource();
     src.buffer = b;
     src.loop = true;

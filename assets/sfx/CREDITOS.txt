@@ -39,3 +39,4 @@ voz_1..voz_5.mp3: voz grabada por Agus para el regalo (procesada).
 espejo_agua.mp3 (touching the water) y lluvia.mp3 (rain, donrain): Pixabay, licencia de Pixabay.
 armor_1..armor_8.mp3 («Armor», freesound_community), paso_1..paso_8.mp3 («Foot steps», freesound_community)
 y fuego.mp3 («Fire crackling sound», soundreality): Pixabay, licencia de Pixabay (recortados, en loop y nivelados).
+cofre_fanfarria.mp3: hecha a partir de mk_fanfare (Mixkit), recortada, suavizada y con reverberación.
