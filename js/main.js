@@ -9,6 +9,7 @@ import { LetterScene } from './scenes/LetterScene.js';
 import { MirrorScene } from './scenes/MirrorScene.js';
 import { WhiteKnightScene } from './scenes/WhiteKnightScene.js';
 import { FinalScene } from './scenes/FinalScene.js';
+import { gateOpen, showGate } from './core/Gate.js';
 
 /* Orden del relato. Primero la bienvenida del Caballero Negro; la 00 es la pregunta inicial ("¿estás listo?"). La escena 04 (desintegración) es la transición
    entre la carta y la figura: la ejecuta LetterScene al salir. */
@@ -96,7 +97,10 @@ if (params.has('r') || params.has('s')) {
 
 const begin = () => manager.go(start, resumeOk && start === resumeAt ? { revisit: ORDER.indexOf(start) < manager.reached } : undefined);
 // Esperar a las tipografías principales evita saltos de layout en la entrada.
-Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 1500))]).then(begin);
+// Antes de Navidad, Juan sólo ve el reloj (Agus entra con su llave: ver core/Gate.js).
+const fontsReady = Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 1500))]);
+if (gateOpen(params)) fontsReady.then(begin);
+else fontsReady.then(showGate).then(begin);
 
 /* Versión nueva publicada: una pestaña vieja (el celular la deja abierta días) se recarga sola.
    Se consulta al abrir y cada vez que la pestaña vuelve a primer plano; si Juan ya está en medio

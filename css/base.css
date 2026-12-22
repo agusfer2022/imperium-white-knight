@@ -226,3 +226,30 @@ body[data-scene="ready"] .nav__btn { display: none; }
   background: linear-gradient(180deg, #ff2d50, #b0091f); color: #fff;
   font: 700 0.7rem/1 var(--sans); letter-spacing: 0.16em; text-transform: uppercase;
 }
+
+/* ------------------------------------------------------------ el reloj de Navidad (core/Gate.js) */
+body.is-gated .chrome, body.is-gated .nav { visibility: hidden; }
+.gate { position: fixed; inset: 0; z-index: 50; display: grid; place-items: end center; overflow: hidden;
+  background: radial-gradient(120% 70% at 50% 30%, #1a0a0c 0%, #080808 62%); color: var(--bone); text-align: center;
+  opacity: 0; transition: opacity 1.6s ease; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.gate.is-on { opacity: 1; }
+.gate.is-opening { opacity: 0; transition-duration: 1.8s; }
+.gate__helm { position: absolute; left: 50%; top: 4%; width: min(92vw, 520px); translate: -50% 0; pointer-events: none;
+  -webkit-mask: radial-gradient(closest-side, #000 45%, transparent 100%); mask: radial-gradient(closest-side, #000 45%, transparent 100%);
+  animation: gateBreath 7s ease-in-out infinite; }
+.gate__helm img { width: 100%; display: block; filter: brightness(.42) contrast(1.15) saturate(.7); }
+@keyframes gateBreath { 0%, 100% { opacity: .75; scale: 1; } 50% { opacity: 1; scale: 1.025; } }
+.gate__body { position: relative; padding: 0 22px calc(9vh + env(safe-area-inset-bottom)); max-width: 460px; }
+.gate__kicker { font: 500 10px/1 var(--mono); letter-spacing: .32em; color: var(--red); margin: 0 0 18px; }
+.gate__title { font: 400 clamp(38px, 11vw, 56px)/1 var(--serif); margin: 0 0 14px; }
+.gate__title em { color: var(--gold); }
+.gate__lead { font: italic 400 19px/1.35 var(--serif); color: var(--muted); margin: 0 0 22px; }
+.gate__clock { display: flex; justify-content: center; align-items: flex-start; gap: 6px; margin: 0 0 26px; }
+.gate__unit { display: grid; gap: 8px; min-width: 62px; }
+.gate__unit b { font: 400 clamp(36px, 11vw, 50px)/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--bone);
+  text-shadow: 0 0 18px #ff133a33; }
+.gate__unit small { font: 500 9px/1 var(--mono); letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
+.gate__sep { font: 400 clamp(30px, 9vw, 42px)/1.1 var(--mono); color: var(--red-deep); font-style: normal; animation: gateBlink 1s steps(1) infinite; }
+@keyframes gateBlink { 50% { opacity: .25; } }
+.gate__foot { font: 400 12px/1.6 var(--sans); letter-spacing: .04em; color: var(--muted); margin: 0; }
+@media (prefers-reduced-motion: reduce) { .gate__helm, .gate__sep { animation: none; } }
