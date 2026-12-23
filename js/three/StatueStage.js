@@ -25,45 +25,48 @@ const SCATTER = {
 /* Pedazos trampa: parecen del guardián (mismo mármol, otra escala y otro ángulo) pero no encajan en
    ningún hueco. Si se los lleva al busto, vuelven al piso. Sólo están para que cueste un poco más. */
 const DECOYS = [
-  { name: 'fakeA', from: 'maskR', scale: 1.24, stretch: [1.15, 0.82, 1.1], cut: [0.7, 0.5, 0.2], tint: '#d9ccb6', seed: 3, pos: [-0.36, -PLINTH_H, 1.16], rot: [-1.2, -0.5, 0.7], twist: [0.6, 1.4, 0.3] },
-  { name: 'fakeB', from: 'crownL', scale: 0.8, stretch: [0.86, 1.2, 1.0], cut: [-0.4, 0.8, 0.3], tint: '#cfd2d4', seed: 7, pos: [0.4, -PLINTH_H, 1.2], rot: [0.5, 1.2, -1.0], twist: [-0.9, 0.4, 1.1] },
-  { name: 'fakeC', from: 'maskL', scale: 0.86, stretch: [1.0, 1.12, 0.78], cut: [0.3, -0.6, 0.6], tint: '#c9bba6', seed: 11, pos: [-0.02, -PLINTH_H, 1.42], rot: [-1.5, 1.1, 0.4], twist: [1.2, -0.7, 0.5] },
+  { name: 'fakeA', from: 'maskR', scale: 1.0, part: [0.0, 0.18, 0.25], keep: 0.36, seed: 3, pos: [-0.36, -PLINTH_H, 1.16], rot: [-1.2, -0.5, 0.7], twist: [0.6, 1.4, 0.3] },
+  { name: 'fakeB', from: 'maskL', scale: 1.0, part: [0.1, -0.25, 0.2], keep: 0.34, seed: 7, pos: [0.4, -PLINTH_H, 1.2], rot: [0.5, 1.2, -1.0], twist: [-0.9, 0.4, 1.1] },
+  { name: 'fakeC', from: 'maskL', scale: 1.0, part: [-0.1, 0.2, 0.25], keep: 0.3, seed: 11, pos: [-0.02, -PLINTH_H, 1.42], rot: [-1.5, 1.1, 0.4], twist: [1.2, -0.7, 0.5] },
 ];
 
-/** Un pedazo trampa «más roto»: estirado, con la superficie desgranada y una arista cortada en seco. */
-function crumble(geo, { stretch, cut, seed }) {
-  const g = geo.clone();
+/** Un pedazo trampa: un trozo suelto de la cara (alrededor de un ojo o de la mejilla), recortado de una de
+    las mitades de la máscara. Mismo mármol; los bordes del recorte quedan irregulares, como una fractura. */
+function shard(geo, { part, keep, seed }) {
+  let g = geo.index ? geo.toNonIndexed() : geo.clone();
   const src = g.getAttribute('position');
-  const pos = new Float32Array(src.count * 3);
-  for (let i = 0; i < src.count; i++) { pos[i * 3] = src.getX(i); pos[i * 3 + 1] = src.getY(i); pos[i * 3 + 2] = src.getZ(i); }
-  g.deleteAttribute('normal');
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.computeBoundingBox();
-  const c = g.boundingBox.getCenter(new THREE.Vector3());
-  const size = g.boundingBox.getSize(new THREE.Vector3());
-  const diag = size.length();
-  const dir = new THREE.Vector3(...cut).normalize();
-  // dónde se corta: proyección máxima a lo largo de dir, menos un tercio
-  let maxD = -Infinity;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < src.count; i++) { v.fromArray(pos, i * 3).sub(c); maxD = Math.max(maxD, v.dot(dir)); }
-  const plane = maxD * 0.62;
+  const bb = g.boundingBox, c = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3());
+  const ctr = c.clone().add(new THREE.Vector3(part[0] * size.x, part[1] * size.y, part[2] * size.z));
+  const R = keep * size.length();
   const hash = (x, y, z) => { const h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + seed * 4.1) * 43758.5453; return h - Math.floor(h); };
-  const q = 18 / diag;   // escala del desgranado
-  for (let i = 0; i < src.count; i++) {
-    v.fromArray(pos, i * 3).sub(c);
-    // arista cortada: todo lo que pasa del plano queda en el plano (una cara plana, como una fractura)
-    const d = v.dot(dir);
-    if (d > plane) v.addScaledVector(dir, plane - d);
-    // superficie desgranada (ruido por celdas: mismo vértice, mismo corrimiento, sin rajar la malla)
-    const n = hash(Math.round(v.x * q), Math.round(v.y * q), Math.round(v.z * q)) - 0.5;
-    v.multiplyScalar(1 + n * 0.05);
-    v.set(v.x * stretch[0], v.y * stretch[1], v.z * stretch[2]).add(c);
-    v.toArray(pos, i * 3);
+  const q = 9 / size.length();
+  const out = [];
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), m = new THREE.Vector3();
+  for (let t = 0; t < src.count; t += 3) {
+    a.fromBufferAttribute(src, t); b.fromBufferAttribute(src, t + 1); d.fromBufferAttribute(src, t + 2);
+    m.copy(a).add(b).add(d).divideScalar(3);
+    // borde irregular: el radio varía por celdas
+    const rr = R * (0.8 + 0.4 * hash(Math.round(m.x * q), Math.round(m.y * q), Math.round(m.z * q)));
+    if (m.distanceTo(ctr) < rr) out.push(a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z);
   }
-  g.computeVertexNormals();
-  g.computeBoundingBox(); g.computeBoundingSphere();
-  return g;
+  const ng = new THREE.BufferGeometry();
+  ng.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
+  // (las coordenadas de textura y normales se recalculan: el mármol es procedural en el material)
+  const uvSrc = g.getAttribute('uv');
+  if (uvSrc) {
+    const uv = [];
+    for (let t = 0; t < src.count; t += 3) {
+      a.fromBufferAttribute(src, t); b.fromBufferAttribute(src, t + 1); d.fromBufferAttribute(src, t + 2);
+      m.copy(a).add(b).add(d).divideScalar(3);
+      const rr = R * (0.8 + 0.4 * hash(Math.round(m.x * q), Math.round(m.y * q), Math.round(m.z * q)));
+      if (m.distanceTo(ctr) < rr) for (let k = 0; k < 3; k++) uv.push(uvSrc.getX(t + k), uvSrc.getY(t + k));
+    }
+    ng.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  }
+  ng.computeVertexNormals();
+  ng.computeBoundingBox(); ng.computeBoundingSphere();
+  return ng;
 }
 
 /* Los otros dos guardianes (el color sale de la paleta). */
@@ -402,9 +405,9 @@ export class StatueStage {
       pivot.add(node);
       bust.add(pivot);
       const mesh = node.isMesh ? node : node.getObjectByProperty('isMesh', true);
-      mesh.geometry = crumble(mesh.geometry, d);
+      mesh.geometry = shard(mesh.geometry, d);
       mesh.material = marble.clone();
-      mesh.material.color = (mesh.material.color?.clone() ?? new THREE.Color('#fff')).multiply(new THREE.Color(d.tint));
+      mesh.material.side = THREE.DoubleSide;   // (el trozo recortado se ve también por dentro)
       const ghost = new THREE.Mesh(srcP.mesh.geometry, this.ghostMat.clone());   // (nunca se muestra)
       const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), this.blobMat.clone());
       shadow.rotation.x = -Math.PI / 2;
