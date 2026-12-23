@@ -11,7 +11,9 @@ import { Smoke2D } from '../core/smoke2d.js';
 
 const T = TEXT.statues;
 const ORDER = ['maskL', 'maskR', 'crownL', 'crownR'];
-const ROMAN = ['I', 'II', 'III', 'IV'];
+// los botones mezclan los 4 pedazos buenos con 3 trampa (que no encajan): así no se resuelve de memoria
+const CHIPS = ['fakeB', 'maskR', 'crownL', 'fakeA', 'maskL', 'fakeC', 'crownR'];
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
 export class StatuesScene {
   announce = `${T.title}. ${T.subtitle}`;
@@ -25,8 +27,8 @@ export class StatuesScene {
   }
 
   mount() {
-    const chips = ORDER.map((n, i) => `
-      <li><button class="frag" type="button" disabled data-piece="${n}" aria-label="${e(`${T.place} ${T.pieces[n]}`)}">
+    const chips = CHIPS.map((n, i) => `
+      <li><button class="frag" type="button" disabled data-piece="${n}" aria-label="${e(`${T.place} ${T.piece} ${ROMAN[i]}`)}">
         <span class="frag__num" aria-hidden="true">${ROMAN[i]}</span>
       </button></li>`).join('');
     const root = el(`
@@ -45,6 +47,7 @@ export class StatuesScene {
           <footer class="statues__foot">
             ${hint('drag', e(T.hint), 'statues__hint')}
             <p class="annot annot--red statues__done" aria-hidden="true">${e(T.done)}</p>
+            <p class="annot annot--red statues__reject" aria-hidden="true">${e(T.reject)}</p>
             <div class="statues__pieces">
               <p class="statues__count" aria-hidden="true">${e(T.count(0, ORDER.length))}</p>
               <ol class="statues__frags" aria-label="${e(T.fragments)}">${chips}</ol>
@@ -119,6 +122,7 @@ export class StatuesScene {
         onDrop: () => {},
         onLand: (_, impact) => audio.play(impact > 1.4 ? 'thud' : 'scrape'),
         onPlace: (name, n, total) => this._placed(name, n, total),
+        onReject: (name) => this._rejected(name),
         onTour: (on) => this.root?.classList.toggle('is-touring', on),
         onDive: (on) => { this.root?.classList.toggle('is-diving', on); if (on) audio.play('whoosh'); },
       });
@@ -162,6 +166,20 @@ export class StatuesScene {
       const next = [...this.chips.values()].find((b) => !b.disabled);
       if (document.activeElement === chip || document.activeElement?.closest?.('.frag')) next?.focus({ focusVisible: true });
     }
+  }
+
+  /** Un pedazo trampa llevado al busto: no encaja (y vuelve al piso). */
+  _rejected(name) {
+    audio.play('error');
+    haptic([30, 40, 30]);
+    this.status.textContent = T.reject;
+    const chip = this.chips.get(name);
+    chip?.classList.remove('is-wrong'); void chip?.offsetWidth; chip?.classList.add('is-wrong');
+    const r = this.root;
+    if (!r) return;
+    r.classList.add('is-rejected');
+    clearTimeout(this._rejT);
+    this._rejT = setTimeout(() => this.root?.classList.remove('is-rejected'), 2400);
   }
 
   async _complete() {

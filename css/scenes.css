@@ -445,6 +445,10 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 .statues__done { grid-area: 1 / 1; margin: 0; font: 400 1.7rem/1 var(--serif); text-transform: uppercase; letter-spacing: 0.03em; text-shadow: 0 0 10px #ff133a2e; opacity: 0; transform: scale(0.9); transition: opacity 0.6s, transform 0.8s var(--ease-out); }
 .is-restored .statues__hint { opacity: 0; transition-delay: 0s; }
 .is-restored .statues__done { opacity: 1; transform: none; }
+/* «ese pedazo no es de este guardián» */
+.statues__reject { grid-area: 1 / 1; margin: 0; align-self: center; font: italic 400 1.05rem/1.2 var(--serif); text-shadow: 0 0 10px #ff133a2e; opacity: 0; transform: translateY(6px); transition: opacity 0.4s, transform 0.5s var(--ease-out); pointer-events: none; }
+.is-rejected:not(.is-restored) .statues__reject { opacity: 1; transform: none; }
+.is-rejected:not(.is-restored) .statues__hint { opacity: 0; transition: opacity 0.25s; transition-delay: 0s; }
 .statues__hint { grid-area: 1 / 1; }
 /* armado el guardián: primer plano y el botón para seguir */
 .statues__pieces, .statues__next { grid-area: 2 / 1; }
@@ -454,21 +458,24 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 .is-zooming .statues__sub, .is-zooming .statues__rule { opacity: 0; transition-delay: 0s; }
 
 /* los cuatro pedazos: marcas que se llenan al volver a su lugar (y atajo de teclado) */
-.statues__frags { list-style: none; margin: 0; padding: 0; display: flex; gap: 12px; opacity: 0; transition: opacity 0.8s var(--ease) 1s; }
+.statues__frags { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; opacity: 0; transition: opacity 0.8s var(--ease) 1s; }
 .is-loaded .statues__frags { opacity: 1; }
 .frag {
-  position: relative; width: 36px; height: 36px; padding: 0; border: 1px solid #a8835a99; border-radius: 4px;
-  rotate: 45deg; margin: 0 3px;
+  position: relative; width: 30px; height: 30px; padding: 0; border: 1px solid #a8835a99; border-radius: 4px;
+  rotate: 45deg; margin: 0 2px;
   background: linear-gradient(135deg, #24201b, #0c0b0a); color: var(--paper);
   display: grid; place-items: center; transition: border-color 0.4s, box-shadow 0.4s, background 0.4s, scale 0.4s;
   box-shadow: inset 0 0 0 3px #0008, 0 4px 14px #000a;
 }
 .frag__num { rotate: -45deg; }
-.frag::before { content: ""; position: absolute; inset: -4px; } /* área táctil de 46px */
-.frag__num { font: 600 0.82rem/1 var(--sans); letter-spacing: 0.06em; }
+.frag::before { content: ""; position: absolute; inset: -5px; } /* área táctil de ~42px (son 7) */
+.frag__num { font: 600 0.7rem/1 var(--sans); letter-spacing: 0.02em; }
 .frag:disabled { cursor: default; }
 .frag:not(:disabled):hover { border-color: var(--red); }
 .frag.is-placed { border-color: #ff133a; background: radial-gradient(circle at 50% 40%, #ff133a77, #2a0710); box-shadow: inset 0 0 0 3px #0006, 0 0 16px #ff133a77; color: var(--bone); animation: fragLit 0.6s var(--ease-out); }
+/* un pedazo trampa: el botón tiembla */
+.frag.is-wrong { animation: fragWrong 0.5s var(--ease-out); border-color: #ff133a; }
+@keyframes fragWrong { 0%, 100% { translate: 0; } 20% { translate: -4px 0; } 40% { translate: 4px 0; } 60% { translate: -3px 0; } 80% { translate: 2px 0; } }
 @keyframes fragLit { 0% { scale: 1.35; box-shadow: 0 0 30px #ff133a; } 100% { scale: 1; } }
 
 .is-out .statues { opacity: 0; transform: scale(1.03); transition: opacity 0.85s var(--ease), transform 0.9s var(--ease); }

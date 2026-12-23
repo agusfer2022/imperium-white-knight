@@ -137,6 +137,8 @@ export const TEXT = {
       crownR: 'mitad derecha de la corona',
     },
     progress: (n, total) => `Pedazo en su lugar. ${n} de ${total}.`,
+    piece: 'pedazo',
+    reject: 'Ese pedazo no es de este guardián.',
     kbd: 'Arrastrá con el dedo cada pedazo de la estatua del centro hasta su lugar. Deslizando el dedo sobre el fondo se gira la vista 360°. Con teclado: los botones numerados devuelven cada pedazo y las flechas giran la vista.',
     canvasLabel: 'Tres bustos de Imperium con corona: uno de bronce, uno de acero y, en el centro, uno de mármol roto, con sus pedazos en el piso.',
     fallback: 'Los guardianes no pudieron aparecer en esta pantalla.',

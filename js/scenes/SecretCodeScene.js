@@ -29,6 +29,10 @@ const DECOYS = [
   // cuatro más, de otros tamaños: más letras para buscar entre el metal
   { ch: 'T', mat: 'hueso', size: 1.3 }, { ch: 'R', mat: 'acero', size: 0.74 },
   { ch: 'C', mat: 'carmesi', size: 1.16 }, { ch: 'E', mat: 'niebla', size: 0.82 },
+  // y seis más: repetidas de la palabra en otros metales, para que cueste encontrar las buenas
+  { ch: 'E', mat: 'carmesi', size: 1.08 }, { ch: 'R', mat: 'bronce', size: 0.9 },
+  { ch: 'T', mat: 'acero', size: 0.86 }, { ch: 'C', mat: 'hueso', size: 0.94 },
+  { ch: 'I', mat: 'bronce', size: 1.12 }, { ch: 'M', mat: 'acero', size: 0.8 },
 ];
 /* Color del destello que recorre cada material. */
 const GLINT = { bronce: '#ffcf8a', carmesi: '#ff4d6a', hueso: '#fff6e6', acero: '#cfe3ff', niebla: '#f2eee8' };
@@ -272,7 +276,7 @@ export class SecretCodeScene {
     if (!(y1 - y0 > this.B * 1.4)) return this._scatterFree();
     const n = this.pieces.length, x0 = 8, x1 = this.W - 8;
     const aspect = (x1 - x0) / (y1 - y0);
-    const rows = clamp(Math.round(Math.sqrt(n / aspect)), 2, 4);
+    const rows = clamp(Math.round(Math.sqrt(n / aspect)), 2, 5);
     const cols = Math.ceil(n / rows);
     const cw = (x1 - x0) / cols, ch = (y1 - y0) / rows;
     // las celdas, en orden al azar (las filas incompletas, centradas)

@@ -22,6 +22,14 @@ const SCATTER = {
   crownR: { pos: [0.62, -PLINTH_H, 0.98], rot: [-0.3, -1.8, -1.2] },
 };
 
+/* Pedazos trampa: parecen del guardián (mismo mármol, otra escala y otro ángulo) pero no encajan en
+   ningún hueco. Si se los lleva al busto, vuelven al piso. Sólo están para que cueste un poco más. */
+const DECOYS = [
+  { name: 'fakeA', from: 'maskR', scale: 1.24, pos: [-0.36, -PLINTH_H, 1.16], rot: [-1.2, -0.5, 0.7], twist: [0.6, 1.4, 0.3] },
+  { name: 'fakeB', from: 'crownL', scale: 0.8, pos: [0.4, -PLINTH_H, 1.2], rot: [0.5, 1.2, -1.0], twist: [-0.9, 0.4, 1.1] },
+  { name: 'fakeC', from: 'maskL', scale: 0.86, pos: [-0.02, -PLINTH_H, 1.42], rot: [-1.5, 1.1, 0.4], twist: [1.2, -0.7, 0.5] },
+];
+
 /* Los otros dos guardianes (el color sale de la paleta). */
 const FLANKS = [
   { x: -0.9, z: -0.78, yaw: 0.38 },
@@ -347,6 +355,39 @@ export class StatueStage {
       piece.homeQ = pivot.quaternion.clone();
       this.pieces.push(piece);
     }
+    // Los pedazos trampa: copias del mármol con otra escala, que no encajan en ningún lado.
+    for (const d of DECOYS) {
+      const srcP = this.pieces.find((q) => q.name === d.from);
+      const pivot = new THREE.Group();
+      pivot.name = `piece-${d.name}`;
+      const node = srcP.pivot.children[0].clone(true);
+      node.position.multiplyScalar(d.scale);
+      node.scale.multiplyScalar(d.scale);
+      pivot.add(node);
+      bust.add(pivot);
+      const mesh = node.isMesh ? node : node.getObjectByProperty('isMesh', true);
+      mesh.material = marble.clone();
+      const ghost = new THREE.Mesh(srcP.mesh.geometry, this.ghostMat.clone());   // (nunca se muestra)
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), this.blobMat.clone());
+      shadow.rotation.x = -Math.PI / 2;
+      this.scene.add(shadow);
+      const piece = {
+        name: d.name, decoy: true, pivot, ghost, shadow, mesh, mat: mesh.material,
+        baseQ: new THREE.Quaternion(), vel: new THREE.Vector3(), glowK: 0, flash: 0,
+        target: srcP.target.clone(),
+        // al levantarlo gira hacia un ángulo que nunca es el bueno
+        targetQ: srcP.targetQ.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...d.twist))),
+        size: srcP.size.clone().multiplyScalar(d.scale),
+        placed: false, vy: 0, state: 'rest',
+      };
+      pivot.quaternion.setFromEuler(new THREE.Euler(...d.rot));
+      pivot.position.set(d.pos[0], 0, d.pos[2]);
+      pivot.position.y = d.pos[1] + this._restLift(piece);
+      piece.home = pivot.position.clone();
+      piece.homeQ = pivot.quaternion.clone();
+      this.pieces.push(piece);
+    }
+    this.real = this.pieces.filter((p) => !p.decoy);
     // La base rota del centro (lo que quedó en pie).
     this.resize();
     try { await this.renderer.compileAsync(this.scene, this.camera); } catch (e) { /* opcional */ }
@@ -682,6 +723,8 @@ export class StatueStage {
     this.drag = null;
     this.canvas.classList.remove('is-grabbing');
     const p = d.p;
+    // un pedazo trampa llevado hasta el busto: no encaja
+    if (p.decoy && this._nearBust(p)) this.opts.onReject?.(p.name);
     if (this._isNear(p)) {
       this.place(p.name);
     } else {
@@ -693,7 +736,15 @@ export class StatueStage {
     }
   }
 
+  _nearBust(p) {
+    const a = this._screen(p.pivot.position);
+    const b = this._screen(p.target);
+    const r = this.canvas.getBoundingClientRect();
+    return Math.hypot(a.x - b.x, a.y - b.y) < Math.max(70, Math.min(r.width, r.height) * 0.2);
+  }
+
   _isNear(p) {
+    if (p.decoy) return false;   // los pedazos trampa nunca encajan
     const a = this._screen(p.pivot.position);
     const b = this._screen(p.target);
     const r = this.canvas.getBoundingClientRect();
@@ -705,6 +756,22 @@ export class StatueStage {
     const p = this.pieces.find((q) => q.name === name);
     if (!p || p.placed || p.state === 'snap') return false;
     if (this.touring) this.endTour();
+    if (p.decoy) {
+      // (desde el teclado) sube hasta el busto, no encaja y vuelve al piso
+      if (p.state === 'drag' || p.state === 'home') return false;
+      p.state = 'snap';
+      const fromP = p.pivot.position.clone();
+      const mid = fromP.clone().lerp(p.target, 0.82);
+      this.tween(this.reduced ? 120 : 520, (k) => {
+        p.pivot.position.lerpVectors(fromP, mid, easeOut(k));
+        p.pivot.position.y += Math.sin(Math.PI * k) * 0.12;
+      }).then(() => {
+        this.opts.onReject?.(p.name);
+        p.state = 'home';
+        p.ret = { t: 0, from: p.pivot.position.clone(), fromQ: p.pivot.quaternion.clone() };
+      });
+      return true;
+    }
     if (this.drag?.p === p) { this.drag = null; this.canvas.classList.remove('is-grabbing'); }
     p.state = 'snap';
     const fromP = p.pivot.position.clone();
@@ -730,7 +797,7 @@ export class StatueStage {
         this.placeLight.position.copy(this.bust.localToWorld(p.target.clone())).add(new THREE.Vector3(0, 0.05, 0.35));
         this.placeLight.intensity = 3.2;
       }
-      this.opts.onPlace?.(p.name, this.pieces.filter((q) => q.placed).length, this.pieces.length);
+      this.opts.onPlace?.(p.name, this.real.filter((q) => q.placed).length, this.real.length);
     });
     return true;
   }
@@ -783,7 +850,7 @@ export class StatueStage {
     this.sparks.material.opacity = alive ? 1 : 0;
   }
 
-  get done() { return this.pieces.length > 0 && this.pieces.every((p) => p.placed); }
+  get done() { return !!this.real?.length && this.real.every((p) => p.placed); }
 
   /** El guardián vuelve a estar entero: un resplandor de bronce y la luz carmesí que crece. */
   async restore() {
