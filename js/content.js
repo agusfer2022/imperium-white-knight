@@ -58,7 +58,6 @@ export const SECRET_CODES = ['TRECE'];
 export const TEXT = {
   // el reloj de Navidad (si Juan escanea antes de tiempo)
   gate: {
-    kicker: 'IMPERIUM · ACCESO RESTRINGIDO',
     title: 'Todavía <em>no</em>, Juan.',
     lead: 'Llegaste antes de tiempo. El archivo se abre en',
     units: { d: 'días', h: 'horas', m: 'minutos', s: 'segundos' },

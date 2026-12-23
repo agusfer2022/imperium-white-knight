@@ -51,6 +51,13 @@ async function knight(el) {
     await st.load();
     if (!el.isConnected) { st.dispose(); return null; }
     st.setShot({ yaw: 0, pitch: 0.02, zoom: 0.66, sx: 0, sy: -0.04 }, { instant: true });
+    // en el reloj, la luz que lo ilumina es roja y más baja: todo más oscuro y en rojos (los ojos siguen brillando)
+    st.renderer.toneMappingExposure = 0.62;
+    st.scene.environmentIntensity = 0.12;
+    st.scene.traverse((o) => {
+      if (o.isSpotLight && o.color.g > 0.8) { o.color.set('#ff4636'); o.intensity *= 0.45; }
+      if (o.isHemisphereLight) o.intensity *= 0.5;
+    });
     st.idle = 1;
     st.onGesture = (n) => audio.play(n === 'laugh' ? 'laugh' : 'armor');
     st.start();
@@ -82,7 +89,6 @@ export function showGate() {
       <div class="gate__knight"></div>
     </div>
     <div class="gate__body">
-      <p class="gate__kicker">${T.kicker}</p>
       <h1 class="gate__title">${T.title}</h1>
       <p class="gate__lead">${T.lead}</p>
       <div class="gate__clock" role="timer" aria-live="off">
@@ -111,7 +117,8 @@ export function showGate() {
   };
   // el sonido sólo puede arrancar con un toque (regla de los navegadores)
   const paintSound = () => { soundBtn.hidden = audio.ready && audio.ctx?.state === 'running'; };
-  const wake = () => { audio.unlock(); audio.play('clock'); setTimeout(paintSound, 300); };
+  // tocar sólo habilita el sonido: el tic-tac sigue solo, al ritmo del reloj (sin un tic extra)
+  const wake = () => { audio.unlock(); setTimeout(paintSound, 300); };
   el.addEventListener('click', wake);
   let n = 0, lastMin = null, ang = null, lastS = null;
   return new Promise((resolve) => {
