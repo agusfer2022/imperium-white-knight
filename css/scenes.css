@@ -460,6 +460,8 @@ body[data-scene="ready"] .chrome__folio { opacity: 0; }
 /* los cuatro pedazos: marcas que se llenan al volver a su lugar (y atajo de teclado) */
 .statues__frags { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; opacity: 0; transition: opacity 0.8s var(--ease) 1s; }
 .is-loaded .statues__frags { opacity: 1; }
+/* sin los botones numerados en pantalla (eran un atajo): quedan sólo para lectores de pantalla y teclado */
+.statues__frags { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .frag {
   position: relative; width: 30px; height: 30px; padding: 0; border: 1px solid #a8835a99; border-radius: 4px;
   rotate: 45deg; margin: 0 2px;

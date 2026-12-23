@@ -25,10 +25,46 @@ const SCATTER = {
 /* Pedazos trampa: parecen del guardián (mismo mármol, otra escala y otro ángulo) pero no encajan en
    ningún hueco. Si se los lleva al busto, vuelven al piso. Sólo están para que cueste un poco más. */
 const DECOYS = [
-  { name: 'fakeA', from: 'maskR', scale: 1.24, pos: [-0.36, -PLINTH_H, 1.16], rot: [-1.2, -0.5, 0.7], twist: [0.6, 1.4, 0.3] },
-  { name: 'fakeB', from: 'crownL', scale: 0.8, pos: [0.4, -PLINTH_H, 1.2], rot: [0.5, 1.2, -1.0], twist: [-0.9, 0.4, 1.1] },
-  { name: 'fakeC', from: 'maskL', scale: 0.86, pos: [-0.02, -PLINTH_H, 1.42], rot: [-1.5, 1.1, 0.4], twist: [1.2, -0.7, 0.5] },
+  { name: 'fakeA', from: 'maskR', scale: 1.24, stretch: [1.15, 0.82, 1.1], cut: [0.7, 0.5, 0.2], tint: '#d9ccb6', seed: 3, pos: [-0.36, -PLINTH_H, 1.16], rot: [-1.2, -0.5, 0.7], twist: [0.6, 1.4, 0.3] },
+  { name: 'fakeB', from: 'crownL', scale: 0.8, stretch: [0.86, 1.2, 1.0], cut: [-0.4, 0.8, 0.3], tint: '#cfd2d4', seed: 7, pos: [0.4, -PLINTH_H, 1.2], rot: [0.5, 1.2, -1.0], twist: [-0.9, 0.4, 1.1] },
+  { name: 'fakeC', from: 'maskL', scale: 0.86, stretch: [1.0, 1.12, 0.78], cut: [0.3, -0.6, 0.6], tint: '#c9bba6', seed: 11, pos: [-0.02, -PLINTH_H, 1.42], rot: [-1.5, 1.1, 0.4], twist: [1.2, -0.7, 0.5] },
 ];
+
+/** Un pedazo trampa «más roto»: estirado, con la superficie desgranada y una arista cortada en seco. */
+function crumble(geo, { stretch, cut, seed }) {
+  const g = geo.clone();
+  const src = g.getAttribute('position');
+  const pos = new Float32Array(src.count * 3);
+  for (let i = 0; i < src.count; i++) { pos[i * 3] = src.getX(i); pos[i * 3 + 1] = src.getY(i); pos[i * 3 + 2] = src.getZ(i); }
+  g.deleteAttribute('normal');
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.computeBoundingBox();
+  const c = g.boundingBox.getCenter(new THREE.Vector3());
+  const size = g.boundingBox.getSize(new THREE.Vector3());
+  const diag = size.length();
+  const dir = new THREE.Vector3(...cut).normalize();
+  // dónde se corta: proyección máxima a lo largo de dir, menos un tercio
+  let maxD = -Infinity;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < src.count; i++) { v.fromArray(pos, i * 3).sub(c); maxD = Math.max(maxD, v.dot(dir)); }
+  const plane = maxD * 0.62;
+  const hash = (x, y, z) => { const h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + seed * 4.1) * 43758.5453; return h - Math.floor(h); };
+  const q = 18 / diag;   // escala del desgranado
+  for (let i = 0; i < src.count; i++) {
+    v.fromArray(pos, i * 3).sub(c);
+    // arista cortada: todo lo que pasa del plano queda en el plano (una cara plana, como una fractura)
+    const d = v.dot(dir);
+    if (d > plane) v.addScaledVector(dir, plane - d);
+    // superficie desgranada (ruido por celdas: mismo vértice, mismo corrimiento, sin rajar la malla)
+    const n = hash(Math.round(v.x * q), Math.round(v.y * q), Math.round(v.z * q)) - 0.5;
+    v.multiplyScalar(1 + n * 0.05);
+    v.set(v.x * stretch[0], v.y * stretch[1], v.z * stretch[2]).add(c);
+    v.toArray(pos, i * 3);
+  }
+  g.computeVertexNormals();
+  g.computeBoundingBox(); g.computeBoundingSphere();
+  return g;
+}
 
 /* Los otros dos guardianes (el color sale de la paleta). */
 const FLANKS = [
@@ -366,7 +402,9 @@ export class StatueStage {
       pivot.add(node);
       bust.add(pivot);
       const mesh = node.isMesh ? node : node.getObjectByProperty('isMesh', true);
+      mesh.geometry = crumble(mesh.geometry, d);
       mesh.material = marble.clone();
+      mesh.material.color = (mesh.material.color?.clone() ?? new THREE.Color('#fff')).multiply(new THREE.Color(d.tint));
       const ghost = new THREE.Mesh(srcP.mesh.geometry, this.ghostMat.clone());   // (nunca se muestra)
       const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), this.blobMat.clone());
       shadow.rotation.x = -Math.PI / 2;
