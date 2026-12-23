@@ -270,10 +270,10 @@ body.is-gated .chrome, body.is-gated .nav { visibility: hidden; }
 .gate__val { position: relative; height: clamp(40px, 12vw, 54px); }
 .gate__val b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 clamp(40px, 12vw, 56px)/1 var(--serif); font-variant-numeric: lining-nums;
   background: linear-gradient(180deg, #c0806a 0%, #8a2a26 50%, #3e0d0e 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0 10px #ff133a26); }
+  filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0 6px #ff133a59); }
 .gate__val b.is-in { animation: gateIn .8s ease-out both; }
 .gate__val b.is-out { animation: gateOut .85s ease-in both; }
-@keyframes gateIn { from { opacity: 0; filter: blur(6px); transform: translateY(6px) scale(.96); } to { opacity: 1; filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0 10px #ff133a26); transform: none; } }
+@keyframes gateIn { from { opacity: 0; filter: blur(6px); transform: translateY(6px) scale(.96); } to { opacity: 1; filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0 6px #ff133a59); transform: none; } }
 @keyframes gateOut { from { opacity: 1; } to { opacity: 0; filter: blur(7px); transform: translateY(-8px) scale(1.06); } }
 .gate__unit small { font: 500 10px/1 var(--text); letter-spacing: .2em; text-transform: uppercase; color: #7a2a2e; }
 .gate__sep { font-style: normal; font-size: 8px; color: #6e0616; flex: none; animation: gateSep 2s ease-in-out infinite; }

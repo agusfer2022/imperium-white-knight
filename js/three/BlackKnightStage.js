@@ -41,7 +41,7 @@ const ART_VERT = /* glsl */`
 const ART_FRAG = /* glsl */`
   uniform sampler2D art; uniform sampler2D head; uniform sampler2D base;
   uniform vec3 pu; uniform vec3 pv; uniform vec3 keyDir; uniform float glow;
-  uniform vec2 eyeL; uniform vec2 eyeR; uniform float eyeOpen;
+  uniform vec2 eyeL; uniform vec2 eyeR; uniform float eyeOpen; uniform float shade;
   varying vec3 vRoot; varying vec3 vNRoot; varying vec3 vN; varying vec3 vV; varying vec2 vUv;
   void main() {
     vec2 auv = vec2(dot(pu, vec3(vRoot.xy, 1.0)), dot(pv, vec3(vRoot.xy, 1.0)));
@@ -83,6 +83,9 @@ const ART_FRAG = /* glsl */`
     vec3 src = mix(b, a, facing);
     float hot = smoothstep(0.0, 0.2, src.r - max(src.g, src.b) * 0.8) + smoothstep(0.55, 0.9, dot(src, vec3(0.33)));
     col *= 1.0 - lids * mix(0.7, 0.95, clamp(hot, 0.0, 1.0));
+    // shade < 1: la armadura más negra (lo rojo, ojos y grietas, conserva su brillo)
+    float keepRed = clamp(smoothstep(0.06, 0.3, src.r - max(src.g, src.b) * 1.3) + red, 0.0, 1.0);
+    col *= mix(shade, 1.0, keepRed);
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
   }`;
@@ -187,6 +190,11 @@ export class BlackKnightStage {
   constructor(host, opts = {}) {
     this.host = host;
     this.reduced = !!opts.reduced;
+    // cuánta bruma pasa (por segundo) y qué parte va por delante del caballero
+    this.fogRate = opts.fogRate ?? 0.55;
+    this.fogPeak = opts.fogPeak ?? 1;
+    this.shade = opts.shade ?? 1;   // 1 = como es; menos = armadura más negra
+    this.fogFront = opts.fogFront ?? 0.25;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     // (hasta 2,5: en iPhone, con pantalla ×3, se ve bastante más nítido sin pesar demasiado)
@@ -234,7 +242,7 @@ export class BlackKnightStage {
     this.embers = new Puffs(this.scene, { texs: [glowTexture()], blending: THREE.AdditiveBlending, max: this.reduced ? 0 : 60 });
     this.helmSmoke = new Puffs(this.scene, { texs: this.smokeTexs, blending: THREE.NormalBlending, max: this.reduced ? 20 : 90 });
     // humo que trae el viento: cruza la escena, por delante y por detrás del caballero
-    this.fog = new Puffs(this.scene, { texs: this.smokeTexs, blending: THREE.NormalBlending, max: this.reduced ? 0 : 70 });
+    this.fog = new Puffs(this.scene, { texs: this.smokeTexs, blending: THREE.NormalBlending, max: this.reduced ? 0 : (opts.fogMax ?? 70) });
     this._gust = null;
 
     // la mirada: hacia dónde está el que mira (−1..1), suavizada
@@ -293,7 +301,7 @@ export class BlackKnightStage {
           toRoot: { value: rootInv.clone().multiply(o.matrixWorld) },
           keyDir: { value: new THREE.Vector3(0, 0, 1) }, glow: { value: 0 },
           eyeL: { value: new THREE.Vector2(EYES[0][0], EYES[0][1]) }, eyeR: { value: new THREE.Vector2(EYES[1][0], EYES[1][1]) },
-          eyeOpen: { value: 1 },
+          eyeOpen: { value: 1 }, shade: { value: this.shade },
         },
         toneMapped: false,
       });
@@ -526,7 +534,7 @@ export class BlackKnightStage {
       s0: front ? 0.08 + Math.random() * 0.06 : 0.12 + Math.random() * 0.08,
       s1: front ? 0.2 + Math.random() * 0.1 : 0.3 + Math.random() * 0.16,
       life: gust ? 3.4 + Math.random() * 1.2 : 7 + Math.random() * 4,
-      peak: (front ? 0.22 : 0.4) * (gust ? 1 : 0.55),
+      peak: (front ? 0.22 : 0.4) * (gust ? 1 : 0.55) * this.fogPeak,
       color: new THREE.Color().setHSL(0.98, 0.08, front ? l + 0.1 : l),
       spin: 0.25, drag: gust ? 0.14 : 0.02, rise: 0.003, wobble: 0.02,
     });
@@ -670,8 +678,8 @@ export class BlackKnightStage {
         while (this._acc.helm > 1) { this._acc.helm -= 1; this._puffHelm(); }
         // una bruma lenta que siempre va pasando, y las ráfagas
         if (this.fog.max) {
-          this._acc.fog += dt * 0.55;
-          while (this._acc.fog > 1) { this._acc.fog -= 1; this._puffFog(this._windDir ?? 1, { front: Math.random() < 0.25 }); }
+          this._acc.fog += dt * this.fogRate;
+          while (this._acc.fog > 1) { this._acc.fog -= 1; this._puffFog(this._windDir ?? 1, { front: Math.random() < this.fogFront }); }
           const G2 = this._gust;
           if (G2) {
             G2.t += dt;

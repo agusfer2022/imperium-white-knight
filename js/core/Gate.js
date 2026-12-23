@@ -47,7 +47,7 @@ async function knight(el) {
     const mod = await import('../three/BlackKnightStage.js');
     if (!mod.webglAvailable()) throw new Error('sin WebGL');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const st = new mod.BlackKnightStage(host, { reduced, label: 'El Caballero Negro te mira desde el reloj.' });
+    const st = new mod.BlackKnightStage(host, { reduced, label: 'El Caballero Negro te mira desde el reloj.', fogRate: 2.4, fogFront: 0.45, fogMax: 140, fogPeak: 1.6, shade: 0.32 });
     await st.load();
     if (!el.isConnected) { st.dispose(); return null; }
     st.setShot({ yaw: 0, pitch: 0.02, zoom: 0.66, sx: 0, sy: -0.04 }, { instant: true });
@@ -58,6 +58,9 @@ async function knight(el) {
       if (o.isSpotLight && o.color.g > 0.8) { o.color.set('#ff4636'); o.intensity *= 0.45; }
       if (o.isHemisphereLight) o.intensity *= 0.5;
     });
+    // ráfagas de humo que cruzan cada tanto
+    const gusts = setInterval(() => { if (!el.isConnected) return clearInterval(gusts); st.gust(undefined, 0.9); }, 7000);
+    setTimeout(() => st.gust(undefined, 0.9), 1200);
     st.idle = 1;
     st.onGesture = (n) => audio.play(n === 'laugh' ? 'laugh' : 'armor');
     st.start();
